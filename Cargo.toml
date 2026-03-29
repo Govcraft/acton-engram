@@ -26,6 +26,7 @@ ureq = "3.3.0"
 [features]
 default = []
 cuda = ["candle-core/cuda", "candle-nn/cuda", "candle-transformers/cuda"]
+flash-attn = ["cuda", "candle-transformers/flash-attn"]
 
 [lints.rust]
 unsafe_code = "forbid"

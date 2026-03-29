@@ -145,7 +145,7 @@ struct DegradeArgs {
     ratios: Vec<f32>,
 
     /// Number of random seeds per passage for random policy
-    #[arg(long, default_value_t = 5)]
+    #[arg(long, default_value_t = 3)]
     random_seeds: usize,
 
     /// Input corpus path
@@ -188,7 +188,7 @@ struct EvaluateArgs {
     output: PathBuf,
 
     /// Max tokens to generate per answer
-    #[arg(long, default_value_t = 50)]
+    #[arg(long, default_value_t = 20)]
     max_tokens: usize,
 
     /// Batch size for GPU inference

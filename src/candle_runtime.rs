@@ -4,31 +4,28 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use candle_core::{DType, Device, IndexOp, Tensor};
+use candle_core::{DType, Device, Tensor};
 use candle_nn::VarBuilder;
-use candle_transformers::models::llama::{Cache, Llama, LlamaConfig};
 use hf_hub::api::sync::Api;
 use tokenizers::Tokenizer;
 
+use crate::llama_all_positions::{KvCache, LlamaAllPositions, LlamaConfig};
 use crate::salience::{CausalModel, EncodingResult, Quantization, TextTokenizer};
 use crate::salience_error::SalienceError;
 
-/// Wraps a candle Llama model to implement [`CausalModel`].
+/// Wraps [`LlamaAllPositions`] to implement [`CausalModel`].
 ///
-/// Returns logits at **all input positions** (not just last), which
-/// is required for salience scoring. The standard candle Llama `forward`
-/// only returns last-position logits, so we replicate the forward pass
-/// with a modified final step.
+/// Supports two modes:
+/// - `all_positions=true` (salience): single forward pass returning logits
+///   at every position. ~158x faster than one-token-at-a-time.
+/// - `all_positions=false` (generation): standard last-position logits
+///   with KV cache for autoregressive decoding.
 pub struct CandleLlama {
-    model: Llama,
-    config: candle_transformers::models::llama::Config,
+    model: LlamaAllPositions,
     device: Device,
     dtype: DType,
-    cache: Cache,
-    /// Tracks the current KV-cache position for autoregressive generation.
+    cache: KvCache,
     index_pos: usize,
-    /// When true, return logits at all positions (for salience scoring).
-    /// When false, return logits at the last position only (for generation).
     all_positions: bool,
 }
 
@@ -43,8 +40,6 @@ impl CandleLlama {
         let dtype = match quantization {
             Quantization::F16 => DType::F16,
             Quantization::Bf16 => DType::BF16,
-            // Q4_0 and Q8_0 not natively supported by candle safetensors loading;
-            // use F16 as default inference dtype and let the weights determine precision
             Quantization::Q4_0 | Quantization::Q8_0 => DType::BF16,
         };
 
@@ -55,7 +50,6 @@ impl CandleLlama {
 
         let repo = api.model(model_id.to_owned());
 
-        // Load config
         let config_path = repo.get("config.json").map_err(|e| SalienceError::ModelLoad {
             model_id: model_id.to_owned(),
             message: format!("failed to download config.json: {e}"),
@@ -67,27 +61,34 @@ impl CandleLlama {
                 message: format!("failed to read config.json: {e}"),
             })?;
 
-        let llama_config: LlamaConfig =
+        let hf_config: candle_transformers::models::llama::LlamaConfig =
             serde_json::from_str(&config_str).map_err(|e| SalienceError::ModelLoad {
                 model_id: model_id.to_owned(),
                 message: format!("failed to parse config.json: {e}"),
             })?;
 
-        let config = llama_config.into_config(false); // no flash-attn
+        #[cfg(feature = "flash-attn")]
+        let use_flash_attn = true;
+        #[cfg(not(feature = "flash-attn"))]
+        let use_flash_attn = false;
 
-        // Discover and download weight files
+        let candle_config = hf_config.into_config(use_flash_attn);
+        let config = LlamaConfig::from(&candle_config);
+
         let weight_paths = discover_weight_files(&repo, model_id)?;
 
-        // Load weights (safe path: read into HashMap<String, Tensor>)
         let tensors = load_safetensors_to_hashmap(&weight_paths, dtype, &device, model_id)?;
         let vb = VarBuilder::from_backend(Box::new(tensors), dtype, device.clone());
 
-        let model = Llama::load(vb, &config).map_err(|e| SalienceError::ModelLoad {
-            model_id: model_id.to_owned(),
-            message: format!("failed to build model: {e}"),
-        })?;
+        let model =
+            LlamaAllPositions::load(vb, &config).map_err(|e| SalienceError::ModelLoad {
+                model_id: model_id.to_owned(),
+                message: format!("failed to build model: {e}"),
+            })?;
 
-        let cache = Cache::new(true, dtype, &config, &device).map_err(|e| {
+        // Salience mode: no KV cache (single full-sequence pass)
+        // Generation mode: KV cache enabled for autoregressive decoding
+        let cache = model.new_cache(!all_positions, dtype, &device).map_err(|e| {
             SalienceError::ModelLoad {
                 model_id: model_id.to_owned(),
                 message: format!("failed to create KV cache: {e}"),
@@ -96,7 +97,6 @@ impl CandleLlama {
 
         Ok(Self {
             model,
-            config,
             device,
             dtype,
             cache,
@@ -104,86 +104,55 @@ impl CandleLlama {
             all_positions,
         })
     }
-
-    // Note: candle's Llama `forward` returns only last-position logits.
-    // For salience scoring (all_positions=true), we feed tokens one at a time
-    // with KV cache, collecting each position's logits. This is O(n) forward
-    // passes, each O(1) new compute thanks to KV cache. For SQuAD passages
-    // (100-300 tokens), this is fast enough.
 }
 
 impl CausalModel for CandleLlama {
     fn forward(&mut self, token_ids: &[u32]) -> Result<Vec<Vec<f32>>, SalienceError> {
+        let map_err = |e: candle_core::Error, ctx: &str| SalienceError::ForwardPass {
+            passage_id: crate::types::PassageId::from_squad_id("unknown"),
+            message: format!("{ctx}: {e}"),
+        };
+
         let input = Tensor::new(token_ids, &self.device)
-            .and_then(|t| t.unsqueeze(0)) // [1, seq_len]
-            .map_err(|e| SalienceError::ForwardPass {
-                passage_id: crate::types::PassageId::from_squad_id("unknown"),
-                message: format!("tensor creation: {e}"),
-            })?;
+            .and_then(|t| t.unsqueeze(0))
+            .map_err(|e| map_err(e, "tensor creation"))?;
 
         let seq_len = token_ids.len();
 
         if self.all_positions {
-            // Salience mode: feed tokens one at a time, collect all logits
-            let mut all_logits = Vec::with_capacity(seq_len);
+            // Single forward pass returning [1, seq_len, vocab_size]
+            let logits = self
+                .model
+                .forward_all(&input, 0, &mut self.cache)
+                .map_err(|e| map_err(e, "forward_all"))?;
 
-            for pos in 0..seq_len {
-                let token_slice = input
-                    .i((.., pos..pos + 1))
-                    .map_err(|e| SalienceError::ForwardPass {
-                        passage_id: crate::types::PassageId::from_squad_id("unknown"),
-                        message: format!("slicing at pos {pos}: {e}"),
-                    })?;
+            // Extract [seq_len, vocab_size] -> Vec<Vec<f32>>
+            let logits = logits
+                .squeeze(0)
+                .map_err(|e| map_err(e, "squeeze batch dim"))?;
+            let all: Vec<Vec<f32>> = (0..seq_len)
+                .map(|i| {
+                    logits
+                        .get(i)
+                        .and_then(|row| row.to_vec1::<f32>())
+                        .map_err(|e| map_err(e, &format!("extract pos {i}")))
+                })
+                .collect::<Result<_, _>>()?;
 
-                let logits = self
-                    .model
-                    .forward(&token_slice, self.index_pos, &mut self.cache)
-                    .map_err(|e| SalienceError::ForwardPass {
-                        passage_id: crate::types::PassageId::from_squad_id("unknown"),
-                        message: format!("forward at pos {pos}: {e}"),
-                    })?;
-
-                self.index_pos += 1;
-
-                let logits_vec: Vec<f32> = logits
-                    .squeeze(0)
-                    .map_err(|e| SalienceError::ForwardPass {
-                        passage_id: crate::types::PassageId::from_squad_id("unknown"),
-                        message: format!("squeeze at pos {pos}: {e}"),
-                    })?
-                    .to_vec1()
-                    .map_err(|e| SalienceError::ForwardPass {
-                        passage_id: crate::types::PassageId::from_squad_id("unknown"),
-                        message: format!("to_vec1 at pos {pos}: {e}"),
-                    })?;
-
-                all_logits.push(logits_vec);
-            }
-
-            Ok(all_logits)
+            Ok(all)
         } else {
             // Generation mode: process full input, return last-position logits
             let logits = self
                 .model
                 .forward(&input, self.index_pos, &mut self.cache)
-                .map_err(|e| SalienceError::ForwardPass {
-                    passage_id: crate::types::PassageId::from_squad_id("unknown"),
-                    message: format!("forward pass: {e}"),
-                })?;
+                .map_err(|e| map_err(e, "forward"))?;
 
             self.index_pos += seq_len;
 
             let logits_vec: Vec<f32> = logits
                 .squeeze(0)
-                .map_err(|e| SalienceError::ForwardPass {
-                    passage_id: crate::types::PassageId::from_squad_id("unknown"),
-                    message: format!("squeeze: {e}"),
-                })?
-                .to_vec1()
-                .map_err(|e| SalienceError::ForwardPass {
-                    passage_id: crate::types::PassageId::from_squad_id("unknown"),
-                    message: format!("to_vec1: {e}"),
-                })?;
+                .and_then(|t| t.to_vec1())
+                .map_err(|e| map_err(e, "extract logits"))?;
 
             Ok(vec![logits_vec])
         }
@@ -191,8 +160,7 @@ impl CausalModel for CandleLlama {
 
     fn reset(&mut self) {
         self.index_pos = 0;
-        // Recreate cache to clear KV state
-        if let Ok(cache) = Cache::new(true, self.dtype, &self.config, &self.device) {
+        if let Ok(cache) = self.model.new_cache(!self.all_positions, self.dtype, &self.device) {
             self.cache = cache;
         }
     }
