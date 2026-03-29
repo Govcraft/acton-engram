@@ -1,0 +1,11 @@
+/target
+
+# Data and results (large / generated)
+data/squad/
+data/processed/
+results/
+
+# Model weights
+*.safetensors
+*.gguf
+*.bin
