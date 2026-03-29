@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 candle-core = "0.9"
+candle-flash-attn = { version = "0.9", optional = true }
 candle-nn = "0.9"
 candle-transformers = "0.9"
 clap = { version = "4.6.0", features = ["derive"] }
@@ -26,7 +27,7 @@ ureq = "3.3.0"
 [features]
 default = []
 cuda = ["candle-core/cuda", "candle-nn/cuda", "candle-transformers/cuda"]
-flash-attn = ["cuda", "candle-transformers/flash-attn"]
+flash-attn = ["cuda", "candle-transformers/flash-attn", "dep:candle-flash-attn"]
 
 [lints.rust]
 unsafe_code = "forbid"

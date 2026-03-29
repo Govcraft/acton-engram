@@ -67,7 +67,7 @@ tasks:
   build-cuda:
     desc: Build release binary with CUDA support
     cmds:
-      - cargo build --release --features cuda
+      - cargo build --release --features flash-attn
     generates:
       - target/release/{{.BIN}}
 
@@ -90,7 +90,7 @@ tasks:
     desc: Score per-token salience (GPU, ~1-2 hours)
     deps: [prepare]
     cmds:
-      - cargo run --release --features cuda -- salience --model {{.MODEL}} --quantization {{.QUANTIZATION}}
+      - cargo run --release --features flash-attn -- salience --model {{.MODEL}} --quantization {{.QUANTIZATION}}
     sources:
       - "{{.CORPUS}}"
     generates:
@@ -103,7 +103,7 @@ tasks:
     deps: [prepare]
     cmds:
       - >-
-        cargo run --release --features cuda -- salience
+        cargo run --release --features flash-attn -- salience
         --model {{.MODEL}} --quantization {{.QUANTIZATION}}
         --sanity-check 5 --force
 
@@ -129,7 +129,7 @@ tasks:
     deps: [degrade]
     cmds:
       - >-
-        cargo run --release --features cuda -- evaluate
+        cargo run --release --features flash-attn -- evaluate
         --model {{.MODEL}} --quantization {{.QUANTIZATION}}
     sources:
       - "{{.CORPUS}}"
@@ -201,7 +201,7 @@ tasks:
     internal: true
     cmds:
       - >-
-        cargo run --release --features cuda -- salience
+        cargo run --release --features flash-attn -- salience
         --model {{.MODEL}} --quantization {{.QUANTIZATION}}
         --corpus {{.SMOKE_CORPUS}}
         --output {{.SMOKE_SALIENCE}} --force
@@ -223,7 +223,7 @@ tasks:
     internal: true
     cmds:
       - >-
-        cargo run --release --features cuda -- evaluate
+        cargo run --release --features flash-attn -- evaluate
         --model {{.MODEL}} --quantization {{.QUANTIZATION}}
         --corpus {{.SMOKE_CORPUS}}
         --degraded {{.SMOKE_DEGRADED}}
@@ -245,7 +245,7 @@ tasks:
   rerun:salience:
     desc: Re-score salience (force overwrite)
     cmds:
-      - cargo run --release --features cuda -- salience --model {{.MODEL}} --quantization {{.QUANTIZATION}} --force
+      - cargo run --release --features flash-attn -- salience --model {{.MODEL}} --quantization {{.QUANTIZATION}} --force
 
   rerun:degrade:
     desc: Re-degrade passages (force overwrite)
@@ -259,7 +259,7 @@ tasks:
     desc: Re-evaluate (force overwrite)
     cmds:
       - >-
-        cargo run --release --features cuda -- evaluate
+        cargo run --release --features flash-attn -- evaluate
         --model {{.MODEL}} --quantization {{.QUANTIZATION}} --force
 
   # ---------------------------------------------------------------------------
