@@ -326,7 +326,11 @@ pub fn aggregate_by_policy_and_ratio(
                         } else {
                             mean_f1
                         },
-                        std_f1,
+                        std_f1: if baseline_f1 > 0.0 {
+                            std_f1 / baseline_f1
+                        } else {
+                            std_f1
+                        },
                         mean_em,
                         n: f1_values.len(),
                     }
