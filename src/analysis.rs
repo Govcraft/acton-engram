@@ -393,6 +393,80 @@ pub fn answer_survival_analysis(evaluations: &[EvaluationResult]) -> AnswerSurvi
     }
 }
 
+/// Runs paired t-tests comparing salience vs random and salience vs inverse
+/// at each compression ratio.
+///
+/// For the random policy, each passage's F1 is the mean across its random seeds.
+/// Pairs are matched by passage ID so the test is paired per-passage.
+pub fn run_paired_tests(
+    evaluations: &[EvaluationResult],
+) -> Result<Vec<PairedTestResult>, AnalysisError> {
+    // Group by (passage_id, policy, compression_ratio_key) -> Vec<f64>
+    let mut by_passage: HashMap<(String, DegradationPolicy, u32), Vec<f64>> = HashMap::new();
+
+    for eval in evaluations {
+        let Some(ratio) = eval.compression_ratio else {
+            continue;
+        };
+        let key = (
+            eval.passage_id.to_string(),
+            eval.policy,
+            (ratio.as_f32() * 1000.0) as u32,
+        );
+        by_passage.entry(key).or_default().push(eval.f1.as_f64());
+    }
+
+    // For each passage+ratio, compute mean F1 per policy (averaging random seeds)
+    let mut passage_means: HashMap<(String, u32), HashMap<DegradationPolicy, f64>> =
+        HashMap::new();
+
+    for ((pid, policy, rkey), f1s) in &by_passage {
+        let mean = f1s.iter().sum::<f64>() / f1s.len() as f64;
+        passage_means
+            .entry((pid.clone(), *rkey))
+            .or_default()
+            .insert(*policy, mean);
+    }
+
+    // Collect unique ratio keys
+    let mut ratio_keys: Vec<u32> = passage_means.keys().map(|(_, rk)| *rk).collect();
+    ratio_keys.sort();
+    ratio_keys.dedup();
+
+    let comparisons = [
+        (DegradationPolicy::Salience, DegradationPolicy::Random, "Salience", "Random"),
+        (DegradationPolicy::Salience, DegradationPolicy::InverseSalience, "Salience", "InverseSalience"),
+    ];
+
+    let mut results = Vec::new();
+
+    for &rkey in &ratio_keys {
+        for &(policy_a, policy_b, label_a, label_b) in &comparisons {
+            let pairs: Vec<(f64, f64)> = passage_means
+                .iter()
+                .filter(|((_, rk), _)| *rk == rkey)
+                .filter_map(|((_, _), policies)| {
+                    let a = policies.get(&policy_a)?;
+                    let b = policies.get(&policy_b)?;
+                    Some((*a, *b))
+                })
+                .collect();
+
+            if pairs.len() < 2 {
+                continue;
+            }
+
+            let mut test = paired_t_test(&pairs)?;
+            test.compression_ratio = rkey as f32 / 1000.0;
+            test.policy_a = label_a.to_owned();
+            test.policy_b = label_b.to_owned();
+            results.push(test);
+        }
+    }
+
+    Ok(results)
+}
+
 // --- CSV output ---
 
 pub fn write_curves_csv(curves: &[PolicyCurve], path: &Path) -> Result<(), AnalysisError> {

@@ -289,8 +289,10 @@ impl TextTokenizer for HfTokenizer {
 
 /// Loads safetensors files into a `HashMap<String, Tensor>` (safe, no mmap).
 ///
-/// Each shard is read into memory, deserialized, and all tensors are
-/// collected into a single HashMap suitable for `VarBuilder::from_backend`.
+/// Loads one shard at a time: reads bytes, deserializes, copies tensors to
+/// device, then drops the raw bytes before loading the next shard. Peak host
+/// RAM is one shard (~4 GB for a 4-shard 8B model) plus the accumulated
+/// device tensors.
 fn load_safetensors_to_hashmap(
     paths: &[PathBuf],
     dtype: DType,
@@ -299,36 +301,55 @@ fn load_safetensors_to_hashmap(
 ) -> Result<HashMap<String, Tensor>, SalienceError> {
     let mut tensors = HashMap::new();
 
-    for path in paths {
-        let data = std::fs::read(path).map_err(|e| SalienceError::ModelLoad {
-            model_id: model_id.to_owned(),
-            message: format!("failed to read {}: {e}", path.display()),
-        })?;
+    for (shard_idx, path) in paths.iter().enumerate() {
+        tracing::info!(
+            "Loading shard {}/{}: {}",
+            shard_idx + 1,
+            paths.len(),
+            path.display()
+        );
 
-        let st = safetensors::SafeTensors::deserialize(&data).map_err(|e| {
-            SalienceError::ModelLoad {
+        // Scope ensures `data` and `st` are dropped before next shard
+        let shard_tensors = {
+            let data = std::fs::read(path).map_err(|e| SalienceError::ModelLoad {
                 model_id: model_id.to_owned(),
-                message: format!("failed to deserialize {}: {e}", path.display()),
-            }
-        })?;
+                message: format!("failed to read {}: {e}", path.display()),
+            })?;
 
-        for (name, _view) in st.tensors() {
-            let tensor = st
-                .tensor(&name)
-                .map_err(|e| SalienceError::ModelLoad {
+            let st = safetensors::SafeTensors::deserialize(&data).map_err(|e| {
+                SalienceError::ModelLoad {
+                    model_id: model_id.to_owned(),
+                    message: format!("failed to deserialize {}: {e}", path.display()),
+                }
+            })?;
+
+            let mut shard = Vec::new();
+            for (name, _view) in st.tensors() {
+                let tensor = st.tensor(&name).map_err(|e| SalienceError::ModelLoad {
                     model_id: model_id.to_owned(),
                     message: format!("failed to read tensor {name}: {e}"),
                 })?;
 
-            let candle_tensor =
-                Tensor::from_raw_buffer(tensor.data(), candle_dtype(tensor.dtype()), tensor.shape(), device)
-                    .and_then(|t| t.to_dtype(dtype))
-                    .map_err(|e| SalienceError::ModelLoad {
-                        model_id: model_id.to_owned(),
-                        message: format!("failed to create tensor {name}: {e}"),
-                    })?;
+                let candle_tensor = Tensor::from_raw_buffer(
+                    tensor.data(),
+                    candle_dtype(tensor.dtype()),
+                    tensor.shape(),
+                    device,
+                )
+                .and_then(|t| t.to_dtype(dtype))
+                .map_err(|e| SalienceError::ModelLoad {
+                    model_id: model_id.to_owned(),
+                    message: format!("failed to create tensor {name}: {e}"),
+                })?;
 
-            tensors.insert(name, candle_tensor);
+                shard.push((name, candle_tensor));
+            }
+            shard
+            // `data` and `st` dropped here — frees the raw shard bytes
+        };
+
+        for (name, tensor) in shard_tensors {
+            tensors.insert(name, tensor);
         }
     }
 

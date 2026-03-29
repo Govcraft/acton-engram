@@ -134,6 +134,27 @@ pub fn reconstruct_text_from_strings(
     DegradedText::new(normalize_whitespace(&surviving_text))
 }
 
+/// Reconstructs text using a tokenizer's decode on surviving token IDs.
+///
+/// Produces cleaner whitespace than string concatenation since the
+/// tokenizer understands BPE whitespace conventions.
+pub fn reconstruct_text_via_tokenizer<T: crate::salience::TextTokenizer>(
+    tokens: &[TokenSalience],
+    remove_indices: &[TokenIndex],
+    tokenizer: &T,
+) -> Result<DegradedText, crate::degradation_error::DegradationError> {
+    let ids = surviving_token_ids(tokens, remove_indices);
+
+    let decoded = tokenizer
+        .decode(&ids, true)
+        .map_err(|e| crate::degradation_error::DegradationError::DetokenizationFailed {
+            passage_id: crate::types::PassageId::from_squad_id("unknown"),
+            message: e.to_string(),
+        })?;
+
+    Ok(DegradedText::new(normalize_whitespace(&decoded)))
+}
+
 /// Returns surviving token IDs after removal.
 pub fn surviving_token_ids(
     tokens: &[TokenSalience],
@@ -216,6 +237,52 @@ pub fn apply_degradation(
         surviving_token_ids: surviving_ids,
         answer_tokens_survived: answer_survived,
     }
+}
+
+/// Applies degradation using a tokenizer for text reconstruction.
+///
+/// Same as [`apply_degradation`] but uses the tokenizer's `decode()` for
+/// cleaner whitespace handling instead of string concatenation.
+pub fn apply_degradation_with_tokenizer<T: crate::salience::TextTokenizer>(
+    salience: &PassageSalience,
+    policy: DegradationPolicy,
+    ratio: CompressionRatio,
+    answer_start: usize,
+    answer_len: usize,
+    seed: Option<u64>,
+    tokenizer: &T,
+) -> Result<DegradedPassage, crate::degradation_error::DegradationError> {
+    let remove_count = ratio.tokens_to_remove(salience.tokens.len());
+
+    let remove_indices = match policy {
+        DegradationPolicy::Salience => {
+            select_salience_removal(&salience.tokens, remove_count)
+        }
+        DegradationPolicy::InverseSalience => {
+            select_inverse_salience_removal(&salience.tokens, remove_count)
+        }
+        DegradationPolicy::Random => {
+            select_random_removal(salience.tokens.len(), remove_count, seed.unwrap_or(0))
+        }
+    };
+
+    let degraded_text =
+        reconstruct_text_via_tokenizer(&salience.tokens, &remove_indices, tokenizer)?;
+    let surviving_ids = surviving_token_ids(&salience.tokens, &remove_indices);
+    let answer_survived =
+        check_answer_survival(&salience.tokens, &remove_indices, answer_start, answer_len);
+
+    Ok(DegradedPassage {
+        id: salience.id.clone(),
+        policy,
+        compression_ratio: ratio,
+        seed,
+        original_token_count: salience.tokens.len(),
+        surviving_token_count: salience.tokens.len() - remove_count,
+        degraded_text,
+        surviving_token_ids: surviving_ids,
+        answer_tokens_survived: answer_survived,
+    })
 }
 
 #[cfg(test)]

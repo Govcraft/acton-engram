@@ -87,10 +87,18 @@ struct SalienceArgs {
     /// Force overwrite of existing output
     #[arg(long)]
     force: bool,
+
+    /// Print color-coded salience scores for first N passages and exit
+    #[arg(long)]
+    sanity_check: Option<usize>,
 }
 
 #[derive(Args)]
 struct DegradeArgs {
+    /// HuggingFace model ID (for tokenizer-based text reconstruction)
+    #[arg(long, default_value = "meta-llama/Llama-3.1-8B-Instruct")]
+    model: String,
+
     /// Compression ratios (comma-separated)
     #[arg(long, default_value = "0.1,0.25,0.5,0.75,0.9", value_delimiter = ',')]
     ratios: Vec<f32>,
@@ -257,6 +265,11 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
 
     pb.finish_with_message("done");
 
+    // Sanity check: print color-coded tokens for first N passages
+    if let Some(n) = args.sanity_check {
+        print_salience_sanity_check(&results, n);
+    }
+
     eprintln!("Saving salience scores to {}...", args.output.display());
     salience::save_salience_results(&results, &args.output).map_err(EngineError::from)?;
     eprintln!("Done. {} passages scored.", results.len());
@@ -265,6 +278,7 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
 }
 
 fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
+    use engram_experiment_1::candle_runtime::HfTokenizer;
     use engram_experiment_1::degradation::{
         self, DegradationPolicy, DegradedPassage,
     };
@@ -284,6 +298,9 @@ fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
 
     eprintln!("Loading salience scores...");
     let salience_data = salience::load_salience_results(&args.salience)?;
+
+    eprintln!("Loading tokenizer for text reconstruction...");
+    let tokenizer = HfTokenizer::load(&args.model).map_err(EngineError::from)?;
 
     let ratios: Vec<CompressionRatio> = args
         .ratios
@@ -306,7 +323,7 @@ fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
 
     let mut all_degraded: Vec<DegradedPassage> = Vec::new();
 
-    for (i, salience) in salience_data.iter().enumerate() {
+    for (i, sal) in salience_data.iter().enumerate() {
         let triple = &triples[i];
         let answer_len = triple.answer.len();
 
@@ -314,26 +331,30 @@ fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
             for &ratio in &ratios {
                 if policy == DegradationPolicy::Random {
                     for seed_idx in 0..args.random_seeds as u64 {
-                        let seed = degradation::passage_seed(&salience.id, seed_idx);
-                        let degraded = degradation::apply_degradation(
-                            salience,
+                        let seed = degradation::passage_seed(&sal.id, seed_idx);
+                        let degraded = degradation::apply_degradation_with_tokenizer(
+                            sal,
                             policy,
                             ratio,
                             triple.answer_start,
                             answer_len,
                             Some(seed),
-                        );
+                            &tokenizer,
+                        )
+                        .map_err(EngineError::from)?;
                         all_degraded.push(degraded);
                     }
                 } else {
-                    let degraded = degradation::apply_degradation(
-                        salience,
+                    let degraded = degradation::apply_degradation_with_tokenizer(
+                        sal,
                         policy,
                         ratio,
                         triple.answer_start,
                         answer_len,
                         None,
-                    );
+                        &tokenizer,
+                    )
+                    .map_err(EngineError::from)?;
                     all_degraded.push(degraded);
                 }
             }
@@ -343,10 +364,8 @@ fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
     eprintln!("Generated {} degraded passages.", all_degraded.len());
 
     if let Some(parent) = args.output.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| {
-            EngineError::Cli {
-                message: format!("failed to create output dir: {e}"),
-            }
+        std::fs::create_dir_all(parent).map_err(|e| EngineError::Cli {
+            message: format!("failed to create output dir: {e}"),
         })?;
     }
 
@@ -474,8 +493,8 @@ fn run_analyze(args: AnalyzeArgs) -> Result<(), EngineError> {
     let survival = analysis::answer_survival_analysis(&evaluations);
 
     // Paired t-tests at each ratio
-    let _tests: Vec<analysis::PairedTestResult> = Vec::new();
-    // TODO: Implement paired test aggregation per ratio
+    eprintln!("Running paired t-tests...");
+    let tests = analysis::run_paired_tests(&evaluations)?;
 
     // Convexity test on salience curve
     let salience_curve = curves.iter().find(|c| {
@@ -507,11 +526,15 @@ fn run_analyze(args: AnalyzeArgs) -> Result<(), EngineError> {
     analysis::write_curves_csv(&curves, &curves_path)?;
     eprintln!("Wrote {}", curves_path.display());
 
+    let tests_path = args.output.join("tests.csv");
+    analysis::write_tests_csv(&tests, &tests_path)?;
+    eprintln!("Wrote {}", tests_path.display());
+
     let summary_path = args.output.join("summary.txt");
     analysis::write_summary(
         (baseline_f1, baseline_em),
         &curves,
-        &_tests,
+        &tests,
         convexity.as_ref().unwrap_or(&default_convexity),
         &survival,
         &summary_path,
@@ -520,6 +543,57 @@ fn run_analyze(args: AnalyzeArgs) -> Result<(), EngineError> {
 
     eprintln!("Analysis complete.");
     Ok(())
+}
+
+/// Prints color-coded salience scores for visual verification.
+///
+/// Low salience (bottom 25%) = dim gray
+/// Medium salience = normal
+/// High salience (top 25%) = bold bright
+fn print_salience_sanity_check(
+    results: &[engram_experiment_1::degradation::PassageSalience],
+    n: usize,
+) {
+    for (i, passage) in results.iter().take(n).enumerate() {
+        eprintln!("\n--- Passage {} ({}) ---", i + 1, passage.id);
+
+        // Collect salience values (excluding f32::MAX sentinel for first token)
+        let scores: Vec<f32> = passage
+            .tokens
+            .iter()
+            .map(|t| t.salience.as_f32())
+            .filter(|&s| s < f32::MAX)
+            .collect();
+
+        if scores.is_empty() {
+            continue;
+        }
+
+        let mut sorted = scores.clone();
+        sorted.sort_by(|a, b| a.total_cmp(b));
+        let q25 = sorted[sorted.len() / 4];
+        let q75 = sorted[sorted.len() * 3 / 4];
+
+        for token in &passage.tokens {
+            let s = token.salience.as_f32();
+            let colored = if s >= f32::MAX {
+                // First token sentinel
+                format!("\x1b[1;35m{}\x1b[0m", token.text) // bold magenta
+            } else if s <= q25 {
+                format!("\x1b[2;37m{}\x1b[0m", token.text) // dim gray
+            } else if s >= q75 {
+                format!("\x1b[1;33m{}\x1b[0m", token.text) // bold yellow
+            } else {
+                token.text.clone() // normal
+            };
+            eprint!("{colored}");
+        }
+        eprintln!();
+        eprintln!(
+            "  Legend: \x1b[2;37mdim=low salience\x1b[0m | normal=medium | \x1b[1;33mbold=high salience\x1b[0m | \x1b[1;35mmagenta=first token\x1b[0m"
+        );
+        eprintln!("  Q25={q25:.2}, Q75={q75:.2}");
+    }
 }
 
 fn main() {
