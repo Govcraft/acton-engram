@@ -1,0 +1,321 @@
+version: "3"
+
+env:
+  # Blackwell (RTX PRO 5000) = compute capability 12.0
+  # Required for candle to compile CUDA kernels for this GPU
+  CUDA_COMPUTE_CAP: "120"
+
+vars:
+  BIN: engram-experiment-1
+  MODEL: meta-llama/Llama-3.1-8B-Instruct
+  QUANTIZATION: q8-0
+  SAMPLE_SIZE: "1000"
+  SEED: "42"
+  RANDOM_SEEDS: "5"
+  RATIOS: "0.1,0.25,0.5,0.75,0.9"
+
+  # Paths
+  CORPUS: data/processed/corpus.json
+  SALIENCE: results/salience_scores/salience.json
+  DEGRADED: results/degraded/degraded.json
+  EVALUATIONS: results/evaluations/evaluations.json
+  ANALYSIS_DIR: results/analysis
+
+  # Smoke test overrides
+  SMOKE_SIZE: "10"
+  SMOKE_CORPUS: data/processed/corpus_smoke.json
+  SMOKE_SALIENCE: results/salience_scores/salience_smoke.json
+  SMOKE_DEGRADED: results/degraded/degraded_smoke.json
+  SMOKE_EVALUATIONS: results/evaluations/evaluations_smoke.json
+  SMOKE_ANALYSIS: results/analysis_smoke
+
+tasks:
+  # ---------------------------------------------------------------------------
+  # Development
+  # ---------------------------------------------------------------------------
+
+  check:
+    desc: Run cargo check (fast compilation verification)
+    cmds:
+      - cargo check
+
+  test:
+    desc: Run all tests
+    cmds:
+      - cargo nextest run
+
+  lint:
+    desc: Run clippy with deny warnings
+    cmds:
+      - cargo clippy -- -D warnings
+      - cargo clippy --tests -- -D warnings
+
+  qa:
+    desc: Full quality gate (check + clippy + tests)
+    cmds:
+      - task: check
+      - task: lint
+      - task: test
+
+  build:
+    desc: Build release binary
+    cmds:
+      - cargo build --release
+    generates:
+      - target/release/{{.BIN}}
+
+  build-cuda:
+    desc: Build release binary with CUDA support
+    cmds:
+      - cargo build --release --features cuda
+    generates:
+      - target/release/{{.BIN}}
+
+  # ---------------------------------------------------------------------------
+  # Experiment pipeline
+  # ---------------------------------------------------------------------------
+
+  prepare:
+    desc: "Download SQuAD 2.0 and sample {{.SAMPLE_SIZE}} passages"
+    cmds:
+      - cargo run --release -- prepare --sample-size {{.SAMPLE_SIZE}} --seed {{.SEED}}
+    sources:
+      - src/**/*.rs
+    generates:
+      - "{{.CORPUS}}"
+    status:
+      - test -f {{.CORPUS}}
+
+  salience:
+    desc: Score per-token salience (GPU, ~1-2 hours)
+    deps: [prepare]
+    cmds:
+      - cargo run --release --features cuda -- salience --model {{.MODEL}} --quantization {{.QUANTIZATION}}
+    sources:
+      - "{{.CORPUS}}"
+    generates:
+      - "{{.SALIENCE}}"
+    status:
+      - test -f {{.SALIENCE}}
+
+  sanity-check:
+    desc: Score salience on 5 passages and print color-coded tokens
+    deps: [prepare]
+    cmds:
+      - >-
+        cargo run --release --features cuda -- salience
+        --model {{.MODEL}} --quantization {{.QUANTIZATION}}
+        --sanity-check 5 --force
+
+  degrade:
+    desc: Generate degraded passage variants (CPU, ~minutes)
+    deps: [salience]
+    cmds:
+      - >-
+        cargo run --release -- degrade
+        --model {{.MODEL}}
+        --ratios {{.RATIOS}}
+        --random-seeds {{.RANDOM_SEEDS}}
+    sources:
+      - "{{.CORPUS}}"
+      - "{{.SALIENCE}}"
+    generates:
+      - "{{.DEGRADED}}"
+    status:
+      - test -f {{.DEGRADED}}
+
+  evaluate:
+    desc: Run QA evaluation on all degraded passages (GPU, ~18 hours)
+    deps: [degrade]
+    cmds:
+      - >-
+        cargo run --release --features cuda -- evaluate
+        --model {{.MODEL}} --quantization {{.QUANTIZATION}}
+    sources:
+      - "{{.CORPUS}}"
+      - "{{.DEGRADED}}"
+    generates:
+      - "{{.EVALUATIONS}}"
+    status:
+      - test -f {{.EVALUATIONS}}
+
+  analyze:
+    desc: Compute statistics, paired t-tests, and generate CSV output
+    deps: [evaluate]
+    cmds:
+      - cargo run --release -- analyze
+    sources:
+      - "{{.EVALUATIONS}}"
+    generates:
+      - "{{.ANALYSIS_DIR}}/curves.csv"
+      - "{{.ANALYSIS_DIR}}/tests.csv"
+      - "{{.ANALYSIS_DIR}}/summary.txt"
+
+  plot:
+    desc: Generate degradation curves chart (R/ggplot2)
+    deps: [analyze]
+    cmds:
+      - Rscript scripts/R/plot_curves.R --input {{.ANALYSIS_DIR}}/curves.csv --output {{.ANALYSIS_DIR}}/curves.pdf
+    sources:
+      - "{{.ANALYSIS_DIR}}/curves.csv"
+      - scripts/R/plot_curves.R
+    generates:
+      - "{{.ANALYSIS_DIR}}/curves.pdf"
+      - "{{.ANALYSIS_DIR}}/curves.png"
+
+  run:
+    desc: Run the full experiment pipeline end-to-end
+    cmds:
+      - task: prepare
+      - task: salience
+      - task: degrade
+      - task: evaluate
+      - task: analyze
+      - task: plot
+
+  # ---------------------------------------------------------------------------
+  # Smoke test (10 passages, fast validation)
+  # ---------------------------------------------------------------------------
+
+  smoke:
+    desc: Run a smoke test on 10 passages (validates full pipeline)
+    cmds:
+      - task: smoke:prepare
+      - task: smoke:salience
+      - task: smoke:degrade
+      - task: smoke:evaluate
+      - task: smoke:analyze
+      - echo "Smoke test passed. Check {{.SMOKE_ANALYSIS}}/"
+
+  smoke:prepare:
+    desc: "Prepare smoke test corpus (10 passages)"
+    internal: true
+    cmds:
+      - >-
+        cargo run --release -- prepare
+        --sample-size {{.SMOKE_SIZE}} --seed {{.SEED}}
+        --output {{.SMOKE_CORPUS}} --force
+
+  smoke:salience:
+    desc: Score salience on smoke test corpus
+    internal: true
+    cmds:
+      - >-
+        cargo run --release --features cuda -- salience
+        --model {{.MODEL}} --quantization {{.QUANTIZATION}}
+        --corpus {{.SMOKE_CORPUS}}
+        --output {{.SMOKE_SALIENCE}} --force
+
+  smoke:degrade:
+    desc: Degrade smoke test passages
+    internal: true
+    cmds:
+      - >-
+        cargo run --release -- degrade
+        --model {{.MODEL}}
+        --ratios {{.RATIOS}} --random-seeds {{.RANDOM_SEEDS}}
+        --corpus {{.SMOKE_CORPUS}}
+        --salience {{.SMOKE_SALIENCE}}
+        --output {{.SMOKE_DEGRADED}} --force
+
+  smoke:evaluate:
+    desc: Evaluate smoke test degraded passages
+    internal: true
+    cmds:
+      - >-
+        cargo run --release --features cuda -- evaluate
+        --model {{.MODEL}} --quantization {{.QUANTIZATION}}
+        --corpus {{.SMOKE_CORPUS}}
+        --degraded {{.SMOKE_DEGRADED}}
+        --output {{.SMOKE_EVALUATIONS}} --force
+
+  smoke:analyze:
+    desc: Analyze smoke test results
+    internal: true
+    cmds:
+      - >-
+        cargo run --release -- analyze
+        --evaluations {{.SMOKE_EVALUATIONS}}
+        --output {{.SMOKE_ANALYSIS}}
+
+  # ---------------------------------------------------------------------------
+  # Rerun (force overwrite)
+  # ---------------------------------------------------------------------------
+
+  rerun:salience:
+    desc: Re-score salience (force overwrite)
+    cmds:
+      - cargo run --release --features cuda -- salience --model {{.MODEL}} --quantization {{.QUANTIZATION}} --force
+
+  rerun:degrade:
+    desc: Re-degrade passages (force overwrite)
+    cmds:
+      - >-
+        cargo run --release -- degrade
+        --model {{.MODEL}}
+        --ratios {{.RATIOS}} --random-seeds {{.RANDOM_SEEDS}} --force
+
+  rerun:evaluate:
+    desc: Re-evaluate (force overwrite)
+    cmds:
+      - >-
+        cargo run --release --features cuda -- evaluate
+        --model {{.MODEL}} --quantization {{.QUANTIZATION}} --force
+
+  # ---------------------------------------------------------------------------
+  # Utilities
+  # ---------------------------------------------------------------------------
+
+  prereqs:
+    desc: Verify all prerequisites are installed
+    cmds:
+      - echo "Checking cargo..."
+      - cargo --version
+      - echo "Checking R..."
+      - R --version | head -1
+      - echo "Checking tidyverse..."
+      - Rscript -e '.libPaths(c("~/R/library", .libPaths())); library(tidyverse); cat("tidyverse OK\n")'
+      - echo "Checking CUDA (optional)..."
+      - nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || echo "No CUDA GPU detected (CPU mode only)"
+      - echo "All prerequisites OK."
+
+  corpus-stats:
+    desc: Print corpus statistics
+    cmds:
+      - |
+        if [ -f {{.CORPUS}} ]; then
+          echo "Corpus: {{.CORPUS}}"
+          echo "Passages: $(jq length {{.CORPUS}})"
+          echo "Sample passage length: $(jq '.[0].passage | length' {{.CORPUS}}) chars"
+          echo "Sample answer: $(jq -r '.[0].answer' {{.CORPUS}})"
+        else
+          echo "No corpus found. Run 'task prepare' first."
+        fi
+
+  results-summary:
+    desc: Print a quick summary of results
+    cmds:
+      - |
+        if [ -f {{.ANALYSIS_DIR}}/summary.txt ]; then
+          cat {{.ANALYSIS_DIR}}/summary.txt
+        else
+          echo "No results found. Run 'task run' first."
+        fi
+
+  clean:results:
+    desc: Remove all generated results (keeps corpus)
+    prompt: This will delete all results. Continue?
+    cmds:
+      - rm -rf results/
+
+  clean:all:
+    desc: Remove all generated data and results
+    prompt: This will delete ALL data and results. Continue?
+    cmds:
+      - rm -rf data/processed/ data/squad/ results/
+
+  clean:smoke:
+    desc: Remove smoke test outputs
+    cmds:
+      - rm -f {{.SMOKE_CORPUS}} {{.SMOKE_SALIENCE}} {{.SMOKE_DEGRADED}} {{.SMOKE_EVALUATIONS}}
+      - rm -rf {{.SMOKE_ANALYSIS}}
