@@ -1,10 +1,51 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use clap::{Parser, Subcommand, Args};
+use clap::{Args, Parser, Subcommand};
+use serde::de::DeserializeOwned;
 
 use engram_experiment_1::corpus;
 use engram_experiment_1::error::EngineError;
 use engram_experiment_1::salience::Quantization;
+
+/// Loads all items from a JSONL checkpoint file.
+fn load_jsonl<T: DeserializeOwned>(path: &Path) -> Result<Vec<T>, EngineError> {
+    let content = std::fs::read_to_string(path).map_err(|e| EngineError::Cli {
+        message: format!("failed to read {}: {e}", path.display()),
+    })?;
+    content
+        .lines()
+        .filter(|l| !l.is_empty())
+        .map(|line| {
+            serde_json::from_str(line).map_err(|e| EngineError::Cli {
+                message: format!("JSONL parse error: {e}"),
+            })
+        })
+        .collect()
+}
+
+/// Consolidates a JSONL checkpoint into a pretty-printed JSON array.
+fn consolidate_jsonl<T: DeserializeOwned + serde::Serialize>(
+    jsonl_path: &Path,
+    json_path: &Path,
+) -> Result<(), EngineError> {
+    let items: Vec<T> = load_jsonl(jsonl_path)?;
+    if let Some(parent) = json_path.parent() {
+        std::fs::create_dir_all(parent).ok();
+    }
+    let json = serde_json::to_string_pretty(&items).map_err(|e| EngineError::Cli {
+        message: format!("JSON serialization failed: {e}"),
+    })?;
+    std::fs::write(json_path, json).map_err(|e| EngineError::Cli {
+        message: format!("failed to write {}: {e}", json_path.display()),
+    })?;
+    eprintln!(
+        "Consolidated {} items: {} -> {}",
+        items.len(),
+        jsonl_path.display(),
+        json_path.display()
+    );
+    Ok(())
+}
 
 #[derive(Parser)]
 #[command(
@@ -207,18 +248,45 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
     use engram_experiment_1::degradation::PassageSalience;
     use engram_experiment_1::salience;
     use indicatif::{ProgressBar, ProgressStyle};
+    use std::collections::HashSet;
+    use std::io::Write;
 
-    if args.output.exists() && !args.force {
-        eprintln!(
-            "Output already exists: {}. Use --force to overwrite.",
-            args.output.display()
-        );
-        return Ok(());
+    let checkpoint = args.output.with_extension("jsonl");
+
+    // Resume: load completed passage IDs from checkpoint
+    let mut completed: HashSet<String> = HashSet::new();
+    if !args.force {
+        if let Ok(content) = std::fs::read_to_string(&checkpoint) {
+            for line in content.lines() {
+                if let Ok(ps) = serde_json::from_str::<PassageSalience>(line) {
+                    completed.insert(ps.id.to_string());
+                }
+            }
+            if !completed.is_empty() {
+                eprintln!("Resuming: {} passages already scored", completed.len());
+            }
+        }
+    } else if checkpoint.exists() {
+        std::fs::remove_file(&checkpoint).ok();
     }
 
     eprintln!("Loading corpus from {}...", args.corpus.display());
     let triples = corpus::load_processed(&args.corpus)?;
-    eprintln!("Loaded {} passages", triples.len());
+    let remaining: Vec<_> = triples
+        .iter()
+        .filter(|t| !completed.contains(&t.id.to_string()))
+        .collect();
+    eprintln!(
+        "Loaded {} passages ({} remaining)",
+        triples.len(),
+        remaining.len()
+    );
+
+    if remaining.is_empty() {
+        eprintln!("All passages already scored. Consolidating output...");
+        consolidate_jsonl::<PassageSalience>(&checkpoint, &args.output)?;
+        return Ok(());
+    }
 
     eprintln!("Selecting device...");
     let device = candle_runtime::select_device().map_err(EngineError::from)?;
@@ -229,14 +297,27 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
         args.model, args.quantization
     );
     let mut model =
-        CandleLlama::load(&args.model, args.quantization, device, true).map_err(EngineError::from)?;
+        CandleLlama::load(&args.model, args.quantization, device, true)
+            .map_err(EngineError::from)?;
     eprintln!("Model loaded.");
 
     eprintln!("Loading tokenizer...");
     let tokenizer = HfTokenizer::load(&args.model).map_err(EngineError::from)?;
     eprintln!("Tokenizer loaded.");
 
-    let pb = ProgressBar::new(triples.len() as u64);
+    // Open checkpoint file in append mode
+    if let Some(parent) = checkpoint.parent() {
+        std::fs::create_dir_all(parent).ok();
+    }
+    let mut ckpt_file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&checkpoint)
+        .map_err(|e| EngineError::Cli {
+            message: format!("failed to open checkpoint {}: {e}", checkpoint.display()),
+        })?;
+
+    let pb = ProgressBar::new(remaining.len() as u64);
     pb.set_style(
         ProgressStyle::default_bar()
             .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
@@ -244,9 +325,7 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
             .progress_chars("#>-"),
     );
 
-    let mut results = Vec::with_capacity(triples.len());
-
-    for triple in &triples {
+    for triple in &remaining {
         let tokens = salience::compute_salience(
             &mut model,
             &tokenizer,
@@ -255,24 +334,39 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
         )
         .map_err(EngineError::from)?;
 
-        results.push(PassageSalience {
+        let result = PassageSalience {
             id: triple.id.clone(),
             tokens,
-        });
+        };
+
+        // Append to checkpoint immediately
+        let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
+            message: format!("JSON serialization failed: {e}"),
+        })?;
+        writeln!(ckpt_file, "{line}").map_err(|e| EngineError::Cli {
+            message: format!("checkpoint write failed: {e}"),
+        })?;
+        ckpt_file.flush().map_err(|e| EngineError::Cli {
+            message: format!("checkpoint flush failed: {e}"),
+        })?;
 
         pb.inc(1);
     }
 
     pb.finish_with_message("done");
 
-    // Sanity check: print color-coded tokens for first N passages
+    // Sanity check on all results (reload from checkpoint)
     if let Some(n) = args.sanity_check {
-        print_salience_sanity_check(&results, n);
+        let all = load_jsonl::<PassageSalience>(&checkpoint)?;
+        print_salience_sanity_check(&all, n);
     }
 
-    eprintln!("Saving salience scores to {}...", args.output.display());
-    salience::save_salience_results(&results, &args.output).map_err(EngineError::from)?;
-    eprintln!("Done. {} passages scored.", results.len());
+    // Consolidate checkpoint JSONL into final pretty JSON
+    consolidate_jsonl::<PassageSalience>(&checkpoint, &args.output)?;
+    eprintln!(
+        "Done. Saved to {}",
+        args.output.display()
+    );
 
     Ok(())
 }
@@ -380,6 +474,22 @@ fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
     Ok(())
 }
 
+/// Builds a unique key for an evaluation result to track completion.
+fn eval_key(
+    passage_id: &str,
+    policy: &engram_experiment_1::degradation::DegradationPolicy,
+    ratio: Option<engram_experiment_1::types::CompressionRatio>,
+    seed: Option<u64>,
+) -> String {
+    format!(
+        "{}|{:?}|{}|{}",
+        passage_id,
+        policy,
+        ratio.map_or("baseline".to_owned(), |r| format!("{:.2}", r.as_f32())),
+        seed.map_or("none".to_owned(), |s| s.to_string()),
+    )
+}
+
 fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     use engram_experiment_1::candle_runtime::{self, CandleLlama, HfTokenizer};
     use engram_experiment_1::degradation::DegradedPassage;
@@ -387,13 +497,31 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
         self, EvaluationConfig, EvaluationResult,
     };
     use indicatif::{ProgressBar, ProgressStyle};
+    use std::collections::HashSet;
+    use std::io::Write;
 
-    if args.output.exists() && !args.force {
-        eprintln!(
-            "Output already exists: {}. Use --force to overwrite.",
-            args.output.display()
-        );
-        return Ok(());
+    let checkpoint = args.output.with_extension("jsonl");
+
+    // Resume: load completed eval keys from checkpoint
+    let mut completed: HashSet<String> = HashSet::new();
+    if !args.force {
+        if let Ok(content) = std::fs::read_to_string(&checkpoint) {
+            for line in content.lines() {
+                if let Ok(er) = serde_json::from_str::<EvaluationResult>(line) {
+                    completed.insert(eval_key(
+                        &er.passage_id.to_string(),
+                        &er.policy,
+                        er.compression_ratio,
+                        er.seed,
+                    ));
+                }
+            }
+            if !completed.is_empty() {
+                eprintln!("Resuming: {} evaluations already completed", completed.len());
+            }
+        }
+    } else if checkpoint.exists() {
+        std::fs::remove_file(&checkpoint).ok();
     }
 
     eprintln!("Loading corpus from {}...", args.corpus.display());
@@ -413,6 +541,43 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     let triple_map: std::collections::HashMap<String, &engram_experiment_1::corpus::SquadTriple> =
         triples.iter().map(|t| (t.id.to_string(), t)).collect();
 
+    // Count remaining work
+    let baselines_remaining: Vec<_> = triples
+        .iter()
+        .filter(|t| {
+            !completed.contains(&eval_key(
+                &t.id.to_string(),
+                &engram_experiment_1::degradation::DegradationPolicy::Salience,
+                None,
+                None,
+            ))
+        })
+        .collect();
+    let degraded_remaining: Vec<_> = degraded
+        .iter()
+        .filter(|d| {
+            !completed.contains(&eval_key(
+                &d.id.to_string(),
+                &d.policy,
+                Some(d.compression_ratio),
+                d.seed,
+            ))
+        })
+        .collect();
+    let total_remaining = baselines_remaining.len() + degraded_remaining.len();
+    let total_all = triples.len() + degraded.len();
+
+    eprintln!(
+        "{} / {} evaluations remaining",
+        total_remaining, total_all
+    );
+
+    if total_remaining == 0 {
+        eprintln!("All evaluations complete. Consolidating output...");
+        consolidate_jsonl::<EvaluationResult>(&checkpoint, &args.output)?;
+        return Ok(());
+    }
+
     eprintln!("Selecting device...");
     let device = candle_runtime::select_device().map_err(EngineError::from)?;
     eprintln!("Using device: {:?}", device);
@@ -422,7 +587,8 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
         args.model, args.quantization
     );
     let mut model =
-        CandleLlama::load(&args.model, args.quantization, device, false).map_err(EngineError::from)?;
+        CandleLlama::load(&args.model, args.quantization, device, false)
+            .map_err(EngineError::from)?;
     eprintln!("Model loaded.");
 
     eprintln!("Loading tokenizer...");
@@ -434,8 +600,19 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
         temperature: 0.0,
     };
 
-    let total_evals = triples.len() + degraded.len(); // baselines + degraded
-    let pb = ProgressBar::new(total_evals as u64);
+    // Open checkpoint file in append mode
+    if let Some(parent) = checkpoint.parent() {
+        std::fs::create_dir_all(parent).ok();
+    }
+    let mut ckpt_file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&checkpoint)
+        .map_err(|e| EngineError::Cli {
+            message: format!("failed to open checkpoint {}: {e}", checkpoint.display()),
+        })?;
+
+    let pb = ProgressBar::new(total_remaining as u64);
     pb.set_style(
         ProgressStyle::default_bar()
             .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
@@ -443,20 +620,32 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
             .progress_chars("#>-"),
     );
 
-    let mut results: Vec<EvaluationResult> = Vec::with_capacity(total_evals);
-
-    // Run baselines (undegraded passages)
-    eprintln!("Evaluating {} baselines...", triples.len());
-    for triple in &triples {
+    // Run remaining baselines
+    if !baselines_remaining.is_empty() {
+        eprintln!("Evaluating {} baselines...", baselines_remaining.len());
+    }
+    for triple in &baselines_remaining {
         let result = evaluation::evaluate_baseline(&mut model, &tokenizer, triple, &config)
             .map_err(EngineError::from)?;
-        results.push(result);
+
+        let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
+            message: format!("JSON serialization failed: {e}"),
+        })?;
+        writeln!(ckpt_file, "{line}").map_err(|e| EngineError::Cli {
+            message: format!("checkpoint write failed: {e}"),
+        })?;
+        ckpt_file.flush().map_err(|e| EngineError::Cli {
+            message: format!("checkpoint flush failed: {e}"),
+        })?;
+
         pb.inc(1);
     }
 
-    // Run degraded evaluations
-    eprintln!("Evaluating {} degraded passages...", degraded.len());
-    for deg in &degraded {
+    // Run remaining degraded evaluations
+    if !degraded_remaining.is_empty() {
+        eprintln!("Evaluating {} degraded passages...", degraded_remaining.len());
+    }
+    for deg in &degraded_remaining {
         let id_str = deg.id.to_string();
         let Some(triple) = triple_map.get(&id_str) else {
             tracing::warn!("No triple found for passage {id_str}, skipping");
@@ -466,15 +655,28 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
 
         let result = evaluation::evaluate_single(&mut model, &tokenizer, deg, triple, &config)
             .map_err(EngineError::from)?;
-        results.push(result);
+
+        let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
+            message: format!("JSON serialization failed: {e}"),
+        })?;
+        writeln!(ckpt_file, "{line}").map_err(|e| EngineError::Cli {
+            message: format!("checkpoint write failed: {e}"),
+        })?;
+        ckpt_file.flush().map_err(|e| EngineError::Cli {
+            message: format!("checkpoint flush failed: {e}"),
+        })?;
+
         pb.inc(1);
     }
 
     pb.finish_with_message("done");
 
-    eprintln!("Saving {} evaluation results to {}...", results.len(), args.output.display());
-    evaluation::save_evaluation_results(&results, &args.output).map_err(EngineError::from)?;
-    eprintln!("Done.");
+    // Consolidate checkpoint JSONL into final pretty JSON
+    consolidate_jsonl::<EvaluationResult>(&checkpoint, &args.output)?;
+    eprintln!(
+        "Done. Saved {} evaluations to {}",
+        total_all, args.output.display()
+    );
 
     Ok(())
 }
