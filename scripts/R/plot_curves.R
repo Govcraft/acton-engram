@@ -6,7 +6,7 @@
 # Usage: Rscript scripts/R/plot_curves.R [--input results/analysis/curves.csv] [--output results/analysis/curves.pdf]
 
 # Ensure user library is on the path
-.libPaths(c(Sys.getenv("R_LIBS_USER", unset = path.expand("~/R/library")), .libPaths()))
+.libPaths(c(path.expand("~/R/library"), .libPaths()))
 
 library(tidyverse)
 
