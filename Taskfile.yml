@@ -353,6 +353,10 @@ tasks:
         cargo run --release -- analyze
         --evaluations results/evaluations/evaluations_gap_markers_{{.SLUG}}.json
         --output results/analysis_gap_markers_{{.SLUG}}
+      - >-
+        Rscript scripts/R/plot_curves.R
+        --input results/analysis_gap_markers_{{.SLUG}}/curves.csv
+        --output results/analysis_gap_markers_{{.SLUG}}/curves.pdf
 
   gap-experiment:instruction-only:
     internal: true
@@ -372,6 +376,10 @@ tasks:
         cargo run --release -- analyze
         --evaluations results/evaluations/evaluations_gap_instruct_{{.SLUG}}.json
         --output results/analysis_gap_instruct_{{.SLUG}}
+      - >-
+        Rscript scripts/R/plot_curves.R
+        --input results/analysis_gap_instruct_{{.SLUG}}/curves.csv
+        --output results/analysis_gap_instruct_{{.SLUG}}/curves.pdf
 
   # ---------------------------------------------------------------------------
   # Rerun (force overwrite)
