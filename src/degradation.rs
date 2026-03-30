@@ -10,6 +10,16 @@ use crate::types::{
     CompressionRatio, DegradedText, PassageId, SalienceScore, TokenIndex,
 };
 
+/// Controls whether gap markers are inserted at removal points.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default, clap::ValueEnum)]
+pub enum GapMode {
+    /// Concatenate survivors directly (original behavior).
+    #[default]
+    None,
+    /// Insert `_` at each contiguous gap (single token, minimal overhead).
+    Markers,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum DegradationPolicy {
     Salience,
@@ -115,44 +125,99 @@ pub fn passage_seed(passage_id: &PassageId, seed_index: u64) -> u64 {
     hasher.finish()
 }
 
-/// Reconstructs text from surviving tokens by concatenating token text.
+/// Reconstructs text from surviving tokens.
 ///
-/// Normalizes whitespace after reconstruction (no gap markers).
+/// With `GapMode::None`: concatenates survivors directly.
+/// With `GapMode::Markers`: inserts `[...]` at each contiguous gap.
 pub fn reconstruct_text_from_strings(
     tokens: &[TokenSalience],
     remove_indices: &[TokenIndex],
+    gap_mode: GapMode,
 ) -> DegradedText {
     let remove_set: HashSet<usize> = remove_indices.iter().map(|i| i.as_usize()).collect();
 
-    let surviving_text: String = tokens
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| !remove_set.contains(i))
-        .map(|(_, t)| t.text.as_str())
-        .collect();
+    let mut parts: Vec<String> = Vec::new();
+    let mut in_gap = false;
 
-    DegradedText::new(normalize_whitespace(&surviving_text))
+    for (i, token) in tokens.iter().enumerate() {
+        if remove_set.contains(&i) {
+            if gap_mode == GapMode::Markers && !in_gap {
+                parts.push("_".to_owned());
+            }
+            in_gap = true;
+        } else {
+            in_gap = false;
+            parts.push(token.text.clone());
+        }
+    }
+
+    DegradedText::new(normalize_whitespace(&parts.join("")))
 }
 
 /// Reconstructs text using a tokenizer's decode on surviving token IDs.
 ///
-/// Produces cleaner whitespace than string concatenation since the
-/// tokenizer understands BPE whitespace conventions.
+/// With `GapMode::None`: decodes surviving IDs directly.
+/// With `GapMode::Markers`: decodes contiguous runs of survivors and
+/// interleaves `[...]` at gap boundaries.
 pub fn reconstruct_text_via_tokenizer<T: crate::salience::TextTokenizer>(
     tokens: &[TokenSalience],
     remove_indices: &[TokenIndex],
     tokenizer: &T,
+    gap_mode: GapMode,
 ) -> Result<DegradedText, crate::degradation_error::DegradationError> {
-    let ids = surviving_token_ids(tokens, remove_indices);
+    let remove_set: HashSet<usize> = remove_indices.iter().map(|i| i.as_usize()).collect();
 
-    let decoded = tokenizer
-        .decode(&ids, true)
-        .map_err(|e| crate::degradation_error::DegradationError::DetokenizationFailed {
-            passage_id: crate::types::PassageId::from_squad_id("unknown"),
-            message: e.to_string(),
+    if gap_mode == GapMode::None {
+        let ids = surviving_token_ids(tokens, remove_indices);
+        let decoded = tokenizer
+            .decode(&ids, true)
+            .map_err(|e| crate::degradation_error::DegradationError::DetokenizationFailed {
+                passage_id: crate::types::PassageId::from_squad_id("unknown"),
+                message: e.to_string(),
+            })?;
+        return Ok(DegradedText::new(normalize_whitespace(&decoded)));
+    }
+
+    // Markers mode: decode contiguous runs, interleave [...] at gaps
+    let mut parts: Vec<String> = Vec::new();
+    let mut run_ids: Vec<u32> = Vec::new();
+    let mut in_gap = false;
+
+    for (i, token) in tokens.iter().enumerate() {
+        if remove_set.contains(&i) {
+            if !in_gap {
+                // Flush any accumulated run
+                if !run_ids.is_empty() {
+                    let decoded = tokenizer.decode(&run_ids, true).map_err(|e| {
+                        crate::degradation_error::DegradationError::DetokenizationFailed {
+                            passage_id: crate::types::PassageId::from_squad_id("unknown"),
+                            message: e.to_string(),
+                        }
+                    })?;
+                    parts.push(decoded);
+                    run_ids.clear();
+                }
+                parts.push("_".to_owned());
+            }
+            in_gap = true;
+        } else {
+            in_gap = false;
+            run_ids.push(token.token_id);
+        }
+    }
+
+    // Flush final run
+    if !run_ids.is_empty() {
+        let decoded = tokenizer.decode(&run_ids, true).map_err(|e| {
+            crate::degradation_error::DegradationError::DetokenizationFailed {
+                passage_id: crate::types::PassageId::from_squad_id("unknown"),
+                message: e.to_string(),
+            }
         })?;
+        parts.push(decoded);
+    }
 
-    Ok(DegradedText::new(normalize_whitespace(&decoded)))
+    Ok(DegradedText::new(normalize_whitespace(&parts.join(" "))))
 }
 
 /// Returns surviving token IDs after removal.
@@ -206,6 +271,7 @@ pub fn apply_degradation(
     answer_start: usize,
     answer_len: usize,
     seed: Option<u64>,
+    gap_mode: GapMode,
 ) -> DegradedPassage {
     let remove_count = ratio.tokens_to_remove(salience.tokens.len());
 
@@ -221,7 +287,7 @@ pub fn apply_degradation(
         }
     };
 
-    let degraded_text = reconstruct_text_from_strings(&salience.tokens, &remove_indices);
+    let degraded_text = reconstruct_text_from_strings(&salience.tokens, &remove_indices, gap_mode);
     let surviving_ids = surviving_token_ids(&salience.tokens, &remove_indices);
     let answer_survived =
         check_answer_survival(&salience.tokens, &remove_indices, answer_start, answer_len);
@@ -239,22 +305,25 @@ pub fn apply_degradation(
     }
 }
 
+/// Configuration for a degradation operation.
+pub struct DegradationConfig {
+    pub policy: DegradationPolicy,
+    pub ratio: CompressionRatio,
+    pub answer_start: usize,
+    pub answer_len: usize,
+    pub seed: Option<u64>,
+    pub gap_mode: GapMode,
+}
+
 /// Applies degradation using a tokenizer for text reconstruction.
-///
-/// Same as [`apply_degradation`] but uses the tokenizer's `decode()` for
-/// cleaner whitespace handling instead of string concatenation.
 pub fn apply_degradation_with_tokenizer<T: crate::salience::TextTokenizer>(
     salience: &PassageSalience,
-    policy: DegradationPolicy,
-    ratio: CompressionRatio,
-    answer_start: usize,
-    answer_len: usize,
-    seed: Option<u64>,
+    cfg: &DegradationConfig,
     tokenizer: &T,
 ) -> Result<DegradedPassage, crate::degradation_error::DegradationError> {
-    let remove_count = ratio.tokens_to_remove(salience.tokens.len());
+    let remove_count = cfg.ratio.tokens_to_remove(salience.tokens.len());
 
-    let remove_indices = match policy {
+    let remove_indices = match cfg.policy {
         DegradationPolicy::Salience => {
             select_salience_removal(&salience.tokens, remove_count)
         }
@@ -262,21 +331,21 @@ pub fn apply_degradation_with_tokenizer<T: crate::salience::TextTokenizer>(
             select_inverse_salience_removal(&salience.tokens, remove_count)
         }
         DegradationPolicy::Random => {
-            select_random_removal(salience.tokens.len(), remove_count, seed.unwrap_or(0))
+            select_random_removal(salience.tokens.len(), remove_count, cfg.seed.unwrap_or(0))
         }
     };
 
     let degraded_text =
-        reconstruct_text_via_tokenizer(&salience.tokens, &remove_indices, tokenizer)?;
+        reconstruct_text_via_tokenizer(&salience.tokens, &remove_indices, tokenizer, cfg.gap_mode)?;
     let surviving_ids = surviving_token_ids(&salience.tokens, &remove_indices);
     let answer_survived =
-        check_answer_survival(&salience.tokens, &remove_indices, answer_start, answer_len);
+        check_answer_survival(&salience.tokens, &remove_indices, cfg.answer_start, cfg.answer_len);
 
     Ok(DegradedPassage {
         id: salience.id.clone(),
-        policy,
-        compression_ratio: ratio,
-        seed,
+        policy: cfg.policy,
+        compression_ratio: cfg.ratio,
+        seed: cfg.seed,
         original_token_count: salience.tokens.len(),
         surviving_token_count: salience.tokens.len() - remove_count,
         degraded_text,
@@ -394,8 +463,28 @@ mod tests {
         let tokens = make_tokens(&[1.0, 3.0, 2.0, 5.0]);
         // Remove tokens 0 and 2
         let remove = vec![TokenIndex::new(0), TokenIndex::new(2)];
-        let text = reconstruct_text_from_strings(&tokens, &remove);
+        let text = reconstruct_text_from_strings(&tokens, &remove, GapMode::None);
         assert_eq!(text.as_str(), "tok1tok3");
+    }
+
+    #[test]
+    fn reconstruct_with_gap_markers() {
+        let tokens = make_tokens(&[1.0, 3.0, 2.0, 5.0]);
+        // Remove tokens 0 and 2 (non-contiguous gaps)
+        let remove = vec![TokenIndex::new(0), TokenIndex::new(2)];
+        let text = reconstruct_text_from_strings(&tokens, &remove, GapMode::Markers);
+        assert!(text.as_str().contains("_"), "should contain gap marker");
+        assert!(text.as_str().contains("tok1"), "should contain surviving token");
+    }
+
+    #[test]
+    fn reconstruct_contiguous_gap_single_marker() {
+        let tokens = make_tokens(&[1.0, 2.0, 3.0, 5.0]);
+        // Remove tokens 1 and 2 (contiguous)
+        let remove = vec![TokenIndex::new(1), TokenIndex::new(2)];
+        let text = reconstruct_text_from_strings(&tokens, &remove, GapMode::Markers);
+        let marker_count = text.as_str().matches("_").count();
+        assert_eq!(marker_count, 1, "contiguous gap should produce single marker");
     }
 
     #[test]
@@ -412,6 +501,7 @@ mod tests {
             4,
             4,
             None,
+            GapMode::None,
         );
         assert_eq!(result.original_token_count, 4);
         assert_eq!(result.surviving_token_count, 2);

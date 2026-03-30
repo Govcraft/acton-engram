@@ -308,6 +308,72 @@ tasks:
         --output results/analysis_{{.EVAL_MODEL_SLUG}}/curves.pdf
 
   # ---------------------------------------------------------------------------
+  # Gap marker experiment (3 conditions)
+  # ---------------------------------------------------------------------------
+
+  gap-experiment:
+    desc: "Run all 3 gap marker conditions against an eval model"
+    summary: |
+      Runs three evaluation conditions to isolate the effect of gap markers:
+        1. none: no gaps, standard prompt (already done in primary run)
+        2. markers: _ at gaps + prompt explaining markers
+        3. instruction-only: no gaps + prompt saying context is degraded
+
+      Usage:
+        task gap-experiment EVAL_MODEL=ollama:glm-4.7-flash
+    requires:
+      vars: [EVAL_MODEL]
+    cmds:
+      - task: gap-experiment:markers
+        vars: { EVAL_MODEL: "{{.EVAL_MODEL}}" }
+      - task: gap-experiment:instruction-only
+        vars: { EVAL_MODEL: "{{.EVAL_MODEL}}" }
+      - echo "Gap experiment complete. Compare results/analysis_gap_*/"
+
+  gap-experiment:markers:
+    internal: true
+    requires:
+      vars: [EVAL_MODEL]
+    vars:
+      SLUG:
+        sh: echo "{{.EVAL_MODEL}}" | sed 's/[^a-zA-Z0-9]/_/g'
+    cmds:
+      - >-
+        cargo run --release -- degrade
+        --model {{.MODEL}} --gap-mode markers
+        --ratios {{.RATIOS}} --random-seeds {{.RANDOM_SEEDS}}
+        --output results/degraded/degraded_markers.json --force
+      - >-
+        cargo run --release -- evaluate
+        --model {{.EVAL_MODEL}} --prompt-mode markers
+        --corpus {{.CORPUS}}
+        --degraded results/degraded/degraded_markers.json
+        --output results/evaluations/evaluations_gap_markers_{{.SLUG}}.json
+      - >-
+        cargo run --release -- analyze
+        --evaluations results/evaluations/evaluations_gap_markers_{{.SLUG}}.json
+        --output results/analysis_gap_markers_{{.SLUG}}
+
+  gap-experiment:instruction-only:
+    internal: true
+    requires:
+      vars: [EVAL_MODEL]
+    vars:
+      SLUG:
+        sh: echo "{{.EVAL_MODEL}}" | sed 's/[^a-zA-Z0-9]/_/g'
+    cmds:
+      - >-
+        cargo run --release -- evaluate
+        --model {{.EVAL_MODEL}} --prompt-mode instruction-only
+        --corpus {{.CORPUS}}
+        --degraded {{.DEGRADED}}
+        --output results/evaluations/evaluations_gap_instruct_{{.SLUG}}.json
+      - >-
+        cargo run --release -- analyze
+        --evaluations results/evaluations/evaluations_gap_instruct_{{.SLUG}}.json
+        --output results/analysis_gap_instruct_{{.SLUG}}
+
+  # ---------------------------------------------------------------------------
   # Rerun (force overwrite)
   # ---------------------------------------------------------------------------
 

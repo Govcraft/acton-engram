@@ -160,6 +160,10 @@ struct DegradeArgs {
     #[arg(long, default_value = "results/degraded/degraded.json")]
     output: PathBuf,
 
+    /// Gap marker mode: none (concatenate) or markers (insert _ at gaps)
+    #[arg(long, value_enum, default_value_t = engram_experiment_1::degradation::GapMode::None)]
+    gap_mode: engram_experiment_1::degradation::GapMode,
+
     /// Force overwrite of existing output
     #[arg(long)]
     force: bool,
@@ -195,9 +199,25 @@ struct EvaluateArgs {
     #[arg(long, default_value_t = 4)]
     batch_size: usize,
 
+    /// Prompt mode: standard, degraded-aware (tells model to expect gaps),
+    /// or markers (tells model _ means missing content)
+    #[arg(long, value_enum, default_value_t = PromptMode::Standard)]
+    prompt_mode: PromptMode,
+
     /// Force overwrite of existing output
     #[arg(long)]
     force: bool,
+}
+
+/// Controls the evaluation prompt template.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+enum PromptMode {
+    /// Original prompt, no mention of degradation.
+    Standard,
+    /// Tells the model the context may be degraded (no marker info).
+    InstructionOnly,
+    /// Tells the model _ marks where content was lost.
+    Markers,
 }
 
 #[derive(Args)]
@@ -419,34 +439,37 @@ fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
 
     for (i, sal) in salience_data.iter().enumerate() {
         let triple = &triples[i];
-        let answer_len = triple.answer.len();
 
         for &policy in &policies {
             for &ratio in &ratios {
                 if policy == DegradationPolicy::Random {
                     for seed_idx in 0..args.random_seeds as u64 {
                         let seed = degradation::passage_seed(&sal.id, seed_idx);
-                        let degraded = degradation::apply_degradation_with_tokenizer(
-                            sal,
+                        let cfg = degradation::DegradationConfig {
                             policy,
                             ratio,
-                            triple.answer_start,
-                            answer_len,
-                            Some(seed),
-                            &tokenizer,
+                            answer_start: triple.answer_start,
+                            answer_len: triple.answer.len(),
+                            seed: Some(seed),
+                            gap_mode: args.gap_mode,
+                        };
+                        let degraded = degradation::apply_degradation_with_tokenizer(
+                            sal, &cfg, &tokenizer,
                         )
                         .map_err(EngineError::from)?;
                         all_degraded.push(degraded);
                     }
                 } else {
-                    let degraded = degradation::apply_degradation_with_tokenizer(
-                        sal,
+                    let cfg = degradation::DegradationConfig {
                         policy,
                         ratio,
-                        triple.answer_start,
-                        answer_len,
-                        None,
-                        &tokenizer,
+                        answer_start: triple.answer_start,
+                        answer_len: triple.answer.len(),
+                        seed: None,
+                        gap_mode: args.gap_mode,
+                    };
+                    let degraded = degradation::apply_degradation_with_tokenizer(
+                        sal, &cfg, &tokenizer,
                     )
                     .map_err(EngineError::from)?;
                     all_degraded.push(degraded);
@@ -604,6 +627,12 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
         temperature: 0.0,
     };
 
+    let eval_prompt_mode = match args.prompt_mode {
+        PromptMode::Standard => evaluation::PromptMode::Standard,
+        PromptMode::InstructionOnly => evaluation::PromptMode::InstructionOnly,
+        PromptMode::Markers => evaluation::PromptMode::Markers,
+    };
+
     // Open checkpoint file in append mode
     if let Some(parent) = checkpoint.parent() {
         std::fs::create_dir_all(parent).ok();
@@ -629,7 +658,7 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
         eprintln!("Evaluating {} baselines...", baselines_remaining.len());
     }
     for triple in &baselines_remaining {
-        let result = evaluation::evaluate_baseline(&mut model, &tokenizer, triple, &config)
+        let result = evaluation::evaluate_baseline(&mut model, &tokenizer, triple, &config, eval_prompt_mode)
             .map_err(EngineError::from)?;
 
         let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
@@ -657,7 +686,7 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
             continue;
         };
 
-        let result = evaluation::evaluate_single(&mut model, &tokenizer, deg, triple, &config)
+        let result = evaluation::evaluate_single(&mut model, &tokenizer, deg, triple, &config, eval_prompt_mode)
             .map_err(EngineError::from)?;
 
         let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
@@ -698,7 +727,12 @@ fn run_evaluate_ollama(args: EvaluateArgs) -> Result<(), EngineError> {
     let ollama_model = args.model.strip_prefix("ollama:").unwrap_or(&args.model);
     eprintln!("Using Ollama model: {ollama_model}");
 
-    let config = OllamaConfig::new(ollama_model.to_owned());
+    let mut config = OllamaConfig::new(ollama_model.to_owned());
+    config.prompt_mode = match args.prompt_mode {
+        PromptMode::Standard => ollama_runtime::PromptMode::Standard,
+        PromptMode::InstructionOnly => ollama_runtime::PromptMode::InstructionOnly,
+        PromptMode::Markers => ollama_runtime::PromptMode::Markers,
+    };
 
     let checkpoint = args.output.with_extension("jsonl");
 

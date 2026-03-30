@@ -3,7 +3,7 @@
 
 use engram_experiment_1::corpus::SquadTriple;
 use engram_experiment_1::degradation::{
-    apply_degradation, DegradationPolicy, PassageSalience, TokenSalience,
+    apply_degradation, DegradationPolicy, GapMode, PassageSalience, TokenSalience,
 };
 use engram_experiment_1::scoring::{compute_exact_match, compute_f1};
 use engram_experiment_1::types::{
@@ -110,6 +110,7 @@ fn salience_degradation_preserves_answer_at_50_percent() {
         triple.answer_start,
         triple.answer.len(),
         None,
+            GapMode::None,
     );
 
     assert!(degraded.answer_tokens_survived, "answer '1066' should survive salience-ordered 50% removal");
@@ -133,6 +134,7 @@ fn inverse_salience_removes_answer_at_50_percent() {
         triple.answer_start,
         triple.answer.len(),
         None,
+            GapMode::None,
     );
 
     assert!(!degraded.answer_tokens_survived, "answer '1066' should NOT survive inverse-salience 50% removal");
@@ -149,6 +151,7 @@ fn scoring_works_on_degraded_text() {
         triple.answer_start,
         triple.answer.len(),
         None,
+            GapMode::None,
     );
 
     // At 10%, only 1 token removed (the lowest: "in")
@@ -187,6 +190,7 @@ fn all_policies_produce_correct_token_counts() {
                 0,
                 0,
                 Some(42),
+                GapMode::None,
             );
 
             assert_eq!(

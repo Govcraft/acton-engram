@@ -11,12 +11,22 @@ use crate::degradation::{DegradationPolicy, DegradedPassage};
 use crate::evaluation::EvaluationResult;
 use crate::evaluation_error::EvaluationError;
 
+/// Prompt mode for evaluation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PromptMode {
+    #[default]
+    Standard,
+    InstructionOnly,
+    Markers,
+}
+
 /// Configuration for Ollama-based evaluation.
 pub struct OllamaConfig {
     pub model: String,
     pub base_url: String,
     pub max_tokens: usize,
     pub temperature: f32,
+    pub prompt_mode: PromptMode,
 }
 
 impl OllamaConfig {
@@ -26,6 +36,7 @@ impl OllamaConfig {
             base_url: "http://localhost:11434".to_owned(),
             max_tokens: 20,
             temperature: 0.0,
+            prompt_mode: PromptMode::Standard,
         }
     }
 }
@@ -67,8 +78,23 @@ fn generate_via_ollama(
     context: &str,
     question: &str,
 ) -> Result<String, EvaluationError> {
+    let instruction = match config.prompt_mode {
+        PromptMode::Standard => {
+            "Given the following context, answer the question with a short answer."
+        }
+        PromptMode::InstructionOnly => {
+            "The following context has been partially degraded. Some content may be \
+             missing. Reconstruct what you can and answer the question with a short answer."
+        }
+        PromptMode::Markers => {
+            "The following context has been partially degraded. Underscores (_) mark \
+             positions where content has been lost. Reconstruct what you can from the \
+             surviving text and answer the question with a short answer."
+        }
+    };
+
     let prompt = format!(
-        "Given the following context, answer the question with a short answer.\n\n\
+        "{instruction}\n\n\
          Context: {context}\n\n\
          Question: {question}\n\n\
          Answer:"

@@ -50,6 +50,49 @@ pub fn format_prompt(context: &str, question: &str) -> String {
     )
 }
 
+/// Prompt telling the model to expect degraded input (no marker info).
+pub fn format_prompt_instruction_only(context: &str, question: &str) -> String {
+    format!(
+        "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n\
+         The following context has been partially degraded. Some content may be \
+         missing. Reconstruct what you can and answer the question with a short answer.\n\n\
+         Context: {context}\n\n\
+         Question: {question}\n\n\
+         Answer:<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"
+    )
+}
+
+/// Prompt telling the model that `_` marks where content was lost.
+pub fn format_prompt_with_markers(context: &str, question: &str) -> String {
+    format!(
+        "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n\
+         The following context has been partially degraded. Underscores (_) mark \
+         positions where content has been lost. Reconstruct what you can from the \
+         surviving text and answer the question with a short answer.\n\n\
+         Context: {context}\n\n\
+         Question: {question}\n\n\
+         Answer:<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"
+    )
+}
+
+/// Prompt mode for evaluation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PromptMode {
+    #[default]
+    Standard,
+    InstructionOnly,
+    Markers,
+}
+
+/// Selects the appropriate prompt formatter based on mode.
+pub fn format_prompt_for_mode(context: &str, question: &str, mode: PromptMode) -> String {
+    match mode {
+        PromptMode::Standard => format_prompt(context, question),
+        PromptMode::InstructionOnly => format_prompt_instruction_only(context, question),
+        PromptMode::Markers => format_prompt_with_markers(context, question),
+    }
+}
+
 /// Generates an answer using greedy decoding (temperature 0).
 ///
 /// Autoregressive loop: encode prompt, forward pass, argmax, repeat until
@@ -143,8 +186,9 @@ pub fn evaluate_single<M: CausalModel, T: TextTokenizer>(
     degraded: &DegradedPassage,
     triple: &SquadTriple,
     config: &EvaluationConfig,
+    prompt_mode: PromptMode,
 ) -> Result<EvaluationResult, EvaluationError> {
-    let prompt = format_prompt(degraded.degraded_text.as_str(), &triple.question);
+    let prompt = format_prompt_for_mode(degraded.degraded_text.as_str(), &triple.question, prompt_mode);
     let predicted = generate_answer(model, tokenizer, &prompt, config, &triple.id)?;
 
     let f1 = crate::scoring::compute_f1(&predicted, &triple.answer);
@@ -169,8 +213,9 @@ pub fn evaluate_baseline<M: CausalModel, T: TextTokenizer>(
     tokenizer: &T,
     triple: &SquadTriple,
     config: &EvaluationConfig,
+    prompt_mode: PromptMode,
 ) -> Result<EvaluationResult, EvaluationError> {
-    let prompt = format_prompt(triple.passage.as_str(), &triple.question);
+    let prompt = format_prompt_for_mode(triple.passage.as_str(), &triple.question, prompt_mode);
     let predicted = generate_answer(model, tokenizer, &prompt, config, &triple.id)?;
 
     let f1 = crate::scoring::compute_f1(&predicted, &triple.answer);
