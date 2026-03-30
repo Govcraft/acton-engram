@@ -491,6 +491,10 @@ fn eval_key(
 }
 
 fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
+    if args.model.starts_with("ollama:") {
+        return run_evaluate_ollama(args);
+    }
+
     use engram_experiment_1::candle_runtime::{self, CandleLlama, HfTokenizer};
     use engram_experiment_1::degradation::DegradedPassage;
     use engram_experiment_1::evaluation::{
@@ -677,6 +681,161 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
         "Done. Saved {} evaluations to {}",
         total_all, args.output.display()
     );
+
+    Ok(())
+}
+
+fn run_evaluate_ollama(args: EvaluateArgs) -> Result<(), EngineError> {
+    use engram_experiment_1::degradation::DegradedPassage;
+    use engram_experiment_1::evaluation::EvaluationResult;
+    use engram_experiment_1::ollama_runtime::{
+        self, OllamaConfig,
+    };
+    use indicatif::{ProgressBar, ProgressStyle};
+    use std::collections::HashSet;
+    use std::io::Write;
+
+    let ollama_model = args.model.strip_prefix("ollama:").unwrap_or(&args.model);
+    eprintln!("Using Ollama model: {ollama_model}");
+
+    let config = OllamaConfig::new(ollama_model.to_owned());
+
+    let checkpoint = args.output.with_extension("jsonl");
+
+    // Resume from checkpoint
+    let mut completed: HashSet<String> = HashSet::new();
+    if !args.force {
+        if let Ok(content) = std::fs::read_to_string(&checkpoint) {
+            for line in content.lines() {
+                if let Ok(er) = serde_json::from_str::<EvaluationResult>(line) {
+                    completed.insert(eval_key(
+                        &er.passage_id.to_string(),
+                        &er.policy,
+                        er.compression_ratio,
+                        er.seed,
+                    ));
+                }
+            }
+            if !completed.is_empty() {
+                eprintln!("Resuming: {} evaluations already completed", completed.len());
+            }
+        }
+    } else if checkpoint.exists() {
+        std::fs::remove_file(&checkpoint).ok();
+    }
+
+    eprintln!("Loading corpus from {}...", args.corpus.display());
+    let triples = corpus::load_processed(&args.corpus)?;
+
+    eprintln!("Loading degraded passages from {}...", args.degraded.display());
+    let degraded_content =
+        std::fs::read_to_string(&args.degraded).map_err(|e| EngineError::Cli {
+            message: format!("failed to read {}: {e}", args.degraded.display()),
+        })?;
+    let degraded: Vec<DegradedPassage> =
+        serde_json::from_str(&degraded_content).map_err(|e| EngineError::Cli {
+            message: format!("failed to parse degraded JSON: {e}"),
+        })?;
+
+    let triple_map: std::collections::HashMap<String, &engram_experiment_1::corpus::SquadTriple> =
+        triples.iter().map(|t| (t.id.to_string(), t)).collect();
+
+    let baselines_remaining: Vec<_> = triples
+        .iter()
+        .filter(|t| {
+            !completed.contains(&eval_key(
+                &t.id.to_string(),
+                &engram_experiment_1::degradation::DegradationPolicy::Salience,
+                None,
+                None,
+            ))
+        })
+        .collect();
+    let degraded_remaining: Vec<_> = degraded
+        .iter()
+        .filter(|d| {
+            !completed.contains(&eval_key(
+                &d.id.to_string(),
+                &d.policy,
+                Some(d.compression_ratio),
+                d.seed,
+            ))
+        })
+        .collect();
+    let total_remaining = baselines_remaining.len() + degraded_remaining.len();
+    let total_all = triples.len() + degraded.len();
+
+    eprintln!("{} / {} evaluations remaining", total_remaining, total_all);
+
+    if total_remaining == 0 {
+        eprintln!("All evaluations complete. Consolidating output...");
+        consolidate_jsonl::<EvaluationResult>(&checkpoint, &args.output)?;
+        return Ok(());
+    }
+
+    if let Some(parent) = checkpoint.parent() {
+        std::fs::create_dir_all(parent).ok();
+    }
+    let mut ckpt_file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&checkpoint)
+        .map_err(|e| EngineError::Cli {
+            message: format!("failed to open checkpoint: {e}"),
+        })?;
+
+    let pb = ProgressBar::new(total_remaining as u64);
+    pb.set_style(
+        ProgressStyle::default_bar()
+            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
+            .unwrap_or(ProgressStyle::default_bar())
+            .progress_chars("#>-"),
+    );
+
+    if !baselines_remaining.is_empty() {
+        eprintln!("Evaluating {} baselines...", baselines_remaining.len());
+    }
+    for triple in &baselines_remaining {
+        let result = ollama_runtime::evaluate_baseline_ollama(&config, triple)
+            .map_err(EngineError::from)?;
+        let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
+            message: format!("JSON serialization failed: {e}"),
+        })?;
+        writeln!(ckpt_file, "{line}").map_err(|e| EngineError::Cli {
+            message: format!("checkpoint write failed: {e}"),
+        })?;
+        ckpt_file.flush().map_err(|e| EngineError::Cli {
+            message: format!("checkpoint flush failed: {e}"),
+        })?;
+        pb.inc(1);
+    }
+
+    if !degraded_remaining.is_empty() {
+        eprintln!("Evaluating {} degraded passages...", degraded_remaining.len());
+    }
+    for deg in &degraded_remaining {
+        let id_str = deg.id.to_string();
+        let Some(triple) = triple_map.get(&id_str) else {
+            pb.inc(1);
+            continue;
+        };
+        let result = ollama_runtime::evaluate_single_ollama(&config, deg, triple)
+            .map_err(EngineError::from)?;
+        let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
+            message: format!("JSON serialization failed: {e}"),
+        })?;
+        writeln!(ckpt_file, "{line}").map_err(|e| EngineError::Cli {
+            message: format!("checkpoint write failed: {e}"),
+        })?;
+        ckpt_file.flush().map_err(|e| EngineError::Cli {
+            message: format!("checkpoint flush failed: {e}"),
+        })?;
+        pb.inc(1);
+    }
+
+    pb.finish_with_message("done");
+    consolidate_jsonl::<EvaluationResult>(&checkpoint, &args.output)?;
+    eprintln!("Done. Saved {} evaluations to {}", total_all, args.output.display());
 
     Ok(())
 }

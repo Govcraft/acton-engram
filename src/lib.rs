@@ -5,6 +5,7 @@ pub mod analysis_error;
 pub mod candle_runtime;
 pub mod corpus;
 pub mod llama_all_positions;
+pub mod ollama_runtime;
 pub mod corpus_error;
 pub mod degradation;
 pub mod degradation_error;
