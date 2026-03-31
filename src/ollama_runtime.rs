@@ -18,6 +18,8 @@ pub enum PromptMode {
     Standard,
     InstructionOnly,
     Markers,
+    /// Markers + tells model what kind of content was removed/preserved.
+    Reconstruction,
 }
 
 /// Configuration for Ollama-based evaluation.
@@ -27,6 +29,8 @@ pub struct OllamaConfig {
     pub max_tokens: usize,
     pub temperature: f32,
     pub prompt_mode: PromptMode,
+    /// Enable model thinking/reasoning before answering.
+    pub think: bool,
 }
 
 impl OllamaConfig {
@@ -37,6 +41,7 @@ impl OllamaConfig {
             max_tokens: 20,
             temperature: 0.0,
             prompt_mode: PromptMode::Standard,
+            think: false,
         }
     }
 }
@@ -78,27 +83,41 @@ fn generate_via_ollama(
     context: &str,
     question: &str,
 ) -> Result<String, EvaluationError> {
-    let instruction = match config.prompt_mode {
-        PromptMode::Standard => {
-            "Given the following context, answer the question with a short answer."
-        }
-        PromptMode::InstructionOnly => {
+    let prompt = match config.prompt_mode {
+        PromptMode::Standard => format!(
+            "Given the following context, answer the question with a short answer.\n\n\
+             Context: {context}\n\n\
+             Question: {question}\n\n\
+             Answer:"
+        ),
+        PromptMode::InstructionOnly => format!(
             "The following context has been partially degraded. Some content may be \
-             missing. Reconstruct what you can and answer the question with a short answer."
-        }
-        PromptMode::Markers => {
+             missing. Reconstruct what you can and answer the question with a short answer.\n\n\
+             Context: {context}\n\n\
+             Question: {question}\n\n\
+             Answer:"
+        ),
+        PromptMode::Markers => format!(
             "The following context has been partially degraded. Underscores (_) mark \
              positions where content has been lost. Reconstruct what you can from the \
-             surviving text and answer the question with a short answer."
-        }
+             surviving text and answer the question with a short answer.\n\n\
+             Context: {context}\n\n\
+             Question: {question}\n\n\
+             Answer:"
+        ),
+        PromptMode::Reconstruction => format!(
+            "The following text is a degraded memory trace. Underscores (_) mark positions \
+             where content has been lost through decay. The decay process preferentially \
+             removed predictable, low-information tokens (articles, prepositions, common \
+             continuations). The surviving tokens are the high-information skeleton — proper \
+             nouns, numbers, specific terms, and surprising words were preferentially preserved.\n\n\
+             Reconstruct the full meaning from this skeleton, then answer the question with \
+             a short answer.\n\n\
+             Memory trace: {context}\n\n\
+             Question: {question}\n\n\
+             Answer:"
+        ),
     };
-
-    let prompt = format!(
-        "{instruction}\n\n\
-         Context: {context}\n\n\
-         Question: {question}\n\n\
-         Answer:"
-    );
 
     let request = ChatRequest {
         model: config.model.clone(),
@@ -107,10 +126,10 @@ fn generate_via_ollama(
             content: prompt,
         }],
         stream: false,
-        think: false,
+        think: config.think,
         options: ChatOptions {
             temperature: config.temperature,
-            num_predict: config.max_tokens,
+            num_predict: if config.think { config.max_tokens + 2048 } else { config.max_tokens },
         },
     };
 

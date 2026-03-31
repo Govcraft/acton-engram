@@ -382,6 +382,76 @@ tasks:
         --output results/analysis_gap_instruct_{{.SLUG}}/curves.pdf
 
   # ---------------------------------------------------------------------------
+  # Reconstruction experiment (markers + informed prompt ± thinking)
+  # ---------------------------------------------------------------------------
+
+  reconstruction-experiment:
+    desc: "Run reconstruction-aware evaluation with and without thinking"
+    summary: |
+      Two conditions using the markers-degraded passages:
+        1. Reconstruction prompt (no thinking)
+        2. Reconstruction prompt + thinking enabled
+
+      Uses existing degraded_markers.json. Requires Ollama model.
+
+      Usage:
+        task reconstruction-experiment EVAL_MODEL=ollama:glm-4.7-flash
+    requires:
+      vars: [EVAL_MODEL]
+    cmds:
+      - task: reconstruction-experiment:no-think
+        vars: { EVAL_MODEL: "{{.EVAL_MODEL}}" }
+      - task: reconstruction-experiment:think
+        vars: { EVAL_MODEL: "{{.EVAL_MODEL}}" }
+      - echo "Reconstruction experiment complete. Compare results/analysis_recon_*/"
+
+  reconstruction-experiment:no-think:
+    internal: true
+    requires:
+      vars: [EVAL_MODEL]
+    vars:
+      SLUG:
+        sh: echo "{{.EVAL_MODEL}}" | sed 's/[^a-zA-Z0-9]/_/g'
+    cmds:
+      - >-
+        cargo run --release -- evaluate
+        --model {{.EVAL_MODEL}} --prompt-mode reconstruction
+        --corpus {{.CORPUS}}
+        --degraded results/degraded/degraded_markers.json
+        --output results/evaluations/evaluations_recon_{{.SLUG}}.json
+      - >-
+        cargo run --release -- analyze
+        --evaluations results/evaluations/evaluations_recon_{{.SLUG}}.json
+        --output results/analysis_recon_{{.SLUG}}
+      - >-
+        Rscript scripts/R/plot_curves.R
+        --input results/analysis_recon_{{.SLUG}}/curves.csv
+        --output results/analysis_recon_{{.SLUG}}/curves.pdf
+
+  reconstruction-experiment:think:
+    internal: true
+    requires:
+      vars: [EVAL_MODEL]
+    vars:
+      SLUG:
+        sh: echo "{{.EVAL_MODEL}}" | sed 's/[^a-zA-Z0-9]/_/g'
+    cmds:
+      - >-
+        cargo run --release -- evaluate
+        --model {{.EVAL_MODEL}} --prompt-mode reconstruction --think
+        --corpus {{.CORPUS}}
+        --degraded results/degraded/degraded_markers.json
+        --output results/evaluations/evaluations_recon_think_{{.SLUG}}.json
+      - >-
+        cargo run --release -- analyze
+        --evaluations results/evaluations/evaluations_recon_think_{{.SLUG}}.json
+        --output results/analysis_recon_think_{{.SLUG}}
+      - >-
+        Rscript scripts/R/plot_curves.R
+        --input results/analysis_recon_think_{{.SLUG}}/curves.csv
+        --output results/analysis_recon_think_{{.SLUG}}/curves.pdf
+
+  # ---------------------------------------------------------------------------
   # Rerun (force overwrite)
   # ---------------------------------------------------------------------------
 

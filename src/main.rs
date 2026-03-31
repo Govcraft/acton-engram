@@ -199,10 +199,13 @@ struct EvaluateArgs {
     #[arg(long, default_value_t = 4)]
     batch_size: usize,
 
-    /// Prompt mode: standard, degraded-aware (tells model to expect gaps),
-    /// or markers (tells model _ means missing content)
+    /// Prompt mode
     #[arg(long, value_enum, default_value_t = PromptMode::Standard)]
     prompt_mode: PromptMode,
+
+    /// Enable model thinking/reasoning before answering (Ollama models only)
+    #[arg(long)]
+    think: bool,
 
     /// Force overwrite of existing output
     #[arg(long)]
@@ -218,6 +221,8 @@ enum PromptMode {
     InstructionOnly,
     /// Tells the model _ marks where content was lost.
     Markers,
+    /// Full reconstruction-aware: markers + explains what was removed/preserved.
+    Reconstruction,
 }
 
 #[derive(Args)]
@@ -630,7 +635,7 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     let eval_prompt_mode = match args.prompt_mode {
         PromptMode::Standard => evaluation::PromptMode::Standard,
         PromptMode::InstructionOnly => evaluation::PromptMode::InstructionOnly,
-        PromptMode::Markers => evaluation::PromptMode::Markers,
+        PromptMode::Markers | PromptMode::Reconstruction => evaluation::PromptMode::Markers,
     };
 
     // Open checkpoint file in append mode
@@ -728,10 +733,12 @@ fn run_evaluate_ollama(args: EvaluateArgs) -> Result<(), EngineError> {
     eprintln!("Using Ollama model: {ollama_model}");
 
     let mut config = OllamaConfig::new(ollama_model.to_owned());
+    config.think = args.think;
     config.prompt_mode = match args.prompt_mode {
         PromptMode::Standard => ollama_runtime::PromptMode::Standard,
         PromptMode::InstructionOnly => ollama_runtime::PromptMode::InstructionOnly,
         PromptMode::Markers => ollama_runtime::PromptMode::Markers,
+        PromptMode::Reconstruction => ollama_runtime::PromptMode::Reconstruction,
     };
 
     let checkpoint = args.output.with_extension("jsonl");
