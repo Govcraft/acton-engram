@@ -1,0 +1,108 @@
+# Experiment 1: Research Notes
+
+## What we set out to prove
+
+The engram memory model claims that memories can be compressed by differential decay — removing low-salience tokens first — and that the surviving high-salience skeleton preserves enough information for an LLM to reconstruct the original meaning during normal inference. The specific prediction: a **convex degradation curve** where performance stays flat through aggressive compression then drops sharply, indicating a "free compression zone."
+
+## Phase 1: Baseline experiment (Llama 8B self-evaluation)
+
+**Setup:** Llama 3.1 8B Instruct scores salience (negative log-probability per token) on 1,000 SQuAD passages. The same model evaluates QA performance on degraded passages at 10%, 25%, 50%, 75%, and 90% token removal under three policies: salience-ordered, random, and inverse-salience.
+
+**What we found:**
+- Salience ordering significantly outperforms random at 25-50% removal (p < 0.01). Differential decay is a real mechanism.
+- The effect is modest: ~5-7 percentage points of F1 at 50% removal. Effect sizes are small (Cohen's d = 0.08-0.15).
+- **No convex curve.** Degradation is almost perfectly linear (R² = 0.998). No free compression zone.
+- Answer survival is a strong predictor: F1 = 0.66 when answer tokens survive vs 0.30 when they don't (2.2x).
+
+**What we learned:** Salience ordering works but isn't magic. The energy landscape does real work — it's not decorative — but it doesn't produce the dramatic compression characteristics the theory predicted.
+
+## Phase 2: Cross-model evaluation (GLM-4.7-flash)
+
+**Motivation:** Using the same model for scoring and evaluation could bias results — the model preferentially preserves tokens it finds informative, then unsurprisingly performs well on those tokens. We needed to test whether salience ordering transfers across model families.
+
+**Setup:** Kept Llama 8B salience scores unchanged. Evaluated with GLM-4.7-flash (19B, Tsinghua/Zhipu architecture) via Ollama. Completely different model family, different training data, different architecture.
+
+**What we found:**
+- The salience ordering **transfers.** GLM shows significant salience > random at 50% (p = 0.005). The energy landscape captures something about language structure, not just Llama's idiosyncrasies.
+- GLM is a better evaluator: higher baseline F1 (0.817 vs 0.752), larger answer survival gap (0.470 vs 0.362).
+- Still no convex curve. Still linear.
+
+**What we learned:** Cross-model transfer is the stronger scientific result. It means token-level surprisal as computed by one model is a generalizable signal about information density that other models can exploit. This supports the engram model's claim that the energy landscape captures genuine linguistic structure.
+
+## Phase 3: Gap marker experiment
+
+**Motivation:** The spec explicitly forbade gap markers, reasoning that "an agent doesn't know which engrams have decayed." But we reconsidered: when you can't recall someone's name but you know there *was* a name, that "tip of the tongue" state is structurally different from never having encoded the name. A gap marker isn't metadata about what was removed — it's a **residual trace**, the memory of having had something there.
+
+This is arguably more biologically faithful: the engram model's decay process could leave tombstones (a sentinel value indicating "a binding existed here") rather than cleanly removing components from the tensor product.
+
+**Setup:** Three conditions, all evaluated with GLM-4.7-flash:
+1. **Standard** (already done): no gaps, standard prompt
+2. **Markers**: single underscore `_` at each contiguous gap, prompt explaining that underscores mark lost content
+3. **Instruction only**: no gaps, but prompt tells model the context is degraded
+
+We used `_` instead of `[...]` to minimize token overhead — the whole point is proving we can compress, so the marker itself should be as small as possible.
+
+**What we found:**
+
+| Removal | Standard | Instruction | Markers |
+|---------|----------|-------------|---------|
+| 10%     | 0.863    | 0.862       | **0.953** |
+| 25%     | 0.715    | 0.735       | **0.869** |
+| 50%     | 0.516    | 0.533       | **0.614** |
+| 75%     | 0.274    | 0.304       | **0.341** |
+| 90%     | 0.183    | 0.224       | **0.222** |
+
+- **Gap markers produce the largest effect in the entire experiment.** +15 points at 25% removal. Larger than the salience ordering effect itself.
+- **It's the markers, not the instruction.** Instruction-only shows minimal improvement (~2 points). Telling the model "context is degraded" barely helps. Showing it *where* the gaps are helps enormously.
+- Statistical significance across 10%-75% for markers (all p < 0.02).
+- Still no convex curve, but the entire curve is shifted up substantially.
+
+**What we learned:** The structural information about *where* content is missing matters more than what remains. This changes the engram model: the decay mechanism should leave residual traces, not clean deletions. The cost is minimal (one token per contiguous gap) and the benefit is substantial.
+
+## Phase 4: Statistical analysis of curve shapes
+
+**Motivation:** The convex curve didn't appear in any condition. We needed to understand whether it's fundamentally impossible or just beyond what our current salience function can achieve.
+
+**Three analyses:**
+
+### Oracle simulation
+**Question:** If we had a perfect salience function that always preserved answer tokens, would the curve be convex?
+
+**Answer: Yes.** The oracle curve holds near 0.95 at 10%, 0.92 at 25%, 0.79 at 50%, then drops to 0.50 at 75% and 0.36 at 90%. That's the plateau-then-cliff shape the spec predicted. The convex curve exists in principle for this dataset.
+
+### Per-passage curve shapes
+**Question:** Do any individual passages show convex degradation?
+
+**Answer:** 16% of passages show convex curves individually. 67% are linear. 17% are concave. The aggregate is linear because convex and concave passages cancel each other out.
+
+### Monte Carlo perturbation
+**Question:** Can any reweighting of the existing salience scores produce convexity?
+
+**Answer: No.** 6,000 trials across 6 perturbation levels, 0% convexity in every trial. No monotonic transformation of 8B surprisal scores can produce a convex curve. The information needed to identify task-critical tokens isn't captured well enough by single-pass surprisal alone.
+
+### Threshold sweep
+**Question:** Does heartbeat-style decay (remove everything below threshold T) produce different characteristics than rank-based removal?
+
+**Answer: No.** The threshold curve is nearly identical to the rank-based curve. The decay mechanism (threshold vs rank) doesn't matter — the salience distribution shape makes them equivalent.
+
+**However:** The answer survival rate *under threshold decay* IS convex — it drops from 100% to 63% to 19% across 0-50% removal. The right shape exists in the survival dynamics. It just doesn't propagate into the F1 curve because F1-given-survival isn't high enough to preserve it.
+
+### Synthesis
+
+The convex curve requires two things simultaneously:
+1. **High answer token survival** — which needs a better salience function
+2. **High F1 when answer tokens are present** — which needs better reconstruction (markers + better prompting)
+
+The oracle proves the ceiling exists. The Monte Carlo proves you can't reach it by tweaking the current salience scores. The gap markers show you can improve reconstruction without changing salience at all. The path to convexity is a combination: better salience (larger model, multi-pass settling) + markers + reconstruction-aware prompting.
+
+## Open questions for next experiments
+
+1. **Thinking mode.** We disabled GLM's thinking mode (`"think": false`) because it consumed all output tokens. But thinking is literally the reconstruction process — the model reasoning through what's missing from context clues. Re-enabling it with a sufficient token budget could substantially improve reconstruction quality, especially at high compression.
+
+2. **Reconstruction-aware prompting.** Our prompts don't tell the model anything about *what kind* of content was removed. But the engram model knows: it decayed low-salience tokens (articles, prepositions, predictable continuations) and preserved high-salience ones (nouns, numbers, domain terms). Sharing this metadata with the reconstruction process is free and could help the model prioritize what to infer.
+
+3. **Larger scoring model.** The Monte Carlo proves 8B surprisal can't produce convexity. A 70B model's surprisal better correlates with task-relevance. An H200 with 140GB VRAM can run Llama 70B at full BF16 for ~$15 of compute. The question: does 70B salience + markers + reconstruction prompting produce the convex curve?
+
+4. **Multi-pass settling.** Recompute salience on surviving tokens after each round of removal. A token that's predictable in full context might become critical once its neighbors are gone. This models the heartbeat-driven settling process described in the spec and could produce fundamentally different token orderings than single-pass scoring.
+
+5. **Marker granularity.** Does encoding *how many* tokens were removed at each gap help? E.g., `_2` for two tokens vs `_` for one. More information for the reconstruction process, at a small additional token cost.
