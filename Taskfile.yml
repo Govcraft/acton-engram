@@ -438,7 +438,7 @@ tasks:
     cmds:
       - >-
         cargo run --release -- evaluate
-        --model {{.EVAL_MODEL}} --prompt-mode reconstruction --think
+        --model {{.EVAL_MODEL}} --prompt-mode reconstruction --think --parallel 8
         --corpus {{.CORPUS}}
         --degraded results/degraded/degraded_markers.json
         --output results/evaluations/evaluations_recon_think_{{.SLUG}}.json

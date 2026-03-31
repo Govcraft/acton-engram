@@ -207,6 +207,10 @@ struct EvaluateArgs {
     #[arg(long)]
     think: bool,
 
+    /// Number of parallel Ollama requests (default 1, try 4-8 for thinking mode)
+    #[arg(long, default_value_t = 1)]
+    parallel: usize,
+
     /// Force overwrite of existing output
     #[arg(long)]
     force: bool,
@@ -817,13 +821,15 @@ fn run_evaluate_ollama(args: EvaluateArgs) -> Result<(), EngineError> {
     if let Some(parent) = checkpoint.parent() {
         std::fs::create_dir_all(parent).ok();
     }
-    let mut ckpt_file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&checkpoint)
-        .map_err(|e| EngineError::Cli {
-            message: format!("failed to open checkpoint: {e}"),
-        })?;
+    let ckpt_file = std::sync::Arc::new(std::sync::Mutex::new(
+        std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&checkpoint)
+            .map_err(|e| EngineError::Cli {
+                message: format!("failed to open checkpoint: {e}"),
+            })?,
+    ));
 
     let pb = ProgressBar::new(total_remaining as u64);
     pb.set_style(
@@ -833,48 +839,95 @@ fn run_evaluate_ollama(args: EvaluateArgs) -> Result<(), EngineError> {
             .progress_chars("#>-"),
     );
 
-    if !baselines_remaining.is_empty() {
-        eprintln!("Evaluating {} baselines...", baselines_remaining.len());
-    }
-    for triple in &baselines_remaining {
-        let result = ollama_runtime::evaluate_baseline_ollama(&config, triple)
-            .map_err(EngineError::from)?;
-        let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
-            message: format!("JSON serialization failed: {e}"),
-        })?;
-        writeln!(ckpt_file, "{line}").map_err(|e| EngineError::Cli {
-            message: format!("checkpoint write failed: {e}"),
-        })?;
-        ckpt_file.flush().map_err(|e| EngineError::Cli {
-            message: format!("checkpoint flush failed: {e}"),
-        })?;
-        pb.inc(1);
+    let parallelism = args.parallel.max(1);
+    if parallelism > 1 {
+        eprintln!("Using {} parallel Ollama requests", parallelism);
     }
 
-    if !degraded_remaining.is_empty() {
-        eprintln!("Evaluating {} degraded passages...", degraded_remaining.len());
+    // Build unified work items: either baseline or degraded
+    enum WorkItem<'a> {
+        Baseline(&'a engram_experiment_1::corpus::SquadTriple),
+        Degraded(&'a DegradedPassage, &'a engram_experiment_1::corpus::SquadTriple),
+    }
+
+    let mut work: Vec<WorkItem> = Vec::with_capacity(total_remaining);
+    for triple in &baselines_remaining {
+        work.push(WorkItem::Baseline(triple));
     }
     for deg in &degraded_remaining {
         let id_str = deg.id.to_string();
-        let Some(triple) = triple_map.get(&id_str) else {
-            pb.inc(1);
-            continue;
+        if let Some(triple) = triple_map.get(&id_str) {
+            work.push(WorkItem::Degraded(deg, triple));
+        }
+    }
+
+    if !baselines_remaining.is_empty() {
+        eprintln!("Evaluating {} baselines...", baselines_remaining.len());
+    }
+    if !degraded_remaining.is_empty() {
+        eprintln!("Evaluating {} degraded passages...", degraded_remaining.len());
+    }
+
+    // Process work items in parallel chunks
+    let chunk_size = parallelism;
+    let errors = std::sync::Mutex::new(Vec::new());
+
+    for chunk in work.chunks(chunk_size) {
+        let results: Vec<_> = if chunk_size > 1 {
+            use rayon::prelude::*;
+            chunk
+                .par_iter()
+                .map(|item| match item {
+                    WorkItem::Baseline(triple) => {
+                        ollama_runtime::evaluate_baseline_ollama(&config, triple)
+                    }
+                    WorkItem::Degraded(deg, triple) => {
+                        ollama_runtime::evaluate_single_ollama(&config, deg, triple)
+                    }
+                })
+                .collect()
+        } else {
+            chunk
+                .iter()
+                .map(|item| match item {
+                    WorkItem::Baseline(triple) => {
+                        ollama_runtime::evaluate_baseline_ollama(&config, triple)
+                    }
+                    WorkItem::Degraded(deg, triple) => {
+                        ollama_runtime::evaluate_single_ollama(&config, deg, triple)
+                    }
+                })
+                .collect()
         };
-        let result = ollama_runtime::evaluate_single_ollama(&config, deg, triple)
-            .map_err(EngineError::from)?;
-        let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
-            message: format!("JSON serialization failed: {e}"),
-        })?;
-        writeln!(ckpt_file, "{line}").map_err(|e| EngineError::Cli {
-            message: format!("checkpoint write failed: {e}"),
-        })?;
-        ckpt_file.flush().map_err(|e| EngineError::Cli {
-            message: format!("checkpoint flush failed: {e}"),
-        })?;
-        pb.inc(1);
+
+        // Write results to checkpoint sequentially
+        let mut ckpt = ckpt_file.lock().unwrap_or_else(|e| e.into_inner());
+        for result in results {
+            match result {
+                Ok(eval_result) => {
+                    if let Ok(line) = serde_json::to_string(&eval_result) {
+                        let _ = writeln!(ckpt, "{line}");
+                    }
+                }
+                Err(e) => {
+                    errors.lock().unwrap_or_else(|e| e.into_inner()).push(e.to_string());
+                }
+            }
+            pb.inc(1);
+        }
+        let _ = ckpt.flush();
     }
 
     pb.finish_with_message("done");
+
+    let errs = errors.into_inner().unwrap_or_default();
+    if !errs.is_empty() {
+        eprintln!("Warning: {} evaluation errors occurred", errs.len());
+        for e in errs.iter().take(5) {
+            eprintln!("  {e}");
+        }
+    }
+
     consolidate_jsonl::<EvaluationResult>(&checkpoint, &args.output)?;
     eprintln!("Done. Saved {} evaluations to {}", total_all, args.output.display());
 
