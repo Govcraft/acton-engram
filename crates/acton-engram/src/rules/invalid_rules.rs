@@ -6,18 +6,12 @@ use crate::types::Strength;
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[non_exhaustive]
 pub enum InvalidRules {
-    /// The fade activity is 0, so everything would be gone at once.
-    NoFadeActivity,
-    /// The recent credit that halves the boost is 0, so nothing could ever be
-    /// strengthened.
-    NoHalvingCredit,
-    /// The floor isn't between nothing and the strength of a new piece.
-    Floor {
-        /// The rejected floor.
-        floor: Strength,
-    },
-    /// The ceiling is below the strength of a new piece.
-    Ceiling {
+    /// A setting for how traces fade can't work.
+    Traces(InvalidFading),
+    /// A setting for how associations fade can't work.
+    Associations(InvalidFading),
+    /// Associations could pass on more waking than they got.
+    AssociationCeiling {
         /// The rejected ceiling.
         ceiling: Strength,
     },
@@ -31,22 +25,47 @@ pub enum InvalidRules {
         /// The rejected middle.
         middle: f64,
     },
+    /// The ease isn't finite and at least 0.
+    Ease {
+        /// The rejected ease.
+        ease: f64,
+    },
+}
+
+/// The error for a setting with which nothing could fade properly.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
+pub enum InvalidFading {
+    /// The fade activity is 0, so everything would be gone at once.
+    NoFadeActivity,
+    /// The recent credit that halves the boost is 0, so nothing could ever be
+    /// strengthened.
+    NoHalvingCredit,
+    /// The floor isn't between nothing and the strength at the start.
+    Floor {
+        /// The rejected floor.
+        floor: Strength,
+        /// The strength at the start.
+        formed: Strength,
+    },
+    /// The ceiling is below the strength at the start.
+    Ceiling {
+        /// The rejected ceiling.
+        ceiling: Strength,
+        /// The strength at the start.
+        formed: Strength,
+    },
 }
 
 impl fmt::Display for InvalidRules {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoFadeActivity => f.write_str("fade_activity is 0; it must be above 0"),
-            Self::NoHalvingCredit => f.write_str("boost_halves_at is 0; it must be above 0"),
-            Self::Floor { floor } => write!(
+            Self::Traces(error) => write!(f, "settings for traces: {error}"),
+            Self::Associations(error) => write!(f, "settings for associations: {error}"),
+            Self::AssociationCeiling { ceiling } => write!(
                 f,
-                "floor {floor} is invalid; it must be above 0 and below {}, or pieces would never fade or never form",
-                Strength::FORMED
-            ),
-            Self::Ceiling { ceiling } => write!(
-                f,
-                "ceiling {ceiling} is too low; it must be at least {}, the strength of a new piece",
-                Strength::FORMED
+                "settings for associations: ceiling {ceiling} is too high; it must be at most {}, or waking would grow as it spreads",
+                Strength::ONE
             ),
             Self::Slope { slope } => write!(
                 f,
@@ -55,8 +74,41 @@ impl fmt::Display for InvalidRules {
             Self::Middle { middle } => {
                 write!(f, "middle {middle} is invalid; it must be a finite number")
             }
+            Self::Ease { ease } => write!(
+                f,
+                "ease {ease} is invalid; it must be finite and at least 0, so that stronger traces never wake less easily"
+            ),
         }
     }
 }
 
-impl core::error::Error for InvalidRules {}
+impl fmt::Display for InvalidFading {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoFadeActivity => f.write_str("fade_activity is 0; it must be above 0"),
+            Self::NoHalvingCredit => f.write_str("boost_halves_at is 0; it must be above 0"),
+            Self::Floor { floor, formed } => write!(
+                f,
+                "floor {floor} is invalid; it must be above 0 and below formed, which is {formed}"
+            ),
+            Self::Ceiling { ceiling, formed } => write!(
+                f,
+                "ceiling {ceiling} is too low; it must be at least formed, which is {formed}"
+            ),
+        }
+    }
+}
+
+impl core::error::Error for InvalidRules {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Traces(error) | Self::Associations(error) => Some(error),
+            Self::AssociationCeiling { .. }
+            | Self::Slope { .. }
+            | Self::Middle { .. }
+            | Self::Ease { .. } => None,
+        }
+    }
+}
+
+impl core::error::Error for InvalidFading {}

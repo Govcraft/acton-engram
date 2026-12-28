@@ -2,7 +2,7 @@ use alloc::string::String;
 use core::fmt;
 use core::str::FromStr;
 
-/// The text of a gist or a piece. It is never blank.
+/// The text of a trace. It is never blank.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MemoryText(String);
 
@@ -12,7 +12,7 @@ pub struct InvalidMemoryText;
 
 impl fmt::Display for InvalidMemoryText {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("memory text is blank; write what should be remembered, or leave the piece out")
+        f.write_str("memory text is blank; write what should be remembered, or leave the trace out")
     }
 }
 

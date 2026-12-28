@@ -1,9 +1,10 @@
-//! What a memory does, seen only through its public functions.
+//! What a memory does, seen from outside.
 
+mod associating;
 mod common;
+mod crediting;
 mod errors;
 mod fading;
-mod recalling;
-mod reinforcing;
 mod removing;
+mod waking;
 mod weakening;

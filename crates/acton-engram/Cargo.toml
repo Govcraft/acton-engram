@@ -3,7 +3,7 @@ name = "acton-engram"
 version = "0.1.0"
 edition.workspace = true
 repository.workspace = true
-description = "A memory for AI agents that forgets details piece by piece"
+description = "Engrams for AI agents: associations that stay dormant until triggered, and fade with disuse"
 publish = false
 
 [dependencies]

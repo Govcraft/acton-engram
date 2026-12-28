@@ -2,9 +2,9 @@ use core::fmt;
 
 use super::Probability;
 
-/// How much of the boost a piece earns, from 0 for none to 1 for all of it.
+/// How much of the boost a trace earns, from 0 for none to 1 for all of it.
 ///
-/// The simplest credit is the [`Probability`] that recall gave the piece. The
+/// The simplest credit is the [`Probability`] that waking gave the trace. The
 /// caller can raise or lower it after checking the answer.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Credit(f64);
@@ -29,7 +29,7 @@ impl fmt::Display for InvalidCredit {
 impl core::error::Error for InvalidCredit {}
 
 impl Credit {
-    /// No credit. It leaves a piece exactly as it was.
+    /// No credit. It leaves a trace exactly as it was.
     pub const NONE: Self = Self(0.0);
 
     /// All of the boost.
@@ -46,6 +46,11 @@ impl Credit {
         } else {
             Err(InvalidCredit { value })
         }
+    }
+
+    /// Returns the credit for two traces that earned it together.
+    pub(crate) fn jointly(self, other: Self) -> Self {
+        Self(self.0 * other.0)
     }
 
     /// Returns the value.

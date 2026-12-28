@@ -1,0 +1,326 @@
+use alloc::vec::Vec;
+use core::fmt;
+
+use crate::change::Change;
+use crate::error::MemoryError;
+use crate::new_engram::NewEngram;
+use crate::now::Now;
+use crate::rules::Rules;
+use crate::settled::{Settled, Used};
+use crate::store::Store;
+use crate::types::{
+    Activity, Credit, Embedding, EngramId, MemoryId, MissedChance, RandomBytes, Time, TokenCount,
+    TraceId, TraceNumber,
+};
+use crate::unsettled::Unsettled;
+use crate::waking;
+use crate::woken::{Woken, WokenTrace};
+
+/// One memory: the engrams that are still alive, what associates them, and the
+/// rules they wake and fade by.
+///
+/// Every call that depends on time takes [`Now`], the caller's real time and
+/// activity. The same calls with the same arguments always give the same
+/// results. A call that returns an error changes nothing.
+///
+/// Keep a separate `Memory` for each person or project whose memories must not
+/// mix. A memory can move between threads but can't be copied, so it has one
+/// owner. What it holds can only be read by [waking](Memory::wake) it: there is
+/// no way to list its text, and printing it for debugging shows none.
+#[derive(PartialEq)]
+pub struct Memory {
+    id: MemoryId,
+    rules: Rules,
+    latest: Option<Now>,
+    store: Store,
+}
+
+impl fmt::Debug for Memory {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Memory")
+            .field("id", &self.id)
+            .field("latest", &self.latest)
+            .field("engrams", &self.store.engrams().count())
+            .finish_non_exhaustive()
+    }
+}
+
+impl Memory {
+    /// Makes an empty memory.
+    #[must_use]
+    pub const fn new(id: MemoryId, rules: Rules) -> Self {
+        Self {
+            id,
+            rules,
+            latest: None,
+            store: Store::new(),
+        }
+    }
+
+    /// Returns the ID.
+    #[must_use]
+    pub const fn id(&self) -> &MemoryId {
+        &self.id
+    }
+
+    /// Forms an engram, removes the one it replaces, and associates it with
+    /// what was just used.
+    ///
+    /// If the replaced engram has already faded, the new one just forms. So
+    /// does one that was to be associated with traces that are gone.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MemoryError`] if either clock went back, an embedding has the
+    /// wrong length, a detail's end date isn't after `now`, `random` repeats
+    /// the ID of an engram that is still alive, or the engram is to be
+    /// associated with something from another memory.
+    pub fn form(
+        &mut self,
+        now: Now,
+        random: RandomBytes,
+        new: NewEngram,
+    ) -> Result<Vec<Change>, MemoryError> {
+        self.check_clocks(now)?;
+        self.check_new(now, &new)?;
+        let id = EngramId::new(now.time, random)?;
+        if self.store.contains(&id) {
+            return Err(MemoryError::DuplicateId { id });
+        }
+
+        let mut changes = self.fade(now)?;
+        changes.push(Change::Formed {
+            id: id.clone(),
+            details: u16::try_from(new.details().len()).unwrap_or(u16::MAX),
+        });
+        if let Some(old) = new.replaces().filter(|old| self.store.remove(old)) {
+            changes.push(Change::Superseded {
+                old: old.clone(),
+                by: id.clone(),
+            });
+        }
+        let gist = Used {
+            trace: TraceId::new(id.clone(), TraceNumber::GIST),
+            credit: Credit::FULL,
+            viscosity: new.gist().viscosity(),
+        };
+        let used: Vec<_> = new
+            .settled()
+            .map_or_else(Vec::new, |settled| settled.used_traces().to_vec());
+        self.store.insert(id, new, now, &self.rules);
+        for used in used {
+            if self.store.vitality(&used.trace).is_some() {
+                changes.extend(self.store.join(now.activity, &gist, &used, &self.rules));
+            }
+        }
+        Ok(changes)
+    }
+
+    /// Wakes the traces most likely to be needed for `cue`.
+    ///
+    /// A trace can wake because the cue matches it, or because the cue matches
+    /// something it is associated with. Traces are then chosen by the
+    /// probability that each of their tokens buys, and every engram that wakes
+    /// brings its gist. The text together never costs more than `budget`, and
+    /// part of it stays unspent when nothing else is likely enough.
+    ///
+    /// Waking changes nothing. To make what helped last longer, pass the result
+    /// to [`Memory::settle`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MemoryError`] if either clock went back, or `cue` has the wrong
+    /// length.
+    pub fn wake(
+        &self,
+        now: Now,
+        cue: &Embedding,
+        budget: TokenCount,
+    ) -> Result<Woken, MemoryError> {
+        self.check_clocks(now)?;
+        self.check_length(cue)?;
+        let engrams = waking::wake(&self.store, now, cue, budget, &self.rules);
+        Ok(Woken::new(self.id.clone(), engrams))
+    }
+
+    /// Lets what woke go dormant again, changed by its use.
+    ///
+    /// Each trace is strengthened or weakened by its
+    /// [verdict](crate::Verdict), and traces that earned credit together become
+    /// associated, or more strongly so. Traces that fell silent since they woke
+    /// are skipped. A trace that a missed chance makes too faint falls silent at
+    /// once.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Unsettled`], which gives `woken` back, if either clock went
+    /// back or `woken` comes from another memory.
+    pub fn settle(&mut self, now: Now, woken: Woken) -> Result<Settled, Unsettled> {
+        if *woken.memory() != self.id {
+            let error = MemoryError::WrongMemory {
+                woke_in: woken.memory().clone(),
+            };
+            return Err(Unsettled::new(error, woken));
+        }
+        let mut changes = match self.fade(now) {
+            Ok(changes) => changes,
+            Err(error) => return Err(Unsettled::new(error, woken)),
+        };
+        let used = self.credit(now.activity, &woken, &mut changes);
+        self.associate(now.activity, &used, &mut changes);
+        self.wear(now, &woken, &mut changes);
+        Ok(Settled::new(self.id.clone(), changes, used))
+    }
+
+    /// Removes a whole engram, however strong it is.
+    ///
+    /// Forgetting an engram that is already gone isn't an error, because it may
+    /// have faded since the caller last saw it.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MemoryError::TimeWentBack`] or
+    /// [`MemoryError::ActivityWentBack`] if either clock went back.
+    pub fn forget(&mut self, now: Now, id: &EngramId) -> Result<Vec<Change>, MemoryError> {
+        let mut changes = self.fade(now)?;
+        if self.store.remove(id) {
+            changes.push(Change::Forgotten { id: id.clone() });
+        }
+        Ok(changes)
+    }
+
+    /// Carries out the fading up to `now`.
+    ///
+    /// Everything is reported with when it faded, not when it was noticed. End
+    /// dates come first, by time, and then what became too faint, by activity.
+    /// The other calls that change a memory do this first, so calling it is only
+    /// needed to learn about fading as it happens. Calling it more often never
+    /// changes what is left.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MemoryError::TimeWentBack`] or
+    /// [`MemoryError::ActivityWentBack`] if either clock went back.
+    pub fn fade(&mut self, now: Now) -> Result<Vec<Change>, MemoryError> {
+        self.check_clocks(now)?;
+        let before = self.latest.map_or(Activity::NONE, |latest| latest.activity);
+        self.latest = Some(now);
+        Ok(self.store.fade(before, now))
+    }
+
+    /// Returns the next end date, or `None` if no detail with words has one.
+    ///
+    /// A caller that wants to act on it can sleep until then.
+    #[must_use]
+    pub fn next_end_date(&self) -> Option<Time> {
+        self.store.next_end_date()
+    }
+
+    /// Returns the activity at which the next trace or association will be too
+    /// faint, or `None` if nothing is left to fade.
+    ///
+    /// An end date can silence a detail sooner. A gist that is too faint stays
+    /// for as long as a detail does.
+    #[must_use]
+    pub fn next_faint(&self) -> Option<Activity> {
+        let now = self.latest.map_or(Activity::NONE, |latest| latest.activity);
+        self.store.next_faint(now)
+    }
+
+    /// Lists the traces that have words as of the last change, oldest first.
+    pub fn traces(&self) -> impl Iterator<Item = TraceId> {
+        self.store.traces()
+    }
+
+    fn credit(&mut self, now: Activity, woken: &Woken, changes: &mut Vec<Change>) -> Vec<Used> {
+        let mut used = Vec::new();
+        for trace in woken.traces() {
+            let credit = trace.verdict().credit(trace.probability());
+            let Some(viscosity) = self
+                .store
+                .vitality(trace.id())
+                .map(crate::vitality::Vitality::viscosity)
+                .filter(|_| credit > Credit::NONE)
+            else {
+                continue;
+            };
+            changes.extend(self.store.strengthen(now, trace.id(), credit, &self.rules));
+            used.push(Used {
+                trace: trace.id().clone(),
+                credit,
+                viscosity,
+            });
+        }
+        used
+    }
+
+    fn associate(&mut self, now: Activity, used: &[Used], changes: &mut Vec<Change>) {
+        for (place, a) in used.iter().enumerate() {
+            for b in used.iter().skip(place + 1) {
+                changes.extend(self.store.join(now, a, b, &self.rules));
+            }
+        }
+    }
+
+    fn wear(&mut self, now: Now, woken: &Woken, changes: &mut Vec<Change>) {
+        if self.rules.waking().missed_chance == Activity::NONE {
+            return;
+        }
+        let missed = |trace: &WokenTrace| trace.verdict().missed();
+        for trace in woken
+            .traces()
+            .filter(|trace| missed(trace) > MissedChance::NONE)
+        {
+            changes.extend(
+                self.store
+                    .weaken(now.activity, trace.id(), missed(trace), &self.rules),
+            );
+        }
+        changes.extend(self.store.fade(now.activity, now));
+    }
+
+    fn check_clocks(&self, now: Now) -> Result<(), MemoryError> {
+        match self.latest {
+            Some(latest) if now.time < latest.time => Err(MemoryError::TimeWentBack {
+                latest: latest.time,
+                given: now.time,
+            }),
+            Some(latest) if now.activity < latest.activity => Err(MemoryError::ActivityWentBack {
+                latest: latest.activity,
+                given: now.activity,
+            }),
+            _ => Ok(()),
+        }
+    }
+
+    fn check_new(&self, now: Now, new: &NewEngram) -> Result<(), MemoryError> {
+        for cue in new.traces().flat_map(crate::new_trace::NewTrace::cues) {
+            self.check_length(cue)?;
+        }
+        for (detail, number) in new.details().iter().zip(1..=u16::MAX) {
+            if let Some(ends_at) = detail.ends_at().filter(|ends_at| *ends_at <= now.time) {
+                return Err(MemoryError::AlreadyEnded {
+                    detail: TraceNumber::new(number),
+                    ends_at,
+                    now: now.time,
+                });
+            }
+        }
+        match new.settled() {
+            Some(settled) if *settled.memory() != self.id => Err(MemoryError::WrongMemory {
+                woke_in: settled.memory().clone(),
+            }),
+            _ => Ok(()),
+        }
+    }
+
+    fn check_length(&self, embedding: &Embedding) -> Result<(), MemoryError> {
+        let expected = self.rules.waking().embedding_length;
+        let actual = embedding.length();
+        if actual == expected {
+            Ok(())
+        } else {
+            Err(MemoryError::WrongEmbeddingLength { expected, actual })
+        }
+    }
+}

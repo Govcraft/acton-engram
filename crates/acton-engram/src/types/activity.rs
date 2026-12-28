@@ -3,7 +3,7 @@ use core::fmt;
 
 /// A reading of how much has happened, on a scale the caller chooses.
 ///
-/// Pieces fade as activity goes up, not as real time passes. A project that
+/// Traces fade as activity goes up, not as real time passes. A project that
 /// nobody touches for a month then forgets nothing. One unit can be a message,
 /// a token, a new memory or a mix of them. The memory only compares readings,
 /// so it works the same for all of these. To fade with real time instead, pass

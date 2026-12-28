@@ -1,14 +1,18 @@
 use core::fmt;
 
-/// A piece's place in its experience, counting from 0.
+/// A trace's place in its engram. The gist is 0, and the details follow in
+/// order.
 ///
-/// A number is never reused, so it still names the same piece after other
-/// pieces have faded.
+/// A number is never reused, so it still names the same trace after others
+/// have fallen silent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct PieceNumber(u16);
+pub struct TraceNumber(u16);
 
-impl PieceNumber {
-    /// Makes a piece number.
+impl TraceNumber {
+    /// The number of every gist.
+    pub const GIST: Self = Self(0);
+
+    /// Makes a trace number.
     #[must_use]
     pub const fn new(number: u16) -> Self {
         Self(number)
@@ -21,13 +25,13 @@ impl PieceNumber {
     }
 }
 
-impl fmt::Display for PieceNumber {
+impl fmt::Display for TraceNumber {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.0)
     }
 }
 
-impl From<u16> for PieceNumber {
+impl From<u16> for TraceNumber {
     fn from(number: u16) -> Self {
         Self::new(number)
     }

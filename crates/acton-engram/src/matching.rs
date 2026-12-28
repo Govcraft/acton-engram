@@ -1,12 +1,17 @@
-//! How likely a piece is to be needed, as pure functions.
+//! How well a cue matches a trace, as pure functions.
 
-use crate::rules::MatchSettings;
+use crate::cues::Cues;
+use crate::rules::WakeSettings;
 use crate::types::{Embedding, Probability};
 
-/// Returns the probability that a piece is needed to answer `cue`.
-pub fn probability(cue: &Embedding, piece: &Embedding, rules: &MatchSettings) -> Probability {
-    let distance = similarity(cue, piece) - rules.middle;
-    Probability::logistic(rules.slope * distance)
+/// Returns how likely a trace is to be needed, going by the cue alone. The
+/// closest of the trace's own cues counts.
+pub fn probability(cue: &Embedding, trace: &Cues, rules: &WakeSettings) -> Probability {
+    let closest = trace
+        .iter()
+        .map(|own| similarity(cue, own))
+        .fold(-1.0, f64::max);
+    Probability::logistic(rules.slope * (closest - rules.middle))
 }
 
 /// Returns the cosine similarity: 1 for the same direction, 0 for unrelated,
@@ -27,7 +32,7 @@ fn dot(a: &Embedding, b: &Embedding) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rules::tests::matching;
+    use crate::rules::tests::waking;
     use alloc::boxed::Box;
     use alloc::string::ToString;
     use alloc::vec::Vec;
@@ -56,12 +61,32 @@ mod tests {
 
     #[test]
     fn similarity_at_the_middle_is_an_even_chance() -> Result<(), Box<dyn Error>> {
-        let rules = MatchSettings {
+        let rules = WakeSettings {
             middle: 1.0,
-            ..matching()?
+            ..waking()?
         };
         let same = Embedding::new([1.0, 0.0].to_vec())?;
-        assert!(near(probability(&same, &same, &rules).as_f64(), 0.5));
+        let trace = Cues::new(same.clone());
+        assert!(near(probability(&same, &trace, &rules).as_f64(), 0.5));
+        Ok(())
+    }
+
+    #[test]
+    fn closest_cue_of_a_trace_counts() -> Result<(), Box<dyn Error>> {
+        let rules = waking()?;
+        let (cue, other) = (
+            Embedding::new([1.0, 0.0].to_vec())?,
+            Embedding::new([0.0, 1.0].to_vec())?,
+        );
+        let mut trace = Cues::new(other.clone());
+        let before = probability(&cue, &trace, &rules);
+        trace.add(cue.clone());
+        trace.add(other);
+        assert!(before < probability(&cue, &trace, &rules));
+        assert_eq!(
+            probability(&cue, &trace, &rules),
+            probability(&cue, &Cues::new(cue.clone()), &rules)
+        );
         Ok(())
     }
 
@@ -78,9 +103,9 @@ mod tests {
             b in values(),
             slope in 0.001_f64..1e300,
         ) {
-            let base = matching().map_err(|error| TestCaseError::fail(error.to_string()))?;
-            let rules = MatchSettings { slope, ..base };
-            let probability = probability(&Embedding::new(a)?, &Embedding::new(b)?, &rules);
+            let base = waking().map_err(|error| TestCaseError::fail(error.to_string()))?;
+            let rules = WakeSettings { slope, ..base };
+            let probability = probability(&Embedding::new(a)?, &Cues::new(Embedding::new(b)?), &rules);
             prop_assert!((0.0..=1.0).contains(&probability.as_f64()), "{}", probability);
         }
     }

@@ -1,0 +1,283 @@
+use alloc::collections::BTreeMap;
+use alloc::vec::Vec;
+
+use crate::associations::{Associations, Joined};
+use crate::change::Change;
+use crate::engram::Engram;
+use crate::fade_reason::FadeReason;
+use crate::new_engram::NewEngram;
+use crate::now::Now;
+use crate::rules::Rules;
+use crate::settled::Used;
+use crate::types::{
+    Activity, Credit, EngramId, MissedChance, Pair, Strength, Time, TraceId, TraceNumber, Viscosity,
+};
+use crate::vitality::{Moved, Vitality};
+
+/// Every engram that is still alive, and the associations between them.
+///
+/// Every association leads to traces that are here: when an engram goes, so do
+/// the associations that lead to it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Store {
+    engrams: BTreeMap<EngramId, Engram>,
+    across: Associations<TraceId>,
+}
+
+/// Something that can fade, in the order in which things that fade at the same
+/// moment are handled.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Fading {
+    Association(Pair<TraceId>),
+    Detail(TraceId),
+    Gist(EngramId),
+}
+
+impl Store {
+    pub const fn new() -> Self {
+        Self {
+            engrams: BTreeMap::new(),
+            across: Associations::new(),
+        }
+    }
+
+    pub fn contains(&self, id: &EngramId) -> bool {
+        self.engrams.contains_key(id)
+    }
+
+    pub fn engrams(&self) -> impl Iterator<Item = (&EngramId, &Engram)> {
+        self.engrams.iter()
+    }
+
+    pub const fn across(&self) -> &Associations<TraceId> {
+        &self.across
+    }
+
+    pub fn insert(&mut self, id: EngramId, new: NewEngram, now: Now, rules: &Rules) {
+        self.engrams.insert(id, Engram::form(new, now, rules));
+    }
+
+    /// Removes an engram and the associations that lead to it. Returns whether
+    /// it was there.
+    pub fn remove(&mut self, id: &EngramId) -> bool {
+        self.across.remove_touching(|end| end.engram() == id);
+        self.engrams.remove(id).is_some()
+    }
+
+    /// Returns how alive a trace is, or `None` if it is silent or gone.
+    pub fn vitality(&self, trace: &TraceId) -> Option<&Vitality> {
+        self.engrams.get(trace.engram())?.vitality(trace.number())
+    }
+
+    fn vitality_mut(&mut self, trace: &TraceId) -> Option<&mut Vitality> {
+        self.engrams
+            .get_mut(trace.engram())?
+            .vitality_mut(trace.number())
+    }
+
+    pub fn strengthen(
+        &mut self,
+        now: Activity,
+        trace: &TraceId,
+        credit: Credit,
+        rules: &Rules,
+    ) -> Option<Change> {
+        let moved = self
+            .vitality_mut(trace)?
+            .strengthen(now, credit, rules.traces());
+        Some(Change::Strengthened {
+            trace: trace.clone(),
+            before: moved.before,
+            after: moved.after,
+            faint_at: moved.faint_at,
+        })
+    }
+
+    pub fn weaken(
+        &mut self,
+        now: Activity,
+        trace: &TraceId,
+        missed: MissedChance,
+        rules: &Rules,
+    ) -> Option<Change> {
+        let extra = rules.waking().missed_chance.times(missed.as_f64());
+        let moved = self.vitality_mut(trace)?.weaken(now, extra, rules.traces());
+        Some(Change::Weakened {
+            trace: trace.clone(),
+            before: moved.before,
+            after: moved.after,
+            faint_at: moved.faint_at,
+        })
+    }
+
+    /// Associates two traces that earned credit together, or strengthens their
+    /// association.
+    pub fn join(&mut self, now: Activity, a: &Used, b: &Used, rules: &Rules) -> Option<Change> {
+        let pair = Pair::new(a.trace.clone(), b.trace.clone())?;
+        let credit = a.credit.jointly(b.credit);
+        let viscosity = a.viscosity.thicker(b.viscosity);
+        let joined = self.join_pair(now, &pair, viscosity, credit, rules)?;
+        let between = pair.into_ends();
+        Some(match joined {
+            Joined::Formed(Moved {
+                after, faint_at, ..
+            }) => Change::Associated {
+                between,
+                strength: after,
+                faint_at,
+            },
+            Joined::Strengthened(Moved {
+                before,
+                after,
+                faint_at,
+            }) => Change::Reassociated {
+                between,
+                before,
+                after,
+                faint_at,
+            },
+        })
+    }
+
+    fn join_pair(
+        &mut self,
+        now: Activity,
+        pair: &Pair<TraceId>,
+        viscosity: Viscosity,
+        credit: Credit,
+        rules: &Rules,
+    ) -> Option<Joined> {
+        let rules = rules.associations();
+        if rules.boost <= Strength::NONE {
+            return None;
+        }
+        match inside(pair) {
+            Some((id, numbers)) => self
+                .engrams
+                .get_mut(id)?
+                .within_mut()
+                .join(numbers, viscosity, now, credit, rules),
+            None => self
+                .across
+                .join(pair.clone(), viscosity, now, credit, rules),
+        }
+    }
+
+    /// Carries out all the fading up to `now`, in the order in which it
+    /// happened. `before` is the activity of the call before this one.
+    pub fn fade(&mut self, before: Activity, now: Now) -> Vec<Change> {
+        let mut due = self.due(now);
+        due.sort_unstable();
+        due.into_iter()
+            .flat_map(|(reason, what)| {
+                // Time is taken to pass before activity goes up.
+                let reached = match reason {
+                    FadeReason::EndDate { .. } => before,
+                    FadeReason::TooFaint { at } => at,
+                };
+                self.carry_out(reason, reached, what)
+            })
+            .collect()
+    }
+
+    fn due(&self, now: Now) -> Vec<(FadeReason, Fading)> {
+        let faint = |at: Activity| (at <= now.activity).then_some(FadeReason::TooFaint { at });
+        let across = self.across.iter().filter_map(|(pair, link)| {
+            Some((faint(link.faint_at())?, Fading::Association(pair.clone())))
+        });
+        let inside = self.engrams.iter().flat_map(|(id, engram)| {
+            let links = engram.within().iter().filter_map(|(numbers, link)| {
+                let ends = Pair::new(
+                    TraceId::new(id.clone(), *numbers.first()),
+                    TraceId::new(id.clone(), *numbers.second()),
+                )?;
+                Some((faint(link.faint_at())?, Fading::Association(ends)))
+            });
+            let details = engram.silences(now).map(|(number, reason)| {
+                let detail = TraceId::new(id.clone(), number);
+                (reason, Fading::Detail(detail))
+            });
+            let gist = faint(engram.gist_faint_at()).map(|at| (at, Fading::Gist(id.clone())));
+            links.chain(details).chain(gist)
+        });
+        across.chain(inside).collect()
+    }
+
+    fn carry_out(
+        &mut self,
+        reason: FadeReason,
+        reached: Activity,
+        what: Fading,
+    ) -> impl Iterator<Item = Change> + use<> {
+        let (gone, touched) = match what {
+            Fading::Association(pair) => {
+                let gone = self.dissociate(&pair).then(|| Change::Dissociated {
+                    between: pair.into_ends(),
+                    at: reached,
+                });
+                (gone, None)
+            }
+            Fading::Detail(trace) => {
+                let id = trace.engram().clone();
+                let gone = self
+                    .engrams
+                    .get_mut(&id)
+                    .is_some_and(|engram| engram.silence(trace.number()))
+                    .then_some(Change::Silenced { trace, reason });
+                (gone, Some(id))
+            }
+            Fading::Gist(id) => (None, Some(id)),
+        };
+        let ended = touched
+            .filter(|id| self.is_over(id, reached) && self.remove(id))
+            .map(|id| Change::Ended { id });
+        gone.into_iter().chain(ended)
+    }
+
+    fn is_over(&self, id: &EngramId, reached: Activity) -> bool {
+        self.engrams
+            .get(id)
+            .is_some_and(|engram| engram.is_over(reached))
+    }
+
+    fn dissociate(&mut self, pair: &Pair<TraceId>) -> bool {
+        match inside(pair) {
+            Some((id, numbers)) => self
+                .engrams
+                .get_mut(id)
+                .is_some_and(|engram| engram.within_mut().remove(&numbers)),
+            None => self.across.remove(pair),
+        }
+    }
+
+    /// Lists the traces that have words as of the last change, oldest first.
+    pub fn traces(&self) -> impl Iterator<Item = TraceId> {
+        self.engrams.iter().flat_map(|(id, engram)| {
+            engram
+                .numbers()
+                .map(|number| TraceId::new(id.clone(), number))
+        })
+    }
+
+    pub fn next_end_date(&self) -> Option<Time> {
+        self.engrams.values().flat_map(Engram::end_dates).min()
+    }
+
+    /// Returns when something will next be too faint after `now`. A gist that
+    /// is too faint already is only waiting for its details.
+    pub fn next_faint(&self, now: Activity) -> Option<Activity> {
+        self.engrams
+            .values()
+            .flat_map(Engram::faint_moments)
+            .chain(self.across.iter().map(|(_, link)| link.faint_at()))
+            .filter(|at| *at > now)
+            .min()
+    }
+}
+
+/// Returns the engram and the numbers of a pair that is all in one engram.
+fn inside(pair: &Pair<TraceId>) -> Option<(&EngramId, Pair<TraceNumber>)> {
+    let (a, b) = (pair.first(), pair.second());
+    let numbers = Pair::new(a.number(), b.number())?;
+    (a.engram() == b.engram()).then_some((a.engram(), numbers))
+}

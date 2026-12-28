@@ -2,12 +2,12 @@ use core::fmt;
 
 use super::Probability;
 
-/// How much of a chance to help a piece had and didn't take, from 0 for none to
+/// How much of a chance to help a trace had and didn't take, from 0 for none to
 /// 1 for a certain one.
 ///
-/// It is the [`Probability`] that recall gave the piece, multiplied by the share
+/// It is the [`Probability`] that waking gave the trace, multiplied by the share
 /// of the answer that didn't depend on it. Work the share out by checking the
-/// answer with and without the piece, not by asking the model that answered. An
+/// answer with and without the trace, not by asking the model that answered. An
 /// answer that nobody checked says nothing, so it isn't a missed chance.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct MissedChance(f64);
@@ -32,10 +32,10 @@ impl fmt::Display for InvalidMissedChance {
 impl core::error::Error for InvalidMissedChance {}
 
 impl MissedChance {
-    /// Nothing missed. It leaves a piece exactly as it was.
+    /// Nothing missed. It leaves a trace exactly as it was.
     pub const NONE: Self = Self(0.0);
 
-    /// The piece was certain to be needed, and it wasn't.
+    /// The trace was certain to be needed, and it wasn't.
     pub const FULL: Self = Self(1.0);
 
     /// Makes a missed chance.
@@ -72,7 +72,7 @@ impl TryFrom<f64> for MissedChance {
     }
 }
 
-/// The missed chance of a piece that made no difference to the answer.
+/// The missed chance of a trace that made no difference to the answer.
 impl From<Probability> for MissedChance {
     fn from(probability: Probability) -> Self {
         Self(probability.as_f64())

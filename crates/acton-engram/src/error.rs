@@ -1,13 +1,11 @@
 use core::fmt;
 
-use crate::types::{
-    Activity, EmbeddingLength, ExperienceId, InvalidExperienceId, PieceNumber, Time,
-};
+use crate::types::{Activity, EmbeddingLength, EngramId, InvalidId, MemoryId, Time, TraceNumber};
 
 /// The error for a call that a memory can't carry out. The memory is unchanged.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum EngramError {
+pub enum MemoryError {
     /// The time is earlier than one the memory has already seen.
     TimeWentBack {
         /// The latest time the memory has seen.
@@ -29,25 +27,30 @@ pub enum EngramError {
         /// The rejected length.
         actual: EmbeddingLength,
     },
-    /// A piece would end before it formed, or at the same moment.
+    /// A detail would end before it formed, or at the same moment.
     AlreadyEnded {
-        /// The piece's place in the new experience.
-        piece: PieceNumber,
-        /// The piece's end date.
+        /// The detail's place in the new engram.
+        detail: TraceNumber,
+        /// The detail's end date.
         ends_at: Time,
-        /// When the experience would have formed.
+        /// When the engram would have formed.
         now: Time,
     },
-    /// Another experience has the same ID.
+    /// Another engram has the same ID.
     DuplicateId {
         /// The ID.
-        id: ExperienceId,
+        id: EngramId,
     },
-    /// The experience can't be given an ID.
-    Id(InvalidExperienceId),
+    /// Something that woke in one memory was given to another.
+    WrongMemory {
+        /// The memory that it woke in.
+        woke_in: MemoryId,
+    },
+    /// The engram can't be given an ID.
+    Id(InvalidId),
 }
 
-impl fmt::Display for EngramError {
+impl fmt::Display for MemoryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::TimeWentBack { latest, given } => write!(
@@ -63,23 +66,27 @@ impl fmt::Display for EngramError {
                 "embedding has {actual} values but the rules expect {expected}; use the same embedding model for every text"
             ),
             Self::AlreadyEnded {
-                piece,
+                detail,
                 ends_at,
                 now,
             } => write!(
                 f,
-                "piece {piece} ends at {ends_at}, which isn't after {now}; leave it out"
+                "detail {detail} ends at {ends_at}, which isn't after {now}; leave it out"
             ),
             Self::DuplicateId { id } => write!(
                 f,
-                "experience {id} already exists; pass new random bytes for every experience"
+                "engram {id} already exists; pass new random bytes for every engram"
             ),
-            Self::Id(error) => write!(f, "experience can't be given an ID: {error}"),
+            Self::WrongMemory { woke_in } => write!(
+                f,
+                "this woke in {woke_in}, not here; give it to the memory it woke in"
+            ),
+            Self::Id(error) => write!(f, "engram can't be given an ID: {error}"),
         }
     }
 }
 
-impl core::error::Error for EngramError {
+impl core::error::Error for MemoryError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Id(error) => Some(error),
@@ -87,13 +94,14 @@ impl core::error::Error for EngramError {
             | Self::ActivityWentBack { .. }
             | Self::WrongEmbeddingLength { .. }
             | Self::AlreadyEnded { .. }
-            | Self::DuplicateId { .. } => None,
+            | Self::DuplicateId { .. }
+            | Self::WrongMemory { .. } => None,
         }
     }
 }
 
-impl From<InvalidExperienceId> for EngramError {
-    fn from(error: InvalidExperienceId) -> Self {
+impl From<InvalidId> for MemoryError {
+    fn from(error: InvalidId) -> Self {
         Self::Id(error)
     }
 }

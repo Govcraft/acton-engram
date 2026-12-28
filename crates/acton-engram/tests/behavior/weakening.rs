@@ -1,19 +1,25 @@
-use acton_engram::{Activity, Change, Credit, FadeReason, FadeSettings, MissedChance, Now, Rules};
+use core::error::Error;
 
-use crate::common::{
-    TestResult, alive, date, day, experience, memory_of, memory_with, piece, piece_id, rules,
-    rules_with_curve,
+use acton_engram::{
+    Activity, Change, Credit, FadeReason, MissedChance, Now, Rules, Verdict, WakeSettings,
 };
 
-#[test]
-fn piece_that_missed_its_chance_fades_before_its_neighbor() -> TestResult {
-    let pieces = vec![piece("shown and unused", 1.0)?, piece("never shown", 1.0)?];
-    let (mut memory, id) = memory_of(experience("Pair", pieces)?)?;
+use crate::common::{
+    TestResult, date, day, details, engram, fixed_associations, judge, matching, memory_of,
+    memory_with, rules_with_curve, trace, trace_id, traces,
+};
 
-    memory.weaken(day(5)?, &[(piece_id(id, 0), MissedChance::FULL)])?;
+const MISSED: Verdict = Verdict::Unused(MissedChance::FULL);
+
+#[test]
+fn detail_that_missed_its_chance_fades_before_its_neighbor() -> TestResult {
+    let pair = [trace("shown and unused", 1.0)?, trace("never shown", 1.0)?];
+    let (mut memory, _) = memory_of(engram("Pair", pair)?)?;
+
+    judge(&mut memory, day(5)?, 1, MISSED)?;
     memory.fade(day(14)?)?;
 
-    assert_eq!(alive(&memory), vec![1]);
+    assert_eq!(details(&memory), vec![2]);
     Ok(())
 }
 
@@ -22,14 +28,20 @@ fn piece_that_missed_its_chance_fades_before_its_neighbor() -> TestResult {
 fn missed_chance_counts_as_extra_activity_on_every_curve() -> TestResult {
     for curve in [0.5, 1.0, 2.0] {
         for (missed, expected) in [(0.2, 0.5), (1.0, 2.5)] {
-            let one = experience("One", vec![piece("detail", 4.0)?])?;
-            let (mut memory, id) = memory_with(rules_with_curve(curve)?, one)?;
-            let end = memory.next_faint().ok_or("nothing is due to fade")?;
-
-            memory.weaken(day(3)?, &[(piece_id(id, 0), MissedChance::new(missed)?)])?;
-
-            let sooner = memory.next_faint().ok_or("nothing is due to fade")?;
-            let moved = end.as_f64() - sooner.as_f64();
+            let missed = Verdict::Unused(MissedChance::new(missed)?);
+            let mut ends = Vec::new();
+            for verdict in [Verdict::Unused(MissedChance::new(1e-12)?), missed] {
+                let one = engram("One", [trace("detail", 4.0)?])?;
+                let (mut memory, _) = memory_with(rules_with_curve(curve)?, one)?;
+                match judge(&mut memory, day(3)?, 1, verdict)?.as_slice() {
+                    [Change::Weakened { faint_at, .. }] => ends.push(faint_at.as_f64()),
+                    other => return Err(format!("unexpected changes {other:?}").into()),
+                }
+            }
+            let [end, sooner] = ends[..] else {
+                return Err("expected two ends".into());
+            };
+            let moved = end - sooner;
             assert!((moved - expected).abs() < 1e-9, "curve {curve}: {moved}");
         }
     }
@@ -37,75 +49,69 @@ fn missed_chance_counts_as_extra_activity_on_every_curve() -> TestResult {
 }
 
 #[test]
-fn piece_that_becomes_too_faint_is_gone_at_once() -> TestResult {
-    let (mut memory, id) = memory_of(experience("One", vec![piece("detail", 1.0)?])?)?;
-    let detail = piece_id(id.clone(), 0);
+fn detail_that_becomes_too_faint_falls_silent_at_once() -> TestResult {
+    let (mut memory, id) = memory_of(engram("One", [trace("detail", 1.0)?])?)?;
     let now = day(14)?;
 
-    let changes = memory.weaken(now, &[(detail.clone(), MissedChance::FULL)])?;
+    let changes = judge(&mut memory, now, 1, MISSED)?;
 
     let [Change::Weakened { before, after, .. }, rest @ ..] = changes.as_slice() else {
-        return Err(format!("the piece wasn't weakened: {changes:?}").into());
+        return Err(format!("the detail wasn't weakened: {changes:?}").into());
     };
     assert!(after < before);
     let reason = FadeReason::TooFaint { at: now.activity };
-    assert_eq!(
-        rest,
-        [
-            Change::PieceFaded {
-                piece: detail,
-                reason
-            },
-            Change::Ended { id }
-        ]
-    );
+    let trace = trace_id(id, 1);
+    assert_eq!(rest, [Change::Silenced { trace, reason }]);
     Ok(())
 }
 
 #[test]
 fn nothing_missed_leaves_the_memory_exactly_as_it_was() -> TestResult {
-    let (mut memory, id) = memory_of(experience("One", vec![piece("detail", 1.0)?])?)?;
-    memory.fade(day(4)?)?;
-    let before = memory.clone();
+    let (mut memory, _) = memory_of(engram("One", [trace("detail", 1.0)?])?)?;
+    let (mut twin, _) = memory_of(engram("One", [trace("detail", 1.0)?])?)?;
+    twin.fade(day(4)?)?;
 
-    let changes = memory.weaken(day(4)?, &[(piece_id(id, 0), MissedChance::NONE)])?;
+    let changes = judge(&mut memory, day(4)?, 1, Verdict::Unused(MissedChance::NONE))?;
 
-    assert_eq!((changes, memory), (vec![], before));
+    assert_eq!((changes, memory), (vec![], twin));
     Ok(())
 }
 
 #[test]
 fn rules_can_turn_missed_chances_off() -> TestResult {
-    let fading = FadeSettings {
+    let waking = WakeSettings {
         missed_chance: Activity::NONE,
-        ..rules()?.fading().clone()
+        ..matching()?
     };
-    let rules = Rules::new(fading, rules()?.matching().clone())?;
-    let one = experience("One", vec![piece("detail", 1.0)?])?;
-    let (mut memory, id) = memory_with(rules, one)?;
-    memory.fade(day(4)?)?;
-    let before = memory.clone();
+    let rules = Rules::new(traces()?, fixed_associations()?, waking)?;
+    let one = engram("One", [trace("detail", 1.0)?])?;
+    let (mut memory, _) = memory_with(rules.clone(), one.clone())?;
+    let (mut twin, _) = memory_with(rules, one)?;
+    twin.fade(day(4)?)?;
 
-    let changes = memory.weaken(day(4)?, &[(piece_id(id, 0), MissedChance::FULL)])?;
+    let changes = judge(&mut memory, day(4)?, 1, MISSED)?;
 
-    assert_eq!((changes, memory), (vec![], before));
+    assert_eq!((changes, memory), (vec![], twin));
     Ok(())
 }
 
-/// Rounding moves the end of a piece a little each time it is worked out, and
+/// Rounding moves the end of a trace a little each time it is worked out, and
 /// a missed chance must only ever move it closer.
 #[test]
 fn tiny_missed_chance_never_moves_the_end_back() -> TestResult {
+    let missed = Verdict::Unused(MissedChance::new(1e-18)?);
     for number in 0..100 {
-        let detail = piece("detail", 1.0 + f64::from(number) / 100.0)?;
-        let (mut memory, id) = memory_of(experience("One", vec![detail])?)?;
-        let missed = [(piece_id(id, 0), MissedChance::new(1e-18)?)];
-        let mut end = memory.next_faint();
+        let detail = trace("detail", 1.0 + f64::from(number) / 100.0)?;
+        let (mut memory, _) = memory_of(engram("One", [detail])?)?;
+        let mut end = Activity::MAX;
         for step in 1..100 {
             let now = Now::new(date(0)?, Activity::new(f64::from(step) / 10.0)?);
-            memory.weaken(now, &missed)?;
-            assert!(memory.next_faint() <= end, "piece {number}, step {step}");
-            end = memory.next_faint();
+            let changes = judge(&mut memory, now, 1, missed)?;
+            let [Change::Weakened { faint_at, .. }] = changes.as_slice() else {
+                return Err(format!("the detail wasn't weakened: {changes:?}").into());
+            };
+            assert!(*faint_at <= end, "detail {number}, step {step}");
+            end = *faint_at;
         }
     }
     Ok(())
@@ -113,14 +119,17 @@ fn tiny_missed_chance_never_moves_the_end_back() -> TestResult {
 
 #[test]
 fn missed_chance_leaves_the_next_boost_as_it_was() -> TestResult {
-    let strength_after = |missed: f64| -> Result<f64, Box<dyn std::error::Error>> {
-        let (mut memory, id) = memory_of(experience("One", vec![piece("detail", 4.0)?])?)?;
-        let detail = piece_id(id, 0);
-        memory.reinforce(day(0)?, &vec![(detail.clone(), Credit::FULL); 10])?;
-        memory.weaken(day(5)?, &[(detail.clone(), MissedChance::new(missed)?)])?;
-        match memory.reinforce(day(8)?, &[(detail, Credit::FULL)])?.last() {
-            Some(Change::Reinforced { after, .. }) => Ok(after.as_f64()),
-            other => Err(format!("the piece wasn't strengthened: {other:?}").into()),
+    let strength_after = |missed: f64| -> Result<f64, Box<dyn Error>> {
+        let full = Verdict::Used(Credit::FULL);
+        let (mut memory, _) = memory_of(engram("One", [trace("detail", 4.0)?])?)?;
+        for _ in 0..10 {
+            judge(&mut memory, day(0)?, 1, full)?;
+        }
+        let missed = Verdict::Unused(MissedChance::new(missed)?);
+        judge(&mut memory, day(5)?, 1, missed)?;
+        match judge(&mut memory, day(8)?, 1, full)?.last() {
+            Some(Change::Strengthened { after, .. }) => Ok(after.as_f64()),
+            other => Err(format!("the detail wasn't strengthened: {other:?}").into()),
         }
     };
     let difference = strength_after(0.0)? - strength_after(1e-9)?;

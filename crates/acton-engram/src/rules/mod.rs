@@ -1,48 +1,39 @@
-//! The settings that decide how a memory fades and matches.
+//! The settings that decide how a memory wakes and fades.
 
 mod fade_settings;
 mod invalid_rules;
-mod match_settings;
+mod wake_settings;
 
 pub use fade_settings::FadeSettings;
-pub use invalid_rules::InvalidRules;
-pub use match_settings::MatchSettings;
+pub use invalid_rules::{InvalidFading, InvalidRules};
+pub use wake_settings::WakeSettings;
+
+use crate::types::Strength;
 
 /// Settings that have been checked and can run a memory.
 ///
 /// There is no default, because no setting has been shown to be a good one
-/// yet. Choose them from measurements.
+/// yet. Choose them from measurements. The example for the
+/// [crate](crate#example) sets all of them.
 ///
-/// ```
-/// use acton_engram::{
-///     Activity, CreditTotal, Curve, EmbeddingLength, FadeSettings, MatchSettings, Probability,
-///     Rules, Strength,
-/// };
+/// # Switching parts off
 ///
-/// let rules = Rules::new(
-///     FadeSettings {
-///         fade_activity: Activity::new(500.0)?,
-///         curve: Curve::EXPONENTIAL,
-///         floor: Strength::new(0.05)?,
-///         boost: Strength::new(0.5)?,
-///         boost_halves_at: CreditTotal::new(5.0)?,
-///         missed_chance: Activity::new(250.0)?,
-///         ceiling: Strength::new(1.5)?,
-///     },
-///     MatchSettings {
-///         slope: 12.0,
-///         middle: 0.7,
-///         least_probability: Probability::new(0.1)?,
-///         embedding_length: EmbeddingLength::new(768)?,
-///     },
-/// )?;
-/// # let _ = rules;
-/// # Ok::<(), Box<dyn core::error::Error>>(())
-/// ```
+/// Each part of the behavior can be switched off by itself, to measure what it
+/// is worth:
+///
+/// | Without | Set |
+/// |---|---|
+/// | Spreading | `hops` to [`Hops::NONE`](crate::Hops::NONE) |
+/// | Strength in waking | `ease` to 0 |
+/// | New associations through use | The associations' `boost` to [`Strength::NONE`] |
+/// | Strengthening of traces | The traces' `boost` to [`Strength::NONE`] |
+/// | Fading | `fade_activity` to [`Activity::MAX`](crate::Activity::MAX) |
+/// | Missed chances | `missed_chance` to [`Activity::NONE`](crate::Activity::NONE) |
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rules {
-    fading: FadeSettings,
-    matching: MatchSettings,
+    traces: FadeSettings,
+    associations: FadeSettings,
+    waking: WakeSettings,
 }
 
 impl Rules {
@@ -51,29 +42,49 @@ impl Rules {
     /// # Errors
     ///
     /// Returns [`InvalidRules`] naming the first setting that can't work.
-    pub fn new(fading: FadeSettings, matching: MatchSettings) -> Result<Self, InvalidRules> {
-        fading.check()?;
-        matching.check()?;
-        Ok(Self { fading, matching })
+    pub fn new(
+        traces: FadeSettings,
+        associations: FadeSettings,
+        waking: WakeSettings,
+    ) -> Result<Self, InvalidRules> {
+        traces.check().map_err(InvalidRules::Traces)?;
+        associations.check().map_err(InvalidRules::Associations)?;
+        if associations.ceiling > Strength::ONE {
+            return Err(InvalidRules::AssociationCeiling {
+                ceiling: associations.ceiling,
+            });
+        }
+        waking.check()?;
+        Ok(Self {
+            traces,
+            associations,
+            waking,
+        })
     }
 
-    /// Returns the settings for fading.
+    /// Returns how traces fade.
     #[must_use]
-    pub const fn fading(&self) -> &FadeSettings {
-        &self.fading
+    pub const fn traces(&self) -> &FadeSettings {
+        &self.traces
     }
 
-    /// Returns the settings for matching.
+    /// Returns how associations fade.
     #[must_use]
-    pub const fn matching(&self) -> &MatchSettings {
-        &self.matching
+    pub const fn associations(&self) -> &FadeSettings {
+        &self.associations
+    }
+
+    /// Returns how a cue wakes traces.
+    #[must_use]
+    pub const fn waking(&self) -> &WakeSettings {
+        &self.waking
     }
 }
 
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use crate::types::{Activity, CreditTotal, Curve, EmbeddingLength, Probability, Strength};
+    use crate::types::{Activity, CreditTotal, Curve, EmbeddingLength, Hops, Probability};
     use alloc::boxed::Box;
     use core::error::Error;
 
@@ -83,85 +94,113 @@ pub mod tests {
         Ok(FadeSettings {
             fade_activity: Activity::new(5.0)?,
             curve: Curve::EXPONENTIAL,
+            formed: Strength::ONE,
             floor: Strength::new(0.05)?,
             boost: Strength::new(0.5)?,
             boost_halves_at: CreditTotal::new(5.0)?,
-            missed_chance: Activity::new(250.0)?,
             ceiling: Strength::new(1.5)?,
         })
     }
 
-    pub fn matching() -> Result<MatchSettings, Box<dyn Error>> {
-        Ok(MatchSettings {
+    fn associations() -> Result<FadeSettings, Box<dyn Error>> {
+        Ok(FadeSettings {
+            formed: Strength::new(0.5)?,
+            ceiling: Strength::ONE,
+            ..fading()?
+        })
+    }
+
+    pub fn waking() -> Result<WakeSettings, Box<dyn Error>> {
+        Ok(WakeSettings {
             slope: 12.0,
             middle: 0.7,
+            hops: Hops::new(1)?,
+            ease: 0.0,
             least_probability: Probability::new(0.1)?,
+            missed_chance: Activity::new(250.0)?,
             embedding_length: EmbeddingLength::new(2)?,
         })
     }
 
+    /// Says what is wrong with the settings, as both kinds of thing that fade.
+    fn rejected(broken: FadeSettings, why: InvalidFading) -> TestResult {
+        assert_eq!(
+            Rules::new(broken.clone(), associations()?, waking()?),
+            Err(InvalidRules::Traces(why))
+        );
+        assert_eq!(
+            Rules::new(fading()?, broken, waking()?),
+            Err(InvalidRules::Associations(why))
+        );
+        Ok(())
+    }
+
     #[test]
     fn fading_without_any_activity_is_rejected() -> TestResult {
-        let fading = FadeSettings {
+        let broken = FadeSettings {
             fade_activity: Activity::NONE,
             ..fading()?
         };
-        assert_eq!(
-            Rules::new(fading, matching()?),
-            Err(InvalidRules::NoFadeActivity)
-        );
-        Ok(())
+        rejected(broken, InvalidFading::NoFadeActivity)
     }
 
     #[test]
     fn boost_that_would_never_add_anything_is_rejected() -> TestResult {
-        let fading = FadeSettings {
+        let broken = FadeSettings {
             boost_halves_at: CreditTotal::NONE,
             ..fading()?
         };
-        assert_eq!(
-            Rules::new(fading, matching()?),
-            Err(InvalidRules::NoHalvingCredit)
-        );
-        Ok(())
+        rejected(broken, InvalidFading::NoHalvingCredit)
     }
 
     #[test]
-    fn floor_must_be_between_nothing_and_a_new_piece() -> TestResult {
-        for floor in [Strength::new(0.0)?, Strength::FORMED] {
-            let fading = FadeSettings { floor, ..fading()? };
-            assert_eq!(
-                Rules::new(fading, matching()?),
-                Err(InvalidRules::Floor { floor })
-            );
+    fn floor_must_be_between_nothing_and_the_start() -> TestResult {
+        for floor in [Strength::NONE, Strength::ONE] {
+            let formed = Strength::ONE;
+            let broken = FadeSettings { floor, ..fading()? };
+            rejected(broken, InvalidFading::Floor { floor, formed })?;
         }
         Ok(())
     }
 
     #[test]
-    fn ceiling_below_a_new_piece_is_rejected() -> TestResult {
-        let ceiling = Strength::new(0.9)?;
-        let fading = FadeSettings {
+    fn ceiling_below_the_start_is_rejected() -> TestResult {
+        let (ceiling, formed) = (Strength::new(0.9)?, Strength::ONE);
+        let broken = FadeSettings {
             ceiling,
             ..fading()?
         };
+        rejected(broken, InvalidFading::Ceiling { ceiling, formed })
+    }
+
+    #[test]
+    fn association_that_would_amplify_waking_is_rejected() -> TestResult {
+        let ceiling = Strength::new(1.1)?;
+        let loud = FadeSettings {
+            ceiling,
+            ..associations()?
+        };
         assert_eq!(
-            Rules::new(fading, matching()?),
-            Err(InvalidRules::Ceiling { ceiling })
+            Rules::new(fading()?, loud, waking()?),
+            Err(InvalidRules::AssociationCeiling { ceiling })
         );
         Ok(())
     }
 
     #[test]
-    fn slope_that_would_not_favor_closer_matches_is_rejected() -> TestResult {
+    fn waking_that_would_not_favor_closer_or_stronger_traces_is_rejected() -> TestResult {
         for slope in [0.0, -1.0, f64::NAN, f64::INFINITY] {
-            let matching = MatchSettings {
-                slope,
-                ..matching()?
-            };
+            let waking = WakeSettings { slope, ..waking()? };
             assert!(matches!(
-                Rules::new(fading()?, matching),
+                Rules::new(fading()?, associations()?, waking),
                 Err(InvalidRules::Slope { .. })
+            ));
+        }
+        for ease in [-0.1, f64::NAN, f64::INFINITY] {
+            let waking = WakeSettings { ease, ..waking()? };
+            assert!(matches!(
+                Rules::new(fading()?, associations()?, waking),
+                Err(InvalidRules::Ease { .. })
             ));
         }
         Ok(())

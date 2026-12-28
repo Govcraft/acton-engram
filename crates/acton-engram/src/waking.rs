@@ -1,0 +1,156 @@
+//! How a cue wakes part of a memory. Nothing in the memory changes.
+
+use alloc::collections::BTreeMap;
+use alloc::vec::Vec;
+
+use crate::engram::{Engram, Living};
+use crate::matching;
+use crate::now::Now;
+use crate::rules::Rules;
+use crate::selection::{self, Candidate};
+use crate::spreading::{self, Edge};
+use crate::store::Store;
+use crate::types::{Embedding, EngramId, Hops, TokenCount, TraceNumber};
+use crate::woken::WokenEngram;
+
+/// An engram that is alive, and where its traces start in the list of
+/// activations.
+struct Place<'memory> {
+    id: &'memory EngramId,
+    engram: &'memory Engram,
+    start: usize,
+}
+
+/// An engram whose traces with words know how likely they are to be needed.
+struct Reached<'memory> {
+    id: &'memory EngramId,
+    engram: &'memory Engram,
+    gist: Living<'memory>,
+    details: Vec<Living<'memory>>,
+}
+
+/// Wakes the traces most likely to be needed for `cue` that fit in `budget`.
+pub fn wake(
+    store: &Store,
+    now: Now,
+    cue: &Embedding,
+    budget: TokenCount,
+    rules: &Rules,
+) -> Vec<WokenEngram> {
+    let mut places = Vec::new();
+    let mut matches = Vec::new();
+    for (id, engram) in store.engrams().filter(|(_, engram)| engram.is_alive(now)) {
+        places.push(Place {
+            id,
+            engram,
+            start: matches.len(),
+        });
+        matches.extend(
+            engram
+                .cues()
+                .map(|own| matching::probability(cue, own, rules.waking()).as_f64()),
+        );
+    }
+    let hops = rules.waking().hops;
+    let edges = if hops == Hops::NONE {
+        Vec::new()
+    } else {
+        edges(store, &places, now, rules)
+    };
+    let awake = spreading::spread(matches, &edges, hops);
+    let reached: Vec<_> = places
+        .iter()
+        .map(|place| {
+            let awake = awake.get(place.start..).unwrap_or_default();
+            Reached {
+                id: place.id,
+                engram: place.engram,
+                gist: place.engram.living_gist(now, awake, rules),
+                details: place.engram.living_details(now, awake, rules),
+            }
+        })
+        .collect();
+    let candidates = reached
+        .iter()
+        .flat_map(Reached::candidates)
+        .filter(|candidate| candidate.probability >= rules.waking().least_probability)
+        .collect();
+    let chosen = selection::within_budget(candidates, budget);
+    reached
+        .iter()
+        .filter_map(|reached| {
+            let chosen = chosen.get(reached.id)?;
+            Some(reached.show(now, |number| chosen.contains(&number)))
+        })
+        .collect()
+}
+
+/// Lists the associations between traces of living engrams.
+fn edges(store: &Store, places: &[Place<'_>], now: Now, rules: &Rules) -> Vec<Edge> {
+    let rules = rules.associations();
+    let starts: BTreeMap<_, _> = places.iter().map(|place| (place.id, place.start)).collect();
+    let within = places.iter().flat_map(|place| {
+        place
+            .engram
+            .within()
+            .at(now.activity, rules)
+            .map(|(pair, weight)| Edge {
+                ends: (
+                    place.start + offset(*pair.first()),
+                    place.start + offset(*pair.second()),
+                ),
+                weight,
+            })
+    });
+    let across = store
+        .across()
+        .at(now.activity, rules)
+        .filter_map(|(pair, weight)| {
+            let (a, b) = (pair.first(), pair.second());
+            Some(Edge {
+                ends: (
+                    starts.get(a.engram())? + offset(a.number()),
+                    starts.get(b.engram())? + offset(b.number()),
+                ),
+                weight,
+            })
+        });
+    within.chain(across).collect()
+}
+
+fn offset(number: TraceNumber) -> usize {
+    usize::from(number.as_u16())
+}
+
+impl<'memory> Reached<'memory> {
+    fn candidates(&self) -> impl Iterator<Item = Candidate<'memory>> {
+        core::iter::once(&self.gist)
+            .chain(&self.details)
+            .map(|living| Candidate {
+                engram: self.id,
+                number: living.number(),
+                probability: living.probability(),
+                tokens: living.tokens(),
+                gist_tokens: self.gist.tokens(),
+            })
+    }
+
+    /// Copies the gist and the chosen details out of the memory.
+    fn show(&self, now: Now, chosen: impl Fn(TraceNumber) -> bool) -> WokenEngram {
+        let (shown, left_out): (Vec<&Living<'_>>, Vec<&Living<'_>>) = self
+            .details
+            .iter()
+            .partition(|detail| chosen(detail.number()));
+        WokenEngram {
+            id: self.id.clone(),
+            formed_at: self.engram.formed_at(),
+            gist: self.gist.show(self.id),
+            silent: self.engram.silent(now),
+            left_out: u16::try_from(left_out.len()).unwrap_or(u16::MAX),
+            tokens: shown.iter().fold(self.gist.tokens(), |total, detail| {
+                total.saturating_add(detail.tokens())
+            }),
+            details: shown.iter().map(|detail| detail.show(self.id)).collect(),
+        }
+    }
+}
