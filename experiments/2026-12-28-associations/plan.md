@@ -27,7 +27,7 @@ And three to compare them with:
 |---|---|
 | Lasting graph | The links of version 3, all equally strong for ever, searched with Personalized PageRank. This follows the closest earlier work, [HippoRAG](https://arxiv.org/abs/2405.14831), without its language model |
 | No associations | Version 5 with waking that doesn't spread |
-| Random links | Version 2 with details dealt at random to engrams of the same sizes. If this does as well as version 2, the pattern doesn't matter |
+| Random links | Version 2 on LoCoMo, with details dealt at random to engrams of the same sizes. If this does as well as version 2, the pattern doesn't matter |
 
 Version 3 is also a graph that never fades, searched by the crate's own rules.
 
@@ -110,3 +110,22 @@ Least probability is 0.001 for scores 1 and 2. All viscosities are 1. Missed cha
 - A rare word typed again stands in for a detail that was needed.
 - LoCoMo's conversations were written by language models, and its questions ask directly about the past.
 - The engrams are cut by simple rules, not by a model that knows what belongs together.
+
+## Changes on 2026-12-28, before any version had been run
+
+**1. A published recipe as a rival.** SurrealDB describes [how to add agent memory to an agent loop](https://surrealdb.com/blog/how-to-add-agent-memory-to-an-agent-loop-with-surrealdb) (24 November 2026). It is likely to be widely used, and it has decay, importance and use, but no associations. We write it again from the article, without SurrealDB, so this is our reading of the recipe and not their code:
+
+- The 20 best details by embedding and the 20 best by BM25 are merged by reciprocal rank: each list adds `1 / (60 + rank)`.
+- That score is multiplied by `importance × 0.5^(days since last used ÷ half-life)`.
+- Everything that is recalled counts as used now.
+- What falls below 0.05 is deleted.
+
+Its half-lives go by kind of memory, and our details have no kinds. So every detail gets importance 0.6, as for the lessons that the article's loop writes, and the half-life is the best of 14, 90 and 180 days on the tuning data. Details are taken in order of score until the budget is full. They pay for no gist, as in plain search. It needs dates and use, so it runs on WildChat. On LoCoMo, where nothing is used, the merged search runs without strength.
+
+The article names its text analyzer but doesn't give its settings. We use lower case, English stemming, and BM25 with k1 1.2 and b 0.75.
+
+**2. Keywords as well as meaning, in our own first step.** The crate compares embeddings and nothing else, but a caller can put keywords into them. The embedding becomes two parts side by side: the model's, and a vector of 1,024 numbers in which each stemmed word has its place by hash, weighted by how rare it is. The similarity is then a weighted mean of both. Keywords get a share of 0.25 or 0.5, chosen on the tuning data, and slope and middle are fitted again. We compare it with the same version without keywords: version 5 on WildChat, and version 2 on LoCoMo.
+
+**3. Credit for everything that wakes.** The recipe strengthens whatever it recalls. Our rule gives unchecked traces only their probability. To compare the two rules inside the same system, version 5 also runs with full credit for everything that woke.
+
+**4. Random links** run on LoCoMo only. In WildChat, the details arrive over time, and dealing them out would move some to before they were typed.
