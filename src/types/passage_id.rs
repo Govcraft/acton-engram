@@ -18,8 +18,13 @@ pub struct PassageId(MagicTypeId);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InvalidPassageId {
-    Parse { source: String },
-    WrongPrefix { expected: &'static str, actual: String },
+    Parse {
+        source: String,
+    },
+    WrongPrefix {
+        expected: &'static str,
+        actual: String,
+    },
 }
 
 impl fmt::Display for InvalidPassageId {
@@ -40,8 +45,7 @@ impl PassageId {
     ///
     /// The same `squad_question_id` always produces the same PassageId.
     pub fn from_squad_id(squad_question_id: &str) -> Self {
-        let namespace = NamespaceId::from_str(ENGRAM_NAMESPACE)
-            .unwrap_or(NamespaceId::DNS);
+        let namespace = NamespaceId::from_str(ENGRAM_NAMESPACE).unwrap_or(NamespaceId::DNS);
         let id = PREFIX.create_type_id_v5(namespace, squad_question_id.as_bytes());
         Self(id)
     }

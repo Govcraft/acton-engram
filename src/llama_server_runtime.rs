@@ -8,14 +8,16 @@
 //! applied, so it is the model's own surprisal. Consecutive prefixes share the
 //! server's prompt cache, which keeps this to about one token of work per step.
 
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::degradation::{PassageSalience, TokenSalience};
 use crate::evaluation::AnswerBackend;
 use crate::evaluation_error::EvaluationError;
 use crate::ollama_runtime::{PromptMode, build_prompt};
+use crate::run_record::ModelRecord;
+use crate::run_record_error::RunRecordError;
 use crate::salience_error::SalienceError;
 use crate::types::{PassageId, PassageText, SalienceScore, TokenIndex};
 
@@ -98,18 +100,6 @@ struct ChatChoice {
 #[derive(Deserialize)]
 struct ChatMessage {
     content: Option<String>,
-}
-
-/// What produced a results file: the model build and the settings used.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct RunMetadata {
-    pub backend: String,
-    pub model_path: Value,
-    pub model_alias: Value,
-    pub quantization: Value,
-    pub build: Value,
-    pub lora_adapters: Value,
-    pub settings: Value,
 }
 
 impl LlamaServer {
@@ -243,18 +233,30 @@ impl LlamaServer {
         })
     }
 
-    /// Describes the loaded model so results can be traced to an exact build.
-    pub fn metadata(&self, settings: Value) -> Result<RunMetadata, String> {
-        let props = self.get("/props")?;
+    /// Describes the loaded model and the server settings that can change
+    /// outputs, so results can be traced to an exact build.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RunRecordError::Server`] if the server does not answer `/props`.
+    pub fn describe(&self) -> Result<ModelRecord, RunRecordError> {
+        let props = self
+            .get("/props")
+            .map_err(|message| RunRecordError::Server {
+                url: format!("{}/props", self.base_url),
+                message,
+            })?;
         let field = |name: &str| props.get(name).cloned().unwrap_or(Value::Null);
-        Ok(RunMetadata {
-            backend: "llama-server".to_owned(),
+        Ok(ModelRecord::LlamaServer {
+            base_url: self.base_url.clone(),
             model_path: field("model_path"),
             model_alias: field("model_alias"),
             quantization: field("model_ftype"),
             build: field("build_info"),
+            generation_settings: field("default_generation_settings"),
+            total_slots: field("total_slots"),
+            chat_template: field("chat_template"),
             lora_adapters: self.get("/lora-adapters").unwrap_or(Value::Null),
-            settings,
         })
     }
 }
@@ -305,10 +307,7 @@ fn parse_body<T: DeserializeOwned>(
 }
 
 /// Takes the log-probability of the forced token, checking it was emitted.
-fn extract_forced_logprob(
-    probabilities: &[TokenProbability],
-    target: u32,
-) -> Result<f32, String> {
+fn extract_forced_logprob(probabilities: &[TokenProbability], target: u32) -> Result<f32, String> {
     match probabilities.first() {
         Some(p) if p.id == target => Ok(p.logprob),
         Some(p) => Err(format!("forced token {target} but server emitted {}", p.id)),
@@ -323,7 +322,10 @@ fn piece_spans(pieces: &[TokenPiece], text: &str) -> Result<Vec<(usize, usize)>,
     for piece in pieces {
         let end = position + piece.bytes.len();
         if text.as_bytes().get(position..end) != Some(piece.bytes.as_slice()) {
-            return Err(format!("token {} does not match the text at byte {position}", piece.id));
+            return Err(format!(
+                "token {} does not match the text at byte {position}",
+                piece.id
+            ));
         }
         spans.push((position, end));
         position = end;
@@ -349,7 +351,12 @@ mod tests {
     #[test]
     fn spans_cover_text_including_split_characters() {
         // "é" is two bytes and may be split across two tokens.
-        let pieces = [piece(1, b"caf"), piece(2, &[0xc3]), piece(3, &[0xa9]), piece(4, b" x")];
+        let pieces = [
+            piece(1, b"caf"),
+            piece(2, &[0xc3]),
+            piece(3, &[0xa9]),
+            piece(4, b" x"),
+        ];
         assert_eq!(
             piece_spans(&pieces, "café x"),
             Ok(vec![(0, 3), (3, 4), (4, 5), (5, 7)])
@@ -365,7 +372,10 @@ mod tests {
 
     #[test]
     fn forced_logprob_requires_the_target_token() {
-        let probabilities = [TokenProbability { id: 7, logprob: -2.5 }];
+        let probabilities = [TokenProbability {
+            id: 7,
+            logprob: -2.5,
+        }];
         assert_eq!(extract_forced_logprob(&probabilities, 7), Ok(-2.5));
         assert!(extract_forced_logprob(&probabilities, 8).is_err());
         assert!(extract_forced_logprob(&[], 7).is_err());

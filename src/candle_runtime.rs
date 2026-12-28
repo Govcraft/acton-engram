@@ -10,6 +10,8 @@ use hf_hub::api::sync::Api;
 use tokenizers::Tokenizer;
 
 use crate::llama_all_positions::{KvCache, LlamaAllPositions, LlamaConfig};
+use crate::run_record::{FileRecord, ModelRecord, snapshot_revision};
+use crate::run_record_error::RunRecordError;
 use crate::salience::{CausalModel, EncodingResult, Quantization, TextTokenizer};
 use crate::salience_error::SalienceError;
 
@@ -37,11 +39,7 @@ impl CandleLlama {
         device: Device,
         all_positions: bool,
     ) -> Result<Self, SalienceError> {
-        let dtype = match quantization {
-            Quantization::F16 => DType::F16,
-            Quantization::Bf16 => DType::BF16,
-            Quantization::Q4_0 | Quantization::Q8_0 => DType::BF16,
-        };
+        let dtype = load_dtype(quantization);
 
         let api = Api::new().map_err(|e| SalienceError::ModelLoad {
             model_id: model_id.to_owned(),
@@ -50,10 +48,12 @@ impl CandleLlama {
 
         let repo = api.model(model_id.to_owned());
 
-        let config_path = repo.get("config.json").map_err(|e| SalienceError::ModelLoad {
-            model_id: model_id.to_owned(),
-            message: format!("failed to download config.json: {e}"),
-        })?;
+        let config_path = repo
+            .get("config.json")
+            .map_err(|e| SalienceError::ModelLoad {
+                model_id: model_id.to_owned(),
+                message: format!("failed to download config.json: {e}"),
+            })?;
 
         let config_str =
             std::fs::read_to_string(&config_path).map_err(|e| SalienceError::ModelLoad {
@@ -80,20 +80,19 @@ impl CandleLlama {
         let tensors = load_safetensors_to_hashmap(&weight_paths, dtype, &device, model_id)?;
         let vb = VarBuilder::from_backend(Box::new(tensors), dtype, device.clone());
 
-        let model =
-            LlamaAllPositions::load(vb, &config).map_err(|e| SalienceError::ModelLoad {
-                model_id: model_id.to_owned(),
-                message: format!("failed to build model: {e}"),
-            })?;
+        let model = LlamaAllPositions::load(vb, &config).map_err(|e| SalienceError::ModelLoad {
+            model_id: model_id.to_owned(),
+            message: format!("failed to build model: {e}"),
+        })?;
 
         // Salience mode: no KV cache (single full-sequence pass)
         // Generation mode: KV cache enabled for autoregressive decoding
-        let cache = model.new_cache(!all_positions, dtype, &device).map_err(|e| {
-            SalienceError::ModelLoad {
+        let cache = model
+            .new_cache(!all_positions, dtype, &device)
+            .map_err(|e| SalienceError::ModelLoad {
                 model_id: model_id.to_owned(),
                 message: format!("failed to create KV cache: {e}"),
-            }
-        })?;
+            })?;
 
         Ok(Self {
             model,
@@ -160,7 +159,10 @@ impl CausalModel for CandleLlama {
 
     fn reset(&mut self) {
         self.index_pos = 0;
-        if let Ok(cache) = self.model.new_cache(!self.all_positions, self.dtype, &self.device) {
+        if let Ok(cache) = self
+            .model
+            .new_cache(!self.all_positions, self.dtype, &self.device)
+        {
             self.cache = cache;
         }
     }
@@ -187,11 +189,10 @@ impl HfTokenizer {
                     message: format!("failed to download tokenizer.json: {e}"),
                 })?;
 
-        let tokenizer = Tokenizer::from_file(&tokenizer_path).map_err(|e| {
-            SalienceError::TokenizerLoad {
+        let tokenizer =
+            Tokenizer::from_file(&tokenizer_path).map_err(|e| SalienceError::TokenizerLoad {
                 message: format!("failed to load tokenizer: {e}"),
-            }
-        })?;
+            })?;
 
         // Detect BOS/EOS from tokenizer's added_tokens
         let bos_id = tokenizer
@@ -224,12 +225,12 @@ impl HfTokenizer {
 
 impl TextTokenizer for HfTokenizer {
     fn encode(&self, text: &str) -> Result<EncodingResult, SalienceError> {
-        let encoding = self
-            .inner
-            .encode(text, false)
-            .map_err(|e| SalienceError::TokenizerLoad {
-                message: format!("encoding failed: {e}"),
-            })?;
+        let encoding =
+            self.inner
+                .encode(text, false)
+                .map_err(|e| SalienceError::TokenizerLoad {
+                    message: format!("encoding failed: {e}"),
+                })?;
 
         let ids = encoding.get_ids().to_vec();
         let tokens = encoding.get_tokens().to_vec();
@@ -360,11 +361,10 @@ fn discover_weight_files(
                 message: format!("no model.safetensors or index found: {e}"),
             })?;
 
-    let index_str =
-        std::fs::read_to_string(&index_path).map_err(|e| SalienceError::ModelLoad {
-            model_id: model_id.to_owned(),
-            message: format!("failed to read safetensors index: {e}"),
-        })?;
+    let index_str = std::fs::read_to_string(&index_path).map_err(|e| SalienceError::ModelLoad {
+        model_id: model_id.to_owned(),
+        message: format!("failed to read safetensors index: {e}"),
+    })?;
 
     #[derive(serde::Deserialize)]
     struct SafetensorsIndex {
@@ -401,6 +401,73 @@ fn discover_weight_files(
     Ok(paths)
 }
 
+/// The precision weights are loaded at for each `--quantization`.
+///
+/// Candle's Llama path has no quantized kernels here, so `q4-0` and `q8-0`
+/// load in BF16. Run records report both the request and this value.
+#[must_use]
+pub const fn load_dtype(quantization: Quantization) -> DType {
+    match quantization {
+        Quantization::F16 => DType::F16,
+        Quantization::Bf16 | Quantization::Q4_0 | Quantization::Q8_0 => DType::BF16,
+    }
+}
+
+/// Describes a Hugging Face model as the run will read it: the repository
+/// commit of the cached files and the sha256 of each one.
+///
+/// With `weights`, the config and weight files are included, with the
+/// quantization asked for, the precision actually loaded and the device.
+/// Without, only the tokenizer is described, for steps that only tokenize.
+///
+/// # Errors
+///
+/// Returns an error if a file cannot be fetched from the hub or hashed.
+pub fn describe_huggingface(
+    model_id: &str,
+    weights: Option<(Quantization, &Device)>,
+) -> Result<ModelRecord, RunRecordError> {
+    let hub_error = |message: String| RunRecordError::Server {
+        url: format!("https://huggingface.co/{model_id}"),
+        message,
+    };
+    let api = Api::new().map_err(|e| hub_error(e.to_string()))?;
+    let repo = api.model(model_id.to_owned());
+    let fetch = |name: &str| {
+        repo.get(name)
+            .map_err(|e| hub_error(format!("{name}: {e}")))
+    };
+
+    let mut paths = vec![fetch("tokenizer.json")?];
+    if weights.is_some() {
+        paths.push(fetch("config.json")?);
+        if let Ok(index) = repo.get("model.safetensors.index.json") {
+            paths.push(index);
+        }
+        paths.extend(discover_weight_files(&repo, model_id).map_err(|e| hub_error(e.to_string()))?);
+    }
+
+    let revision = paths.first().and_then(|path| snapshot_revision(path));
+    let files = paths
+        .iter()
+        .map(|path| {
+            let name = path
+                .file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+            FileRecord::hash_as(path, &name)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(ModelRecord::HuggingFace {
+        model_id: model_id.to_owned(),
+        revision,
+        requested_quantization: weights.map(|(q, _)| format!("{q:?}")),
+        loaded_dtype: weights.map(|(q, _)| format!("{:?}", load_dtype(q))),
+        device: weights.map(|(_, device)| format!("{device:?}")),
+        files,
+    })
+}
+
 /// Selects the compute device based on available hardware.
 pub fn select_device() -> Result<Device, SalienceError> {
     #[cfg(feature = "cuda")]
@@ -414,4 +481,17 @@ pub fn select_device() -> Result<Device, SalienceError> {
     }
 
     Ok(Device::Cpu)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quantized_requests_load_in_bf16() {
+        assert_eq!(load_dtype(Quantization::Q8_0), DType::BF16);
+        assert_eq!(load_dtype(Quantization::Q4_0), DType::BF16);
+        assert_eq!(load_dtype(Quantization::Bf16), DType::BF16);
+        assert_eq!(load_dtype(Quantization::F16), DType::F16);
+    }
 }

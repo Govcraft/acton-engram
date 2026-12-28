@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use candle_core::{DType, Device, IndexOp, Module, Result, Tensor, D};
+use candle_core::{D, DType, Device, IndexOp, Module, Result, Tensor};
 use candle_nn::VarBuilder;
 
 /// Model configuration. Mirrors the fields we need from candle's Config.
@@ -60,7 +60,12 @@ pub struct KvCache {
 }
 
 impl KvCache {
-    pub fn new(use_kv_cache: bool, dtype: DType, cfg: &LlamaConfig, device: &Device) -> Result<Self> {
+    pub fn new(
+        use_kv_cache: bool,
+        dtype: DType,
+        cfg: &LlamaConfig,
+        device: &Device,
+    ) -> Result<Self> {
         let head_dim = cfg.hidden_size / cfg.num_attention_heads;
         let theta: Vec<f32> = (0..head_dim)
             .step_by(2)
@@ -113,7 +118,13 @@ struct CausalSelfAttention {
 }
 
 #[cfg(feature = "flash-attn")]
-fn flash_attn(q: &Tensor, k: &Tensor, v: &Tensor, softmax_scale: f32, causal: bool) -> Result<Tensor> {
+fn flash_attn(
+    q: &Tensor,
+    k: &Tensor,
+    v: &Tensor,
+    softmax_scale: f32,
+    causal: bool,
+) -> Result<Tensor> {
     candle_flash_attn::flash_attn(q, k, v, softmax_scale, causal)
 }
 
@@ -128,15 +139,29 @@ fn masked_fill(on_false: &Tensor, mask: &Tensor, on_true: f32) -> Result<Tensor>
 }
 
 impl CausalSelfAttention {
-    fn forward(&self, x: &Tensor, index_pos: usize, block_idx: usize, cache: &mut KvCache) -> Result<Tensor> {
+    fn forward(
+        &self,
+        x: &Tensor,
+        index_pos: usize,
+        block_idx: usize,
+        cache: &mut KvCache,
+    ) -> Result<Tensor> {
         let (b_sz, seq_len, hidden_size) = x.dims3()?;
         let q = self.q_proj.forward(x)?;
         let k = self.k_proj.forward(x)?;
         let v = self.v_proj.forward(x)?;
 
-        let q = q.reshape((b_sz, seq_len, self.num_attention_heads, self.head_dim))?.transpose(1, 2)?.contiguous()?;
-        let k = k.reshape((b_sz, seq_len, self.num_key_value_heads, self.head_dim))?.transpose(1, 2)?.contiguous()?;
-        let mut v = v.reshape((b_sz, seq_len, self.num_key_value_heads, self.head_dim))?.transpose(1, 2)?;
+        let q = q
+            .reshape((b_sz, seq_len, self.num_attention_heads, self.head_dim))?
+            .transpose(1, 2)?
+            .contiguous()?;
+        let k = k
+            .reshape((b_sz, seq_len, self.num_key_value_heads, self.head_dim))?
+            .transpose(1, 2)?
+            .contiguous()?;
+        let mut v = v
+            .reshape((b_sz, seq_len, self.num_key_value_heads, self.head_dim))?
+            .transpose(1, 2)?;
 
         let cos = cache.cos.narrow(0, index_pos, seq_len)?;
         let sin = cache.sin.narrow(0, index_pos, seq_len)?;
@@ -149,24 +174,49 @@ impl CausalSelfAttention {
                 v = Tensor::cat(&[cache_v, &v], 2)?.contiguous()?;
                 let k_seq_len = k.dims()[1];
                 if k_seq_len > self.max_position_embeddings {
-                    k = k.narrow(D::Minus1, k_seq_len - self.max_position_embeddings, self.max_position_embeddings)?.contiguous()?;
+                    k = k
+                        .narrow(
+                            D::Minus1,
+                            k_seq_len - self.max_position_embeddings,
+                            self.max_position_embeddings,
+                        )?
+                        .contiguous()?;
                 }
                 let v_seq_len = v.dims()[1];
                 if v_seq_len > 2 * self.max_position_embeddings {
-                    v = v.narrow(D::Minus1, v_seq_len - self.max_position_embeddings, self.max_position_embeddings)?.contiguous()?;
+                    v = v
+                        .narrow(
+                            D::Minus1,
+                            v_seq_len - self.max_position_embeddings,
+                            self.max_position_embeddings,
+                        )?
+                        .contiguous()?;
                 }
             }
             cache.kvs[block_idx] = Some((k.clone(), v.clone()));
         }
 
-        let k = candle_transformers::utils::repeat_kv(k, self.num_attention_heads / self.num_key_value_heads)?;
-        let v = candle_transformers::utils::repeat_kv(v, self.num_attention_heads / self.num_key_value_heads)?;
+        let k = candle_transformers::utils::repeat_kv(
+            k,
+            self.num_attention_heads / self.num_key_value_heads,
+        )?;
+        let v = candle_transformers::utils::repeat_kv(
+            v,
+            self.num_attention_heads / self.num_key_value_heads,
+        )?;
 
         let y = if self.use_flash_attn {
             let q = q.transpose(1, 2)?;
             let k = k.transpose(1, 2)?;
             let v = v.transpose(1, 2)?;
-            flash_attn(&q, &k, &v, 1f32 / (self.head_dim as f32).sqrt(), seq_len > 1)?.transpose(1, 2)?
+            flash_attn(
+                &q,
+                &k,
+                &v,
+                1f32 / (self.head_dim as f32).sqrt(),
+                seq_len > 1,
+            )?
+            .transpose(1, 2)?
         } else {
             let in_dtype = q.dtype();
             let q = q.to_dtype(DType::F32)?;
@@ -223,9 +273,21 @@ impl Mlp {
 
     fn load(vb: VarBuilder, cfg: &LlamaConfig) -> Result<Self> {
         Ok(Self {
-            gate_proj: candle_nn::linear_no_bias(cfg.hidden_size, cfg.intermediate_size, vb.pp("gate_proj"))?,
-            up_proj: candle_nn::linear_no_bias(cfg.hidden_size, cfg.intermediate_size, vb.pp("up_proj"))?,
-            down_proj: candle_nn::linear_no_bias(cfg.intermediate_size, cfg.hidden_size, vb.pp("down_proj"))?,
+            gate_proj: candle_nn::linear_no_bias(
+                cfg.hidden_size,
+                cfg.intermediate_size,
+                vb.pp("gate_proj"),
+            )?,
+            up_proj: candle_nn::linear_no_bias(
+                cfg.hidden_size,
+                cfg.intermediate_size,
+                vb.pp("up_proj"),
+            )?,
+            down_proj: candle_nn::linear_no_bias(
+                cfg.intermediate_size,
+                cfg.hidden_size,
+                vb.pp("down_proj"),
+            )?,
         })
     }
 }
@@ -238,7 +300,13 @@ struct Block {
 }
 
 impl Block {
-    fn forward(&self, x: &Tensor, index_pos: usize, block_idx: usize, cache: &mut KvCache) -> Result<Tensor> {
+    fn forward(
+        &self,
+        x: &Tensor,
+        index_pos: usize,
+        block_idx: usize,
+        cache: &mut KvCache,
+    ) -> Result<Tensor> {
         let residual = x;
         let x = self.rms_1.forward(x)?;
         let x = (self.attn.forward(&x, index_pos, block_idx, cache)? + residual)?;
@@ -251,8 +319,16 @@ impl Block {
         Ok(Self {
             attn: CausalSelfAttention::load(vb.pp("self_attn"), cfg)?,
             mlp: Mlp::load(vb.pp("mlp"), cfg)?,
-            rms_1: candle_nn::rms_norm(cfg.hidden_size, cfg.rms_norm_eps, vb.pp("input_layernorm"))?,
-            rms_2: candle_nn::rms_norm(cfg.hidden_size, cfg.rms_norm_eps, vb.pp("post_attention_layernorm"))?,
+            rms_1: candle_nn::rms_norm(
+                cfg.hidden_size,
+                cfg.rms_norm_eps,
+                vb.pp("input_layernorm"),
+            )?,
+            rms_2: candle_nn::rms_norm(
+                cfg.hidden_size,
+                cfg.rms_norm_eps,
+                vb.pp("post_attention_layernorm"),
+            )?,
         })
     }
 }
@@ -300,7 +376,8 @@ impl LlamaAllPositions {
     }
 
     pub fn load(vb: VarBuilder, cfg: &LlamaConfig) -> Result<Self> {
-        let wte = candle_nn::embedding(cfg.vocab_size, cfg.hidden_size, vb.pp("model.embed_tokens"))?;
+        let wte =
+            candle_nn::embedding(cfg.vocab_size, cfg.hidden_size, vb.pp("model.embed_tokens"))?;
         let lm_head = if cfg.tie_word_embeddings {
             candle_nn::Linear::new(wte.embeddings().clone(), None)
         } else {

@@ -11,6 +11,9 @@ use engram_experiment_1::degradation::{DegradationPolicy, DegradedPassage, Passa
 use engram_experiment_1::error::EngineError;
 use engram_experiment_1::evaluation::{AnswerBackend, EvaluationResult};
 use engram_experiment_1::llama_server_runtime::{self, LlamaServer};
+use engram_experiment_1::run_record::{
+    ModelRecord, Outcome, RunLog, RunPlan, run_log_path, run_log_path_in_dir,
+};
 use engram_experiment_1::salience::Quantization;
 
 /// Loads all items from a JSONL checkpoint file.
@@ -51,6 +54,36 @@ fn consolidate_jsonl<T: DeserializeOwned + serde::Serialize>(
         json_path.display()
     );
     Ok(())
+}
+
+/// True when `output` already exists and must be kept. Raw results are never
+/// replaced unless `--force` is typed by hand.
+fn already_finished(output: &Path, force: bool) -> bool {
+    let finished = output.exists() && !force;
+    if finished {
+        eprintln!(
+            "Output already exists: {}. It is kept; pass --force to replace it.",
+            output.display()
+        );
+    }
+    finished
+}
+
+/// Runs `work` under a run log whose `started` entry is written, then records
+/// how it ended. The work's own error, if any, is the one returned.
+fn recorded(
+    log: RunLog,
+    work: impl FnOnce() -> Result<(), EngineError>,
+) -> Result<(), EngineError> {
+    let result = work();
+    let outcome = match &result {
+        Ok(()) => Outcome::Completed,
+        Err(e) => Outcome::Failed {
+            message: e.to_string(),
+        },
+    };
+    let finished = log.finish(outcome).map_err(EngineError::from);
+    result.and(finished)
 }
 
 #[derive(Parser)]
@@ -271,22 +304,39 @@ struct AnalyzeArgs {
 const SQUAD_URL: &str = "https://rajpurkar.github.io/SQuAD-explorer/dataset/train-v2.0.json";
 
 fn run_prepare(args: PrepareArgs) -> Result<(), EngineError> {
-    if args.output.exists() && !args.force {
-        eprintln!(
-            "Output already exists: {}. Use --force to overwrite.",
-            args.output.display()
-        );
+    if already_finished(&args.output, args.force) {
         return Ok(());
     }
 
     eprintln!("Downloading SQuAD 2.0 (if not present)...");
     corpus::download_squad(SQUAD_URL, &args.squad_path)?;
 
+    let log = RunLog::start(
+        run_log_path(&args.output),
+        RunPlan {
+            step: "prepare",
+            models: Vec::new(),
+            inputs: vec![args.squad_path.clone()],
+            outputs: vec![args.output.clone()],
+            settings: serde_json::json!({
+                "squad_url": SQUAD_URL,
+                "sample_size": args.sample_size,
+                "seed": args.seed,
+            }),
+        },
+    )?;
+    recorded(log, || prepare_corpus(&args))
+}
+
+fn prepare_corpus(args: &PrepareArgs) -> Result<(), EngineError> {
     eprintln!("Loading and parsing SQuAD...");
     let triples = corpus::load_squad_json(&args.squad_path)?;
     eprintln!("Found {} answerable questions", triples.len());
 
-    eprintln!("Sampling {} triples (seed={})...", args.sample_size, args.seed);
+    eprintln!(
+        "Sampling {} triples (seed={})...",
+        args.sample_size, args.seed
+    );
     let sampled = corpus::sample_corpus(&triples, args.sample_size, args.seed)?;
 
     eprintln!("Saving to {}...", args.output.display());
@@ -297,11 +347,48 @@ fn run_prepare(args: PrepareArgs) -> Result<(), EngineError> {
 }
 
 fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
+    use engram_experiment_1::candle_runtime;
+
+    if already_finished(&args.output, args.force) {
+        return Ok(());
+    }
+    let mut plan = RunPlan {
+        step: "salience",
+        models: Vec::new(),
+        inputs: vec![args.corpus.clone()],
+        outputs: vec![args.output.clone(), args.output.with_extension("jsonl")],
+        settings: serde_json::json!({
+            "model": args.model,
+            "parallel": args.parallel,
+            "force": args.force,
+        }),
+    };
+
     if let Some(url) = args.model.strip_prefix(llama_server_runtime::MODEL_PREFIX) {
-        return run_salience_llama_server(&LlamaServer::new(url), &args);
+        let server = LlamaServer::new(url);
+        plan.models.push(server.describe()?);
+        plan.settings["scoring_instruction"] = llama_server_runtime::SCORING_INSTRUCTION.into();
+        let log = RunLog::start(run_log_path(&args.output), plan)?;
+        return recorded(log, || run_salience_llama_server(&server, &args));
     }
 
-    use engram_experiment_1::candle_runtime::{self, CandleLlama, HfTokenizer};
+    eprintln!("Selecting device...");
+    let device = candle_runtime::select_device().map_err(EngineError::from)?;
+    eprintln!("Using device: {device:?}");
+    eprintln!("Hashing the model files for the run record...");
+    plan.models.push(candle_runtime::describe_huggingface(
+        &args.model,
+        Some((args.quantization, &device)),
+    )?);
+    let log = RunLog::start(run_log_path(&args.output), plan)?;
+    recorded(log, || run_salience_candle(&args, device))
+}
+
+fn run_salience_candle(
+    args: &SalienceArgs,
+    device: candle_core::Device,
+) -> Result<(), EngineError> {
+    use engram_experiment_1::candle_runtime::{CandleLlama, HfTokenizer};
     use engram_experiment_1::degradation::PassageSalience;
     use engram_experiment_1::salience;
     use indicatif::{ProgressBar, ProgressStyle};
@@ -345,17 +432,9 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
         return Ok(());
     }
 
-    eprintln!("Selecting device...");
-    let device = candle_runtime::select_device().map_err(EngineError::from)?;
-    eprintln!("Using device: {:?}", device);
-
-    eprintln!(
-        "Loading model {} ({:?})...",
-        args.model, args.quantization
-    );
-    let mut model =
-        CandleLlama::load(&args.model, args.quantization, device, true)
-            .map_err(EngineError::from)?;
+    eprintln!("Loading model {} ({:?})...", args.model, args.quantization);
+    let mut model = CandleLlama::load(&args.model, args.quantization, device, true)
+        .map_err(EngineError::from)?;
     eprintln!("Model loaded.");
 
     eprintln!("Loading tokenizer...");
@@ -377,19 +456,17 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
     let pb = ProgressBar::new(remaining.len() as u64);
     pb.set_style(
         ProgressStyle::default_bar()
-            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
+            .template(
+                "{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})",
+            )
             .unwrap_or(ProgressStyle::default_bar())
             .progress_chars("#>-"),
     );
 
     for triple in &remaining {
-        let tokens = salience::compute_salience(
-            &mut model,
-            &tokenizer,
-            &triple.passage,
-            &triple.id,
-        )
-        .map_err(EngineError::from)?;
+        let tokens =
+            salience::compute_salience(&mut model, &tokenizer, &triple.passage, &triple.id)
+                .map_err(EngineError::from)?;
 
         let result = PassageSalience {
             id: triple.id.clone(),
@@ -420,27 +497,52 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
 
     // Consolidate checkpoint JSONL into final pretty JSON
     consolidate_jsonl::<PassageSalience>(&checkpoint, &args.output)?;
-    eprintln!(
-        "Done. Saved to {}",
-        args.output.display()
-    );
+    eprintln!("Done. Saved to {}", args.output.display());
 
     Ok(())
 }
 
 fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
+    if already_finished(&args.output, args.force) {
+        return Ok(());
+    }
+
+    let uses_tokenizer = !args.model.starts_with(llama_server_runtime::MODEL_PREFIX);
+    let models: Vec<ModelRecord> = if uses_tokenizer {
+        vec![engram_experiment_1::candle_runtime::describe_huggingface(
+            &args.model,
+            None,
+        )?]
+    } else {
+        Vec::new()
+    };
+    let mut inputs = vec![args.corpus.clone(), args.salience.clone()];
+    inputs.extend(args.word_count_corpus.clone());
+    let log = RunLog::start(
+        run_log_path(&args.output),
+        RunPlan {
+            step: "degrade",
+            models,
+            inputs,
+            outputs: vec![args.output.clone()],
+            settings: serde_json::json!({
+                "model": args.model,
+                "ratios": args.ratios,
+                "policies": args.policies.iter().map(|p| format!("{p:?}")).collect::<Vec<_>>(),
+                "random_seeds": args.random_seeds,
+                "gap_mode": format!("{:?}", args.gap_mode),
+                "force": args.force,
+            }),
+        },
+    )?;
+    recorded(log, || degrade_passages(&args))
+}
+
+fn degrade_passages(args: &DegradeArgs) -> Result<(), EngineError> {
     use engram_experiment_1::candle_runtime::HfTokenizer;
     use engram_experiment_1::degradation;
     use engram_experiment_1::salience;
     use engram_experiment_1::types::CompressionRatio;
-
-    if args.output.exists() && !args.force {
-        eprintln!(
-            "Output already exists: {}. Use --force to overwrite.",
-            args.output.display()
-        );
-        return Ok(());
-    }
 
     eprintln!("Loading corpus...");
     let triples = corpus::load_processed(&args.corpus)?;
@@ -559,19 +661,98 @@ fn eval_key(
     )
 }
 
+/// The prompt with `{context}` and `{question}` left as placeholders.
+fn http_prompt_template(mode: PromptMode) -> String {
+    engram_experiment_1::ollama_runtime::build_prompt(mode.into(), "{context}", "{question}")
+}
+
 fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
+    use engram_experiment_1::candle_runtime;
+    use engram_experiment_1::ollama_runtime::{OllamaConfig, describe_ollama};
+
+    if already_finished(&args.output, args.force) {
+        return Ok(());
+    }
+    let mut plan = RunPlan {
+        step: "evaluate",
+        models: Vec::new(),
+        inputs: vec![args.corpus.clone(), args.degraded.clone()],
+        outputs: vec![args.output.clone(), args.output.with_extension("jsonl")],
+        settings: serde_json::json!({
+            "model": args.model,
+            "prompt_mode": format!("{:?}", args.prompt_mode),
+            "max_tokens": args.max_tokens,
+            "temperature": 0.0,
+            "think": args.think,
+            "parallel": args.parallel,
+            "force": args.force,
+        }),
+    };
+    let log_path = run_log_path(&args.output);
+
     if let Some(model) = args.model.strip_prefix("ollama:") {
-        return run_evaluate_ollama(model, &args);
+        eprintln!("Using Ollama model: {model}");
+        let mut config = OllamaConfig::new(model.to_owned());
+        config.think = args.think;
+        config.prompt_mode = args.prompt_mode.into();
+        config.max_tokens = args.max_tokens;
+        plan.models.push(describe_ollama(&config)?);
+        plan.settings["prompt_template"] = http_prompt_template(args.prompt_mode).into();
+        plan.settings["num_predict"] = (if args.think {
+            args.max_tokens + 2048
+        } else {
+            args.max_tokens
+        })
+        .into();
+        let log = RunLog::start(log_path, plan)?;
+        return recorded(log, || evaluate_over_http(&config, &args));
     }
     if let Some(url) = args.model.strip_prefix(llama_server_runtime::MODEL_PREFIX) {
-        return run_evaluate_llama_server(url, &args);
+        let mut server = LlamaServer::new(url);
+        server.max_tokens = args.max_tokens;
+        server.prompt_mode = args.prompt_mode.into();
+        plan.models.push(server.describe()?);
+        plan.settings["prompt_template"] = http_prompt_template(args.prompt_mode).into();
+        let log = RunLog::start(log_path, plan)?;
+        return recorded(log, || evaluate_over_http(&server, &args));
     }
 
-    use engram_experiment_1::candle_runtime::{self, CandleLlama, HfTokenizer};
+    eprintln!("Selecting device...");
+    let device = candle_runtime::select_device().map_err(EngineError::from)?;
+    eprintln!("Using device: {device:?}");
+    eprintln!("Hashing the model files for the run record...");
+    plan.models.push(candle_runtime::describe_huggingface(
+        &args.model,
+        Some((args.quantization, &device)),
+    )?);
+    plan.settings["batch_size"] = args.batch_size.into();
+    plan.settings["prompt_template"] = engram_experiment_1::evaluation::format_prompt_for_mode(
+        "{context}",
+        "{question}",
+        candle_prompt_mode(args.prompt_mode),
+    )
+    .into();
+    let log = RunLog::start(log_path, plan)?;
+    recorded(log, || run_evaluate_candle(&args, device))
+}
+
+/// The candle path has no reconstruction prompt; it falls back to markers.
+const fn candle_prompt_mode(mode: PromptMode) -> engram_experiment_1::evaluation::PromptMode {
+    use engram_experiment_1::evaluation::PromptMode as Candle;
+    match mode {
+        PromptMode::Standard => Candle::Standard,
+        PromptMode::InstructionOnly => Candle::InstructionOnly,
+        PromptMode::Markers | PromptMode::Reconstruction => Candle::Markers,
+    }
+}
+
+fn run_evaluate_candle(
+    args: &EvaluateArgs,
+    device: candle_core::Device,
+) -> Result<(), EngineError> {
+    use engram_experiment_1::candle_runtime::{CandleLlama, HfTokenizer};
     use engram_experiment_1::degradation::DegradedPassage;
-    use engram_experiment_1::evaluation::{
-        self, EvaluationConfig, EvaluationResult,
-    };
+    use engram_experiment_1::evaluation::{self, EvaluationConfig, EvaluationResult};
     use indicatif::{ProgressBar, ProgressStyle};
     use std::collections::HashSet;
     use std::io::Write;
@@ -593,7 +774,10 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
                 }
             }
             if !completed.is_empty() {
-                eprintln!("Resuming: {} evaluations already completed", completed.len());
+                eprintln!(
+                    "Resuming: {} evaluations already completed",
+                    completed.len()
+                );
             }
         }
     } else if checkpoint.exists() {
@@ -603,7 +787,10 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     eprintln!("Loading corpus from {}...", args.corpus.display());
     let triples = corpus::load_processed(&args.corpus)?;
 
-    eprintln!("Loading degraded passages from {}...", args.degraded.display());
+    eprintln!(
+        "Loading degraded passages from {}...",
+        args.degraded.display()
+    );
     let degraded_content =
         std::fs::read_to_string(&args.degraded).map_err(|e| EngineError::Cli {
             message: format!("failed to read {}: {e}", args.degraded.display()),
@@ -643,10 +830,7 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     let total_remaining = baselines_remaining.len() + degraded_remaining.len();
     let total_all = triples.len() + degraded.len();
 
-    eprintln!(
-        "{} / {} evaluations remaining",
-        total_remaining, total_all
-    );
+    eprintln!("{} / {} evaluations remaining", total_remaining, total_all);
 
     if total_remaining == 0 {
         eprintln!("All evaluations complete. Consolidating output...");
@@ -654,17 +838,9 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
         return Ok(());
     }
 
-    eprintln!("Selecting device...");
-    let device = candle_runtime::select_device().map_err(EngineError::from)?;
-    eprintln!("Using device: {:?}", device);
-
-    eprintln!(
-        "Loading model {} ({:?})...",
-        args.model, args.quantization
-    );
-    let mut model =
-        CandleLlama::load(&args.model, args.quantization, device, false)
-            .map_err(EngineError::from)?;
+    eprintln!("Loading model {} ({:?})...", args.model, args.quantization);
+    let mut model = CandleLlama::load(&args.model, args.quantization, device, false)
+        .map_err(EngineError::from)?;
     eprintln!("Model loaded.");
 
     eprintln!("Loading tokenizer...");
@@ -676,11 +852,7 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
         temperature: 0.0,
     };
 
-    let eval_prompt_mode = match args.prompt_mode {
-        PromptMode::Standard => evaluation::PromptMode::Standard,
-        PromptMode::InstructionOnly => evaluation::PromptMode::InstructionOnly,
-        PromptMode::Markers | PromptMode::Reconstruction => evaluation::PromptMode::Markers,
-    };
+    let eval_prompt_mode = candle_prompt_mode(args.prompt_mode);
 
     // Open checkpoint file in append mode
     if let Some(parent) = checkpoint.parent() {
@@ -697,7 +869,9 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     let pb = ProgressBar::new(total_remaining as u64);
     pb.set_style(
         ProgressStyle::default_bar()
-            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
+            .template(
+                "{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})",
+            )
             .unwrap_or(ProgressStyle::default_bar())
             .progress_chars("#>-"),
     );
@@ -707,8 +881,14 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
         eprintln!("Evaluating {} baselines...", baselines_remaining.len());
     }
     for triple in &baselines_remaining {
-        let result = evaluation::evaluate_baseline(&mut model, &tokenizer, triple, &config, eval_prompt_mode)
-            .map_err(EngineError::from)?;
+        let result = evaluation::evaluate_baseline(
+            &mut model,
+            &tokenizer,
+            triple,
+            &config,
+            eval_prompt_mode,
+        )
+        .map_err(EngineError::from)?;
 
         let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
             message: format!("JSON serialization failed: {e}"),
@@ -725,7 +905,10 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
 
     // Run remaining degraded evaluations
     if !degraded_remaining.is_empty() {
-        eprintln!("Evaluating {} degraded passages...", degraded_remaining.len());
+        eprintln!(
+            "Evaluating {} degraded passages...",
+            degraded_remaining.len()
+        );
     }
     for deg in &degraded_remaining {
         let id_str = deg.id.to_string();
@@ -735,8 +918,15 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
             continue;
         };
 
-        let result = evaluation::evaluate_single(&mut model, &tokenizer, deg, triple, &config, eval_prompt_mode)
-            .map_err(EngineError::from)?;
+        let result = evaluation::evaluate_single(
+            &mut model,
+            &tokenizer,
+            deg,
+            triple,
+            &config,
+            eval_prompt_mode,
+        )
+        .map_err(EngineError::from)?;
 
         let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
             message: format!("JSON serialization failed: {e}"),
@@ -757,7 +947,8 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     consolidate_jsonl::<EvaluationResult>(&checkpoint, &args.output)?;
     eprintln!(
         "Done. Saved {} evaluations to {}",
-        total_all, args.output.display()
+        total_all,
+        args.output.display()
     );
 
     Ok(())
@@ -772,55 +963,6 @@ impl From<PromptMode> for engram_experiment_1::ollama_runtime::PromptMode {
             PromptMode::Reconstruction => Self::Reconstruction,
         }
     }
-}
-
-fn run_evaluate_ollama(model: &str, args: &EvaluateArgs) -> Result<(), EngineError> {
-    use engram_experiment_1::ollama_runtime::OllamaConfig;
-
-    eprintln!("Using Ollama model: {model}");
-    let mut config = OllamaConfig::new(model.to_owned());
-    config.think = args.think;
-    config.prompt_mode = args.prompt_mode.into();
-    evaluate_over_http(&config, args)
-}
-
-fn run_evaluate_llama_server(url: &str, args: &EvaluateArgs) -> Result<(), EngineError> {
-    let mut server = LlamaServer::new(url);
-    server.max_tokens = args.max_tokens;
-    server.prompt_mode = args.prompt_mode.into();
-    write_metadata(
-        &server,
-        &args.output,
-        serde_json::json!({
-            "step": "evaluate",
-            "prompt_mode": format!("{:?}", args.prompt_mode),
-            "max_tokens": args.max_tokens,
-            "temperature": 0.0,
-            "degraded": args.degraded,
-        }),
-    )?;
-    evaluate_over_http(&server, args)
-}
-
-/// Writes the model build and settings next to a results file.
-fn write_metadata(
-    server: &LlamaServer,
-    output: &Path,
-    settings: serde_json::Value,
-) -> Result<(), EngineError> {
-    let metadata = server
-        .metadata(settings)
-        .map_err(|message| EngineError::Cli { message })?;
-    let path = output.with_extension("meta.json");
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).ok();
-    }
-    let json = serde_json::to_string_pretty(&metadata).map_err(|e| EngineError::Cli {
-        message: format!("JSON serialization failed: {e}"),
-    })?;
-    std::fs::write(&path, json).map_err(|e| EngineError::Cli {
-        message: format!("failed to write {}: {e}", path.display()),
-    })
 }
 
 /// Opens a checkpoint for appending, clearing it first when `force` is set.
@@ -864,7 +1006,9 @@ where
     let progress = indicatif::ProgressBar::new(items.len() as u64);
     progress.set_style(
         indicatif::ProgressStyle::default_bar()
-            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
+            .template(
+                "{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})",
+            )
             .unwrap_or(indicatif::ProgressStyle::default_bar())
             .progress_chars("#>-"),
     );
@@ -893,7 +1037,12 @@ fn report_errors(errors: &[String]) -> Result<(), EngineError> {
     if errors.is_empty() {
         return Ok(());
     }
-    let shown = errors.iter().take(5).cloned().collect::<Vec<_>>().join("\n  ");
+    let shown = errors
+        .iter()
+        .take(5)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join("\n  ");
     Err(EngineError::Cli {
         message: format!(
             "{} items failed; rerun the same command to retry them\n  {shown}",
@@ -902,10 +1051,7 @@ fn report_errors(errors: &[String]) -> Result<(), EngineError> {
     })
 }
 
-fn run_salience_llama_server(
-    server: &LlamaServer,
-    args: &SalienceArgs,
-) -> Result<(), EngineError> {
+fn run_salience_llama_server(server: &LlamaServer, args: &SalienceArgs) -> Result<(), EngineError> {
     let checkpoint = args.output.with_extension("jsonl");
     let file = open_checkpoint(&checkpoint, args.force)?;
     let completed: HashSet<String> = load_jsonl::<PassageSalience>(&checkpoint)?
@@ -918,17 +1064,12 @@ fn run_salience_llama_server(
         .iter()
         .filter(|t| !completed.contains(&t.id.to_string()))
         .collect();
-    eprintln!("Scoring {} of {} passages...", remaining.len(), triples.len());
+    eprintln!(
+        "Scoring {} of {} passages...",
+        remaining.len(),
+        triples.len()
+    );
 
-    write_metadata(
-        server,
-        &args.output,
-        serde_json::json!({
-            "step": "salience",
-            "scoring_instruction": llama_server_runtime::SCORING_INSTRUCTION,
-            "corpus": args.corpus,
-        }),
-    )?;
     let prefix = server.scoring_prefix().map_err(EngineError::from)?;
     let errors = run_checkpointed(&remaining, args.parallel, file, |triple| {
         server
@@ -953,7 +1094,14 @@ fn evaluate_over_http<B: AnswerBackend>(
     let file = open_checkpoint(&checkpoint, args.force)?;
     let completed: HashSet<String> = load_jsonl::<EvaluationResult>(&checkpoint)?
         .iter()
-        .map(|r| eval_key(&r.passage_id.to_string(), &r.policy, r.compression_ratio, r.seed))
+        .map(|r| {
+            eval_key(
+                &r.passage_id.to_string(),
+                &r.policy,
+                r.compression_ratio,
+                r.seed,
+            )
+        })
         .collect();
 
     let triples = corpus::load_processed(&args.corpus)?;
@@ -970,9 +1118,9 @@ fn evaluate_over_http<B: AnswerBackend>(
 
     // Full passages first, then every degraded variant
     let baselines = triples.iter().map(|t| (t, None));
-    let variants = degraded.iter().filter_map(|d| {
-        triple_map.get(&d.id.to_string()).map(|&t| (t, Some(d)))
-    });
+    let variants = degraded
+        .iter()
+        .filter_map(|d| triple_map.get(&d.id.to_string()).map(|&t| (t, Some(d))));
     let work: Vec<(&corpus::SquadTriple, Option<&DegradedPassage>)> = baselines
         .chain(variants)
         .filter(|(triple, variant)| {
@@ -998,6 +1146,26 @@ fn evaluate_over_http<B: AnswerBackend>(
 }
 
 fn run_analyze(args: AnalyzeArgs) -> Result<(), EngineError> {
+    if already_finished(&args.output.join("summary.txt"), args.force) {
+        return Ok(());
+    }
+    let log = RunLog::start(
+        run_log_path_in_dir(&args.output),
+        RunPlan {
+            step: "analyze",
+            models: Vec::new(),
+            inputs: vec![args.evaluations.clone()],
+            outputs: ["curves.csv", "tests.csv", "summary.txt"]
+                .iter()
+                .map(|name| args.output.join(name))
+                .collect(),
+            settings: serde_json::json!({ "force": args.force }),
+        },
+    )?;
+    recorded(log, || analyze_evaluations(&args))
+}
+
+fn analyze_evaluations(args: &AnalyzeArgs) -> Result<(), EngineError> {
     use engram_experiment_1::analysis;
     use engram_experiment_1::evaluation;
 
