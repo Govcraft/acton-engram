@@ -20,15 +20,16 @@ This is early work.
 ## How a piece fades
 
 ```text
-strength now = strength then × e^(−elapsed ÷ (fade time × viscosity))
+strength now = strength then × e^(−activity since ÷ (fade activity × viscosity))
 ```
 
+- **Activity** is a running total that the caller keeps, such as the number of tokens in the conversation. Pieces fade as it goes up, so a project that nobody touches forgets nothing. Real time is only used for IDs and end dates.
 - **Viscosity** slows fading. Doubling it makes an unused piece last twice as long.
 - **Credit** makes a piece stronger when it helps. Recall gives each piece a probability that it is needed, and the simplest credit is that probability.
 - **The floor** is where a piece is gone. The experience ends with its last piece.
 - **An end date** removes a piece that stops being true, however strong it is.
 
-The crate has no clock, randomness, files or network. The caller passes in the time, random bytes, embeddings and token counts, so the same calls always give the same memory. The [crate documentation](crates/acton-engram/src/lib.rs) has a complete example.
+The crate has no clock, randomness, files or network. The caller passes in the time, activity, random bytes, embeddings and token counts, so the same calls always give the same memory. The [crate documentation](crates/acton-engram/src/lib.rs) has a complete example.
 
 ## Run the checks
 
@@ -39,4 +40,4 @@ cargo nextest run -p acton-engram -p engram-sim
 cargo run --release -p engram-sim -- --seeds 1000 --days 90
 ```
 
-The second command plays 90 simulated days for each of 1,000 seeds. Each seed must give the same run twice, and the same run with and without an hourly heartbeat. Every fade, strength and recall is also compared with a second model of fading that shares no code with the memory. A failure prints its seed.
+The second command plays 90 simulated days for each of 1,000 seeds. Activity is the tokens of the made-up messages, with a cap on each one so that a pasted log doesn't age everything at once. Each seed must give the same run twice, and the same run with and without an hourly heartbeat. Every fade, strength and recall is also compared with a second model of fading that shares no code with the memory. A failure prints its seed.
