@@ -24,11 +24,18 @@ vars:
 
   # Smoke test overrides
   SMOKE_SIZE: "10"
-  SMOKE_CORPUS: data/processed/corpus_smoke.json
-  SMOKE_SALIENCE: results/salience_scores/salience_smoke.json
-  SMOKE_DEGRADED: results/degraded/degraded_smoke.json
-  SMOKE_EVALUATIONS: results/evaluations/evaluations_smoke.json
-  SMOKE_ANALYSIS: results/analysis_smoke
+  # The smoke test is scratch: it lives in its own folder and is rebuilt each
+  # time. The smoke files from 2026-03 are kept as they were.
+  SMOKE_DIR: results/smoke
+  SMOKE_CORPUS: "{{.SMOKE_DIR}}/corpus.json"
+  SMOKE_SALIENCE: "{{.SMOKE_DIR}}/salience.json"
+  SMOKE_DEGRADED: "{{.SMOKE_DIR}}/degraded.json"
+  SMOKE_EVALUATIONS: "{{.SMOKE_DIR}}/evaluations.json"
+  SMOKE_ANALYSIS: "{{.SMOKE_DIR}}/analysis"
+
+  # Reruns never replace a raw file: they go beside it, in a dated folder.
+  RERUN_DIR:
+    sh: echo "results/reruns/$(date +%F)"
 
 tasks:
   # ---------------------------------------------------------------------------
@@ -117,12 +124,14 @@ tasks:
       - test -f {{.SALIENCE}}
 
   sanity-check:
-    desc: Score salience on 5 passages and print color-coded tokens
-    deps: [prepare]
+    desc: Score salience on the smoke passages and print 5 color-coded
+    deps: [smoke:prepare]
     cmds:
       - >-
         cargo run --release --features flash-attn -- salience
         --model {{.MODEL}} --quantization {{.QUANTIZATION}}
+        --corpus {{.SMOKE_CORPUS}}
+        --output {{.SMOKE_DIR}}/sanity/salience.json
         --sanity-check 5 --force
 
   degrade:
@@ -180,6 +189,8 @@ tasks:
     generates:
       - "{{.ANALYSIS_DIR}}/curves.pdf"
       - "{{.ANALYSIS_DIR}}/curves.png"
+    status:
+      - test -f {{.ANALYSIS_DIR}}/curves.pdf
 
   run:
     desc: Run the full experiment pipeline end-to-end
@@ -254,7 +265,7 @@ tasks:
       - >-
         cargo run --release -- analyze
         --evaluations {{.SMOKE_EVALUATIONS}}
-        --output {{.SMOKE_ANALYSIS}}
+        --output {{.SMOKE_ANALYSIS}} --force
 
   # ---------------------------------------------------------------------------
   # Cross-model evaluation (Experiment 1b)
@@ -321,6 +332,7 @@ tasks:
         sh: echo "{{.EVAL_MODEL}}" | sed 's/[^a-zA-Z0-9]/_/g'
     cmds:
       - >-
+        test -f results/analysis_{{.EVAL_MODEL_SLUG}}/curves.pdf ||
         Rscript scripts/R/plot_curves.R
         --input results/analysis_{{.EVAL_MODEL_SLUG}}/curves.csv
         --output results/analysis_{{.EVAL_MODEL_SLUG}}/curves.pdf
@@ -360,7 +372,7 @@ tasks:
         cargo run --release -- degrade
         --model {{.MODEL}} --gap-mode markers
         --ratios {{.RATIOS}} --random-seeds {{.RANDOM_SEEDS}}
-        --output results/degraded/degraded_markers.json --force
+        --output results/degraded/degraded_markers.json
       - >-
         cargo run --release -- evaluate
         --model {{.EVAL_MODEL}} --prompt-mode markers
@@ -372,6 +384,7 @@ tasks:
         --evaluations results/evaluations/evaluations_gap_markers_{{.SLUG}}.json
         --output results/analysis_gap_markers_{{.SLUG}}
       - >-
+        test -f results/analysis_gap_markers_{{.SLUG}}/curves.pdf ||
         Rscript scripts/R/plot_curves.R
         --input results/analysis_gap_markers_{{.SLUG}}/curves.csv
         --output results/analysis_gap_markers_{{.SLUG}}/curves.pdf
@@ -395,6 +408,7 @@ tasks:
         --evaluations results/evaluations/evaluations_gap_instruct_{{.SLUG}}.json
         --output results/analysis_gap_instruct_{{.SLUG}}
       - >-
+        test -f results/analysis_gap_instruct_{{.SLUG}}/curves.pdf ||
         Rscript scripts/R/plot_curves.R
         --input results/analysis_gap_instruct_{{.SLUG}}/curves.csv
         --output results/analysis_gap_instruct_{{.SLUG}}/curves.pdf
@@ -442,6 +456,7 @@ tasks:
         --evaluations results/evaluations/evaluations_recon_{{.SLUG}}.json
         --output results/analysis_recon_{{.SLUG}}
       - >-
+        test -f results/analysis_recon_{{.SLUG}}/curves.pdf ||
         Rscript scripts/R/plot_curves.R
         --input results/analysis_recon_{{.SLUG}}/curves.csv
         --output results/analysis_recon_{{.SLUG}}/curves.pdf
@@ -465,33 +480,41 @@ tasks:
         --evaluations results/evaluations/evaluations_recon_think_{{.SLUG}}.json
         --output results/analysis_recon_think_{{.SLUG}}
       - >-
+        test -f results/analysis_recon_think_{{.SLUG}}/curves.pdf ||
         Rscript scripts/R/plot_curves.R
         --input results/analysis_recon_think_{{.SLUG}}/curves.csv
         --output results/analysis_recon_think_{{.SLUG}}/curves.pdf
 
   # ---------------------------------------------------------------------------
-  # Rerun (force overwrite)
+  # Rerun (beside the original, never over it)
   # ---------------------------------------------------------------------------
 
   rerun:salience:
-    desc: Re-score salience (force overwrite)
+    desc: "Re-score salience into {{.RERUN_DIR}}/ (the original stays)"
     cmds:
-      - cargo run --release --features flash-attn -- salience --model {{.MODEL}} --quantization {{.QUANTIZATION}} --force
+      - >-
+        cargo run --release --features flash-attn -- salience
+        --model {{.MODEL}} --quantization {{.QUANTIZATION}}
+        --output {{.RERUN_DIR}}/salience.json
 
   rerun:degrade:
-    desc: Re-degrade passages (force overwrite)
+    desc: "Re-degrade passages into {{.RERUN_DIR}}/ (the original stays)"
     cmds:
       - >-
         cargo run --release -- degrade
         --model {{.MODEL}}
-        --ratios {{.RATIOS}} --random-seeds {{.RANDOM_SEEDS}} --force
+        --ratios {{.RATIOS}} --random-seeds {{.RANDOM_SEEDS}}
+        --salience {{.SALIENCE}}
+        --output {{.RERUN_DIR}}/degraded.json
 
   rerun:evaluate:
-    desc: Re-evaluate (force overwrite)
+    desc: "Re-evaluate into {{.RERUN_DIR}}/ (the original stays)"
     cmds:
       - >-
         cargo run --release --features flash-attn -- evaluate
-        --model {{.MODEL}} --quantization {{.QUANTIZATION}} --force
+        --model {{.MODEL}} --quantization {{.QUANTIZATION}}
+        --degraded {{.DEGRADED}}
+        --output {{.RERUN_DIR}}/evaluations.json
 
   # ---------------------------------------------------------------------------
   # Utilities
@@ -533,20 +556,7 @@ tasks:
           echo "No results found. Run 'task run' first."
         fi
 
-  clean:results:
-    desc: Remove all generated results (keeps corpus)
-    prompt: This will delete all results. Continue?
-    cmds:
-      - rm -rf results/
-
-  clean:all:
-    desc: Remove all generated data and results
-    prompt: This will delete ALL data and results. Continue?
-    cmds:
-      - rm -rf data/processed/ data/squad/ results/
-
   clean:smoke:
     desc: Remove smoke test outputs
     cmds:
-      - rm -f {{.SMOKE_CORPUS}} {{.SMOKE_SALIENCE}} {{.SMOKE_DEGRADED}} {{.SMOKE_EVALUATIONS}}
-      - rm -rf {{.SMOKE_ANALYSIS}}
+      - rm -rf {{.SMOKE_DIR}}
