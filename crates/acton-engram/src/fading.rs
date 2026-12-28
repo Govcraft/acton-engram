@@ -202,6 +202,21 @@ mod tests {
         }
     }
 
+    proptest! {
+        #[test]
+        fn activity_never_makes_a_piece_stronger(
+            strength in 0.06_f64..1.5,
+            elapsed in 0.0_f64..1e-12,
+            curve in 0.3_f64..4.0,
+        ) {
+            let mut rules = fading().map_err(|error| TestCaseError::fail(error.to_string()))?;
+            rules.curve = Curve::new(curve)?;
+            let strength = Strength::new(strength)?;
+            let left = strength_after(strength, Activity::new(elapsed)?, Viscosity::NORMAL, &rules);
+            prop_assert!(left <= strength, "{left} is above {strength}");
+        }
+    }
+
     #[test]
     fn piece_at_the_floor_has_no_activity_left() -> TestResult {
         let rules = fading()?;
