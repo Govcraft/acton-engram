@@ -14,7 +14,7 @@ It needs only the Python standard library. Run it from the repository root:
         --regenerated results/degraded/regenerated_2026-12-28
 
 `--regenerated` points at degraded files rebuilt with the fixed answer-survival
-check (see docs/experiments/runs/2026-03-29-llama-token.md for the command).
+check (see docs/experiments/runs/2026-03-29-llama-token-removal.md for the command).
 Without it, the corrected survival figures are skipped.
 
 Bootstrap intervals resample passages with replacement (10,000 times for the
@@ -286,30 +286,36 @@ def main() -> int:
         )
 
     print("\n== Answer survival (raw F1, salience policy, all removal levels pooled) ==")
+    regenerated_rows = None
     regenerated = None
     if args.regenerated is not None:
-        regenerated = {
-            "plain": flags_from(load_json(args.regenerated / "degraded.json")),
-            "markers": flags_from(load_json(args.regenerated / "degraded_markers.json")),
-        }
+        regenerated_rows = load_json(args.regenerated / "degraded.json")
+        regenerated = flags_from(regenerated_rows)
     for label in ("R1 Llama 3.1 8B, standard prompt", "R2 GLM-4.7-flash, standard prompt"):
         print(label)
         survival_table(raw[label], None, "as recorded (buggy check)")
         if regenerated is not None:
-            survival_table(raw[label], regenerated["plain"], "corrected check     ")
+            survival_table(raw[label], regenerated, "corrected check     ")
 
-    if regenerated is not None:
+    if regenerated_rows is not None:
         original = flags_from(load_json(args.results / "degraded" / "degraded.json"))
-        changed = [k for k in original if original[k] != regenerated["plain"][k]]
+        changed = [k for k in original if original[k] != regenerated[k]]
         print(
             f"\nFlags changed by the fix: {len(changed)} of {len(original)} degraded passages,"
             f" in {len({k[0] for k in changed})} distinct passages"
-            f" ({sum(regenerated['plain'][k] for k in changed)} now survive, "
-            f"{sum(not regenerated['plain'][k] for k in changed)} no longer survive)"
+            f" ({sum(regenerated[k] for k in changed)} now survive, "
+            f"{sum(not regenerated[k] for k in changed)} no longer survive)"
         )
 
+        print("\n== Whole answer survived, by token policy, with the corrected check ==")
+        survival: dict[tuple, list[bool]] = defaultdict(list)
+        for d in regenerated_rows:
+            survival[(d["policy"], d["compression_ratio"])].append(d["answer_tokens_survived"])
+        for (policy, ratio), flags in sorted(survival.items()):
+            print(f"  {policy:<17} {ratio:>4.0%}  {statistics.fmean(flags):6.1%}")
+
         print("\n== Phase 4 'oracle' (R1), with the corrected check ==")
-        oracle_rows(raw["R1 Llama 3.1 8B, standard prompt"], regenerated["plain"], runs["R1 Llama 3.1 8B, standard prompt"].baseline)
+        oracle_rows(raw["R1 Llama 3.1 8B, standard prompt"], regenerated, runs["R1 Llama 3.1 8B, standard prompt"].baseline)
 
     print("\n== Cost of the gap markers (R3 against R2, salience policy) ==")
     markers = load_json(args.results / "degraded" / "degraded_markers.json")

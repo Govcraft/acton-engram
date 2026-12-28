@@ -57,6 +57,19 @@ A 10-passage smoke run (`*_smoke.*` files) ran first, at 13:02-13:06-05:00.
 - `degrade` from the saved scores rebuilt `degraded.json` with the same tokens removed and the same text in all 25,000 rows. The answer-survival flag differed in 338 rows, because the check was fixed in between. The rebuilt file is `results/degraded/regenerated_2026-12-28/degraded.json`.
 - Scoring and answering were not repeated: the weights are gone and the revision was not recorded.
 
+The commands, run from the repository root with the binary built from `328a8a2`:
+
+```bash
+engram-experiment-1 prepare --sample-size 1000 --seed 42 --output <scratch>/corpus.json
+engram-experiment-1 degrade --model meta-llama/Llama-3.1-8B-Instruct --corpus data/processed/corpus.json \
+  --salience results/salience_scores/salience.json --output results/degraded/regenerated_2026-12-28/degraded.json
+engram-experiment-1 degrade --model meta-llama/Llama-3.1-8B-Instruct --corpus data/processed/corpus.json \
+  --salience results/salience_scores/salience.json --gap-mode markers \
+  --output results/degraded/regenerated_2026-12-28/degraded_markers.json
+```
+
+`degrade` downloads only the tokenizer, which needs access to the gated Llama repository.
+
 ## Results
 
 From [`figures-2026-12-28.txt`](../figures-2026-12-28.txt). Full-text F1 was 0.752. Salience order over random order, in points of the full-text score, with a bootstrap 95% interval over passages:

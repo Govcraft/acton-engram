@@ -137,6 +137,23 @@ R2 GLM-4.7-flash, standard prompt
 
 Flags changed by the fix: 338 of 25000 degraded passages, in 99 distinct passages (232 now survive, 106 no longer survive)
 
+== Whole answer survived, by token policy, with the corrected check ==
+  InverseSalience    10%   67.0%
+  InverseSalience    25%   41.4%
+  InverseSalience    50%   16.6%
+  InverseSalience    75%    4.0%
+  InverseSalience    90%    0.4%
+  Random             10%   66.9%
+  Random             25%   39.2%
+  Random             50%   15.7%
+  Random             75%    4.5%
+  Random             90%    1.4%
+  Salience           10%   59.5%
+  Salience           25%   35.0%
+  Salience           50%   18.2%
+  Salience           75%    8.6%
+  Salience           90%    3.5%
+
 == Phase 4 'oracle' (R1), with the corrected check ==
   removed  survival  oracle share  full-text F1 of survivors  of the rest
      10%    59.5%        96.2%                    0.735        0.777
