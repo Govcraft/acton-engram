@@ -1,0 +1,128 @@
+//! Each kind of memory, on conversations small enough to work out by hand.
+
+use std::error::Error;
+
+use engram_replay::{Recording, Waking, play};
+
+type TestResult = Result<(), Box<dyn Error>>;
+
+/// Texts 0 and 1 are about restaurants and 2 and 3 about health. Text 4 is
+/// like nothing else.
+const VECTORS: [[f32; 3]; 5] = [
+    [1.0, 0.0, 0.0],
+    [1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+    [0.0, 1.0, 0.0],
+    [0.0, 0.0, 1.0],
+];
+const WORDS: &str = "0 1\n0 2\n3 4\n3 5\n6";
+/// A match is almost certain, and anything else very unlikely.
+const SHARP: &str = "slope=20 middle=0.6";
+
+/// Plays one conversation and returns what came of each cue.
+fn wakings(steps: &str, version: &str, budget: u32) -> Result<Vec<Waking>, Box<dyn Error>> {
+    let recording = Recording::read(&format!("D 3\nU 0\n{steps}"), VECTORS.concat(), WORDS)?;
+    let case = recording.cases.first().ok_or("no conversation")?;
+    let version = format!("test {version} {SHARP}").parse()?;
+    Ok(play(&recording, case, &version, budget)?)
+}
+
+fn found(steps: &str, version: &str) -> Result<Vec<u32>, Box<dyn Error>> {
+    let wakings = wakings(steps, version, 100)?;
+    Ok(wakings.iter().map(|waking| waking.found).collect())
+}
+
+/// A dinner with an allergy, and then a question about restaurants.
+const DINNER: &str = "S 0 0\nG 4 1\nF 7 6 2\nQ 0\nN 7 0 0";
+
+#[test]
+fn only_associations_lead_from_the_restaurant_to_the_allergy() -> TestResult {
+    assert_eq!(found(DINNER, "plain")?, [0]);
+    assert_eq!(found(DINNER, "recipe")?, [1], "one of its 20 candidates");
+    assert_eq!(found(DINNER, "engram")?, [0]);
+    assert_eq!(found(DINNER, "engram hops=1 link=0.5")?, [1]);
+    assert_eq!(found(DINNER, "graph go_on=0.5")?, [1]);
+    Ok(())
+}
+
+#[test]
+fn gists_cost_tokens_where_there_are_engrams() -> TestResult {
+    let steps = "S 0 0\nG 4 1\nF 7 6 2\nQ 3\nN 7 0 0";
+    for (version, tokens) in [("plain", 6), ("engram", 10), ("graph go_on=0.5", 10)] {
+        let [waking] = wakings(steps, version, 10)?[..] else {
+            return Err("expected one waking".into());
+        };
+        assert_eq!((waking.found, waking.tokens), (1, tokens), "{version}");
+    }
+    Ok(())
+}
+
+#[test]
+fn detail_that_did_not_wake_is_stored_again() -> TestResult {
+    // The allergy is needed for a restaurant and can't be found, so it becomes
+    // part of a new engram. Then a question about health finds it twice.
+    let steps = "S 0 0\nG 4 4\nF 7 6 2\nM 1 1 0\nG 4 1\nN 7 6 3\nQ 2";
+    for version in ["plain", "engram"] {
+        let wakings = wakings(steps, version, 100)?;
+        let seen: Vec<_> = wakings.iter().map(|w| (w.found, w.held, w.wrong)).collect();
+        assert_eq!(seen, [(0, 1, 0), (0, 2, 2)], "{version}");
+    }
+    Ok(())
+}
+
+#[test]
+fn use_together_links_details_from_different_engrams() -> TestResult {
+    // A cue halfway between both isn't there, so the first message is about
+    // health and wakes the allergy. The new engram is about restaurants.
+    let steps = "S 0 0\nG 4 4\nF 7 6 2\nM 1 1 3\nG 4 1\nN 7 6 3\nF 8 5 0\nQ 0\nN 7 0 0";
+    let used = "engram hops=2 link=0.5";
+    assert_eq!(found(steps, used)?, [1, 0]);
+    assert_eq!(found(steps, &format!("{used} boost=0.5"))?, [1, 1]);
+    assert_eq!(found(steps, "graph go_on=0.5")?, [1, 1]);
+    Ok(())
+}
+
+#[test]
+fn recipe_deletes_what_goes_unused_for_long_enough() -> TestResult {
+    // From 0.6, strength falls below 0.05 after 3.6 half-lives.
+    let steps = |days: u32| {
+        format!(
+            "S 0 0\nG 4 1\nF 7 6 2\nM 0 {days} 3\nN 7 6 2\nG 4 1\nM 0 {} 3\nN 7 6 2",
+            days + 35
+        )
+    };
+    let recipe = "recipe half_life=10";
+    assert_eq!(
+        found(&steps(35), recipe)?,
+        [1, 1],
+        "use starts the time again"
+    );
+    assert_eq!(
+        found(&steps(36), recipe)?,
+        [0, 1],
+        "and it was stored again"
+    );
+    assert_eq!(found(&steps(3600), "recipe")?, [1, 1]);
+    Ok(())
+}
+
+#[test]
+fn engrams_fade_with_activity() -> TestResult {
+    let steps = |activity: u32| format!("S 0 0\nG 4 1\nF 7 6 2\nM {activity} 0 3\nN 7 6 2");
+    let fading = "engram trace_fade=10";
+    assert_eq!(found(&steps(29), fading)?, [1]);
+    assert_eq!(found(&steps(30), fading)?, [0]);
+    assert_eq!(found(&steps(30), "engram")?, [1]);
+    Ok(())
+}
+
+#[test]
+fn bad_line_is_named() -> TestResult {
+    let read = |events: &str| Recording::read(events, VECTORS.concat(), WORDS);
+    let Err(error) = read("D 3\nU 0\nQ 5") else {
+        return Err("text 5 doesn't exist".into());
+    };
+    assert_eq!(error.line, 3);
+    assert!(read("D 3\nQ 0").is_err(), "a step before any conversation");
+    Ok(())
+}

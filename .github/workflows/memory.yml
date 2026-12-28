@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CRATES: -p acton-engram -p engram-sim
+  CRATES: -p acton-engram -p engram-sim -p engram-replay
 
 jobs:
   checks:
