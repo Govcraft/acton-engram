@@ -95,6 +95,43 @@ The convex curve requires two things simultaneously:
 
 The oracle proves the ceiling exists. The Monte Carlo proves you can't reach it by tweaking the current salience scores. The gap markers show you can improve reconstruction without changing salience at all. The path to convexity is a combination: better salience (larger model, multi-pass settling) + markers + reconstruction-aware prompting.
 
+## Phase 5: Whole-word removal (Gemma 4 scoring and answering)
+
+**Question:** Token-level removal breaks names and numbers apart. If whole words are kept or dropped together, is word-level surprise a useful signal for choosing what to drop first?
+
+**Setup:** Gemma 4 26B-A4B (instruction-tuned, Q4_K_M GGUF) served by llama.cpp did both the scoring and the answering. The run used 250 passages, drawn at random (seed 20261228) from the 686 scored before the full run was stopped, leaving out the 20 trial passages whose results had already been seen. Removal was 25% and 50%, with three seeds per random policy, for 4,250 evaluations. A word's score is the sum of its token surprisals. Results are judged on the margin over random removal at the same length.
+
+F1 as a share of the full-text score (0.839), with bootstrap 95% intervals for the margins:
+
+| Removal policy | 25% removed | 50% removed |
+|---|---|---|
+| Whole words, least surprising first | 81.0% | 54.4% |
+| Whole words, random | 78.9% | 46.5% |
+| Tokens, least surprising first | 72.6% | 47.5% |
+| Tokens, random | 75.6% | 43.0% |
+
+| Margin (points) | 25% removed | 50% removed |
+|---|---|---|
+| Whole words: surprise over random | +2.1 [-2.9, 6.9] | +7.9 [1.3, 14.6] |
+| Tokens: surprise over random | -3.0 [-8.8, 2.5] | +4.5 [-1.4, 10.3] |
+| Surprise: whole words over tokens | +8.4 [2.1, 14.6] | +6.9 [-0.1, 13.5] |
+
+**Findings:**
+- At 50% removal, word-level surprise beat random word removal. The size is uncertain: anywhere from about 1 to 15 points fits the data.
+- At 25% removal the sample is too small to tell surprise from random.
+- With surprise scoring, whole words did better than tokens at 25%. At 50% the interval just touches zero.
+- Whole answers survived about as often under word surprise as under random word removal (52.4% vs 53.7% at 25%, 28.8% vs 25.3% at 50%). The signal does not single out the answer.
+- The two whole-word policies kept the same share of tokens (within 0.1 points) and nearly the same share of characters (50.8% vs 50.0% at 50%), so length does not explain the margin.
+
+**Limits:**
+- This does not separate surprise from simpler cues. Dropping the least surprising words keeps fewer, longer words, so a rule such as "drop short, common words first" might do as well. That control has not been run.
+- The full design (1,000 passages, five removal levels) was not completed.
+- The intervals are not adjusted for testing several pairs.
+
+**Scoring method:** llama-server does not return prompt-token probabilities, so each token was forced in turn and its log-probability read back. For eight candidate tokens at one position, forced and unforced values matched to four decimals. Bare text scored poorly on this chat-tuned model (about 9 nats per token), so each passage was scored as the model's reply to "Write a paragraph from a Wikipedia article." (about 3.4).
+
+**Correction to earlier phases:** SQuAD answer positions are character offsets, but the answer-survival check compared them with token byte offsets. In 152 of 1,000 passages, non-ASCII text before the answer makes these differ, so earlier survival figures are probably off for those passages. F1 scores are not affected. The check is now fixed.
+
 ## Open questions for next experiments
 
 1. **Thinking mode.** We disabled GLM's thinking mode (`"think": false`) because it consumed all output tokens. But thinking is literally the reconstruction process — the model reasoning through what's missing from context clues. Re-enabling it with a sufficient token budget could substantially improve reconstruction quality, especially at high compression.
