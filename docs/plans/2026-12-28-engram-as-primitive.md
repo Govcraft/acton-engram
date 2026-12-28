@@ -52,9 +52,28 @@ The compiler can't check these, so the crate returns errors: clocks that go back
 
 Messages in acton-reactive 12 must be cloneable (`ActonMessage: DynClone + Any + Send + Sync + Debug`), and `Woken` isn't. The actor will keep it, send the text out, and hand out a ticket that settles it once.
 
+## Saving a memory
+
+A memory has to survive a restart. `Memory::save` copies it into a `SavedMemory`, which is bytes, and `Memory::load` makes it again. The crate still opens no files: the caller keeps the bytes.
+
+| Rule | How it is kept |
+|---|---|
+| A loaded memory behaves exactly like the one that was saved | Every number is kept as its exact bits. The simulator saves and loads after every call, also between a waking and its settling, and must get the same run |
+| Nothing in the bytes is trusted | The version comes first and a checksum last. The checksum finds accidents, not forgeries, so the contents are checked too, and the error says what is wrong |
+| Old saves are never misread | A save in another form is refused by its version. A recorded save must keep loading, and every machine must write the same bytes |
+| `SavedMemory` doesn't show text | It has no function that returns a trace, and printing it shows only its length |
+
+Three things the types can't do here:
+
+- **The bytes hold text, and they aren't encrypted.** That dormant text can't be read is a rule about the crate's functions. Someone who opens the file can read it.
+- **Loading can make a second owner.** Loading the same bytes twice gives two memories with one ID, and what woke in one can be settled in the other. The caller has to let go of the old one.
+- **What is awake isn't saved.** A `Woken` belongs to the caller. It can still be settled after the memory is loaded again in the same program, but it doesn't survive a restart.
+
+An embedding of 1,024 numbers takes 4 KB, so embeddings make up most of a save. Silent details keep theirs. Forgetting an engram removes its text and its embeddings from the next save.
+
 ## Checks
 
 - Behavior tests for each rule, including the case that similarity alone can't solve: a cue about a restaurant brings back an allergy that was learned at a dinner.
 - A second model in `engram-sim`, which shares no code with the memory. It keeps one list of associations, follows routes backward from each trace, and works with half-lives. It accounts for every reported change in order, and checks each strength, probability and moment, and that nothing likely enough and affordable was left out.
-- Each simulated seed is played twice, and again with an hourly heartbeat.
+- Each simulated seed is played twice, again with a save and a load after every call, and again with an hourly heartbeat.
 - Two fingerprints of long runs, compared between Linux on x86-64 and macOS on ARM.

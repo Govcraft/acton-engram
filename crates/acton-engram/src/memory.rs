@@ -6,6 +6,7 @@ use crate::error::MemoryError;
 use crate::new_engram::NewEngram;
 use crate::now::Now;
 use crate::rules::Rules;
+use crate::saving::{InvalidSave, SavedMemory, impossible};
 use crate::settled::{Settled, Used};
 use crate::store::Store;
 use crate::types::{
@@ -61,6 +62,74 @@ impl Memory {
     #[must_use]
     pub const fn id(&self) -> &MemoryId {
         &self.id
+    }
+
+    /// Returns the rules that the memory was made with.
+    #[must_use]
+    pub const fn rules(&self) -> &Rules {
+        &self.rules
+    }
+
+    /// Copies the whole memory into bytes, so that it can be
+    /// [loaded](Memory::load) after a restart.
+    ///
+    /// The bytes hold text. See [`SavedMemory`] before you store them.
+    ///
+    /// What woke and isn't settled yet isn't part of a memory, so it isn't
+    /// saved. Whoever still has it can settle it, in this memory or a loaded one.
+    #[must_use]
+    pub fn save(&self) -> SavedMemory {
+        SavedMemory::seal(|writer| {
+            writer.text(self.id.as_str());
+            self.rules.write(writer);
+            writer.option(self.latest, |writer, latest| {
+                writer.u64(latest.time.as_unix_millis());
+                writer.f64(latest.activity.as_f64());
+            });
+            self.store.write(writer);
+        })
+    }
+
+    /// Makes a memory again from what [`Memory::save`] returned. It behaves
+    /// exactly as the saved one would have.
+    ///
+    /// A memory is meant to have one owner, and the compiler can't see to that
+    /// here. Loading the same bytes twice, or loading them while the saved memory
+    /// is still in use, gives two memories with one ID. What woke in one can then
+    /// be settled in the other. Let go of the old one first.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidSave`] if another version of the crate saved the memory
+    /// in a form that this one can't read, or if the bytes are damaged or
+    /// describe something that can't be a memory.
+    pub fn load(saved: &SavedMemory) -> Result<Self, InvalidSave> {
+        let mut reader = saved.open()?;
+        let id = MemoryId::parse(reader.text()?)
+            .map_err(|_| impossible("the memory has no valid ID"))?;
+        let rules = Rules::read(&mut reader)?;
+        let latest = reader.option(|reader| {
+            let time = Time::from_unix_millis(reader.u64()?);
+            let activity = Activity::new(reader.f64()?);
+            match (time, activity) {
+                (Ok(time), Ok(activity)) => Ok(Now::new(time, activity)),
+                _ => Err(impossible("the moment of the last change is out of range")),
+            }
+        })?;
+        // Without a last change there is nothing in the store, and the start of
+        // both clocks makes that so.
+        let reached = latest.unwrap_or(Now::new(Time::START, Activity::NONE));
+        let store = Store::read(&mut reader, reached, &rules)?;
+        if latest.is_none() && store.engrams().next().is_some() {
+            return Err(impossible("it holds engrams that never formed"));
+        }
+        reader.finish()?;
+        Ok(Self {
+            id,
+            rules,
+            latest,
+            store,
+        })
     }
 
     /// Forms an engram, removes the one it replaces, and associates it with

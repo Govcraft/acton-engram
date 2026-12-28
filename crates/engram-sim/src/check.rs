@@ -11,7 +11,8 @@ use crate::tally::Tally;
 /// 1. Playing the seed twice gives the same run, including every ID.
 /// 2. Fading every hour gives the same changes, the same waking and the same
 ///    survivors as fading only when a message arrives.
-/// 3. Both runs agree with [`shadow`], the second model of waking and fading.
+/// 3. Saving the memory and loading it again after every call changes nothing.
+/// 4. Both runs agree with [`shadow`], the second model of waking and fading.
 ///
 /// # Errors
 ///
@@ -20,6 +21,9 @@ pub fn check_seed(seed: u64, script: &Script) -> Result<Tally, Failure> {
     let quiet = play(seed, script)?;
     if play(seed, script)? != quiet {
         return Err(Failure::NotRepeatable);
+    }
+    if play(seed, &script.clone().with_reloads())? != quiet {
+        return Err(Failure::ReloadMattered);
     }
     let hourly = script.clone().with_heartbeat(Duration::from_hours(1));
     let ticking = play(seed, &hourly)?;

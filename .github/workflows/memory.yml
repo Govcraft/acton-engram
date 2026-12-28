@@ -46,6 +46,15 @@ jobs:
           RUSTDOCFLAGS: -D warnings
       # A chip with no standard library has no clock for the memory to read.
       - run: cargo build -p acton-engram --target thumbv7em-none-eabihf
+
+  # Every seed is also saved and loaded again after each call.
+  simulations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - run: cargo run --release -p engram-sim -- --seeds 200
 
   # The fingerprint test and the actor's journal were recorded on x86-64 Linux.
