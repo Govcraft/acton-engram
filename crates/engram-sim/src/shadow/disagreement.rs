@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::fmt;
 
-use acton_engram::{ExperienceId, FadeReason, Now, PieceId, TokenCount};
+use acton_engram::{Change, EngramId, Now, TokenCount, TraceId};
 
 /// The error for a memory that did something the second model didn't expect.
 #[derive(Debug, Clone, PartialEq)]
@@ -16,60 +16,68 @@ pub struct Disagreement {
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum DisagreementKind {
-    /// A change or a recall named a piece that should be gone, or never was.
-    NotAlive {
-        /// The piece.
-        piece: PieceId,
+    /// The memory reported a change that nothing explains.
+    Unexpected {
+        /// The change.
+        change: Box<Change>,
     },
-    /// A piece faded at the wrong moment or for the wrong reason.
+    /// Something should have been reported about a trace and wasn't.
+    Missing {
+        /// What should have happened to the trace.
+        what: &'static str,
+        /// The trace, or the first of two.
+        trace: TraceId,
+    },
+    /// Something faded at the wrong moment or for the wrong reason.
     WrongFade {
-        /// The piece.
-        piece: PieceId,
-        /// The reason and moment that the memory gave.
-        reason: FadeReason,
-        /// The activity at which the piece should become too faint.
+        /// The change that the memory reported.
+        change: Box<Change>,
+        /// The activity at which it should be too faint.
         faint_at: f64,
     },
-    /// A piece should have faded by now and didn't.
+    /// Something should have faded by now and didn't.
     Overdue {
-        /// The piece.
-        piece: PieceId,
+        /// The trace, or the first of the two that are associated.
+        trace: TraceId,
     },
-    /// A strength was wrong.
-    WrongStrength {
-        /// The piece.
-        piece: PieceId,
-        /// The strength the memory reported.
+    /// An engram ended too early, or didn't end when it should have.
+    WrongEnding {
+        /// The engram.
+        id: EngramId,
+    },
+    /// A strength, a probability or a moment was wrong.
+    WrongNumber {
+        /// What the number is.
+        what: &'static str,
+        /// The trace, or the first of the two that are associated.
+        trace: TraceId,
+        /// The number that the memory reported.
         actual: f64,
-        /// The strength it should have had.
+        /// The number that it should have been.
         expected: f64,
     },
-    /// The wrong pieces were strengthened.
-    WrongPiecesStrengthened,
-    /// The wrong pieces were weakened.
-    WrongPiecesWeakened,
-    /// An experience ended with pieces left, or didn't end without any.
-    WrongEnding {
-        /// The experience.
-        id: ExperienceId,
+    /// A trace woke that has no words left, or never was.
+    NotAlive {
+        /// The trace.
+        trace: TraceId,
     },
-    /// An experience formed, was replaced or was forgotten when it shouldn't
-    /// have been.
-    UnexpectedChange {
-        /// The experience.
-        id: ExperienceId,
-    },
-    /// A recall reported the wrong cost or the wrong number of missing pieces.
+    /// What woke of an engram has the wrong cost or the wrong number of silent
+    /// or left out details, or nothing in it was likely enough.
     WrongAccount {
-        /// The experience.
-        id: ExperienceId,
+        /// The engram.
+        id: EngramId,
     },
-    /// A recall spent more than its budget.
-    OverBudget {
-        /// What it spent.
+    /// A trace that was likely enough and still fitted didn't wake.
+    LeftOut {
+        /// The trace.
+        trace: TraceId,
+    },
+    /// Waking spent more than its budget, or not what it says it did.
+    WrongTotal {
+        /// What it says it spent.
         spent: TokenCount,
     },
-    /// The pieces alive at the end aren't the ones the changes add up to.
+    /// The traces with words at the end aren't the ones the changes add up to.
     WrongSurvivors,
 }
 
@@ -77,49 +85,47 @@ impl fmt::Display for Disagreement {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "at {}: ", self.now)?;
         match &self.kind {
-            DisagreementKind::NotAlive { piece } => {
-                write!(f, "piece {piece} was used but shouldn't be alive")
+            DisagreementKind::Unexpected { change } => write!(f, "nothing explains {change:?}"),
+            DisagreementKind::Missing { what, trace } => {
+                write!(f, "{trace} should have been {what}")
             }
-            DisagreementKind::WrongFade {
-                piece,
-                reason,
-                faint_at,
-            } => write!(
+            DisagreementKind::WrongFade { change, faint_at } => {
+                write!(f, "{change:?} is wrong; it is too faint at {faint_at}")
+            }
+            DisagreementKind::Overdue { trace } => {
+                write!(
+                    f,
+                    "{trace} or an association of it should have faded by now"
+                )
+            }
+            DisagreementKind::WrongEnding { id } => write!(
                 f,
-                "piece {piece} can't have faded because it {reason}; it is too faint at activity {faint_at}"
+                "engram {id} must end exactly when its gist is too faint and its details are silent"
             ),
-            DisagreementKind::Overdue { piece } => {
-                write!(f, "piece {piece} should have faded by now")
-            }
-            DisagreementKind::WrongStrength {
-                piece,
+            DisagreementKind::WrongNumber {
+                what,
+                trace,
                 actual,
                 expected,
             } => write!(
                 f,
-                "piece {piece} has strength {actual}, but should have {expected}"
+                "the {what} of {trace} is {actual}, but should be {expected}"
             ),
-            DisagreementKind::WrongPiecesStrengthened => {
-                f.write_str("the pieces strengthened aren't the ones that earned credit")
-            }
-            DisagreementKind::WrongPiecesWeakened => {
-                f.write_str("the pieces weakened aren't the ones that missed a chance")
-            }
-            DisagreementKind::WrongEnding { id } => write!(
-                f,
-                "experience {id} must end exactly when its last piece fades"
-            ),
-            DisagreementKind::UnexpectedChange { id } => {
-                write!(f, "nothing in the script explains the change to {id}")
+            DisagreementKind::NotAlive { trace } => {
+                write!(f, "{trace} woke but shouldn't have any words")
             }
             DisagreementKind::WrongAccount { id } => {
-                write!(f, "the cost or the missing pieces of {id} don't add up")
+                write!(f, "the cost or the missing details of {id} don't add up")
             }
-            DisagreementKind::OverBudget { spent } => {
-                write!(f, "a recall spent {spent}, which is over its budget")
+            DisagreementKind::LeftOut { trace } => {
+                write!(f, "{trace} was likely enough and fitted, but didn't wake")
             }
+            DisagreementKind::WrongTotal { spent } => write!(
+                f,
+                "waking spent {spent}, which is over its budget or doesn't add up"
+            ),
             DisagreementKind::WrongSurvivors => {
-                f.write_str("the survivors aren't the pieces that the changes add up to")
+                f.write_str("the survivors aren't the traces that the changes add up to")
             }
         }
     }

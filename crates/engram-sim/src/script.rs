@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use acton_engram::{
-    Activity, CreditTotal, Curve, EmbeddingLength, FadeSettings, MatchSettings, Probability, Rules,
-    Strength, Time, TokenCount, Viscosity,
+    Activity, CreditTotal, Curve, EmbeddingLength, FadeSettings, Hops, Probability, Rules,
+    Strength, Time, TokenCount, Viscosity, WakeSettings,
 };
 
 use crate::error::SimError;
@@ -13,7 +13,7 @@ use crate::error::SimError;
 pub struct Script {
     /// The rules of the memory.
     pub rules: Rules,
-    /// The viscosities that pieces are given.
+    /// The viscosities that traces are given.
     pub viscosities: Vec<Viscosity>,
     /// When the conversation begins.
     pub starts_at: Time,
@@ -26,7 +26,7 @@ pub struct Script {
     pub counted_tokens: u32,
     /// How often the memory is told to fade between messages, if ever.
     pub heartbeat: Option<Duration>,
-    /// What each recall may spend.
+    /// What each waking may spend.
     pub budget: TokenCount,
 }
 
@@ -34,31 +34,40 @@ impl Script {
     /// Returns a conversation of `days` days with several messages a day and no
     /// heartbeat. Its activity is the number of tokens in the messages.
     ///
-    /// The settings are placeholders that give a run plenty of fading, credit
-    /// and full budgets. They aren't recommendations.
+    /// The settings are placeholders that give a run plenty of fading, credit,
+    /// associations and full budgets. They aren't recommendations.
     ///
     /// # Errors
     ///
     /// Returns [`SimError`] if a setting is invalid.
     pub fn standard(days: u32) -> Result<Self, SimError> {
         let day = Duration::from_hours(24);
-        let fading = FadeSettings {
-            fade_activity: Activity::new(15_000.0)?,
+        let traces = FadeSettings {
+            fade_activity: Activity::new(8_000.0)?,
             curve: Curve::EXPONENTIAL,
+            formed: Strength::ONE,
             floor: Strength::new(0.05)?,
             boost: Strength::new(0.5)?,
             boost_halves_at: CreditTotal::new(5.0)?,
-            missed_chance: Activity::new(7_500.0)?,
             ceiling: Strength::new(1.5)?,
         };
-        let matching = MatchSettings {
+        let associations = FadeSettings {
+            fade_activity: Activity::new(5_000.0)?,
+            formed: Strength::new(0.5)?,
+            ceiling: Strength::ONE,
+            ..traces
+        };
+        let waking = WakeSettings {
             slope: 12.0,
             middle: 0.7,
+            hops: Hops::new(2)?,
+            ease: 0.5,
             least_probability: Probability::new(0.1)?,
+            missed_chance: Activity::new(4_000.0)?,
             embedding_length: EmbeddingLength::new(8)?,
         };
         Ok(Self {
-            rules: Rules::new(fading, matching)?,
+            rules: Rules::new(traces, associations, waking)?,
             viscosities: [1.0, 2.0, 4.0, 8.0, 16.0]
                 .into_iter()
                 .map(Viscosity::new)
@@ -68,21 +77,25 @@ impl Script {
             longest_wait: Duration::from_hours(8),
             counted_tokens: 2_000,
             heartbeat: None,
-            budget: TokenCount::new(120),
+            budget: TokenCount::new(60),
         })
     }
 
-    /// Changes the curve that pieces fade along.
+    /// Changes the curve that traces and associations fade along.
     ///
     /// # Errors
     ///
     /// Returns [`SimError`] if the rules don't work with it.
     pub fn with_curve(mut self, curve: Curve) -> Result<Self, SimError> {
-        let fading = FadeSettings {
+        let along = |settings: &FadeSettings| FadeSettings {
             curve,
-            ..self.rules.fading().clone()
+            ..settings.clone()
         };
-        self.rules = Rules::new(fading, self.rules.matching().clone())?;
+        self.rules = Rules::new(
+            along(self.rules.traces()),
+            along(self.rules.associations()),
+            self.rules.waking().clone(),
+        )?;
         Ok(self)
     }
 

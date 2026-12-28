@@ -105,6 +105,13 @@ fn detail_brings_a_gist_that_the_cue_does_not_match() -> TestResult {
             .iter()
             .all(|engram| engram.gist.probability() < least)
     );
+
+    let too_small = memory.wake(day(0)?, &embedding(ALONG)?, TokenCount::new(19))?;
+    assert_eq!(
+        too_small.engrams(),
+        [],
+        "a detail can't come without its gist"
+    );
     Ok(())
 }
 

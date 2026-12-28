@@ -1,11 +1,13 @@
+use std::ops::RangeInclusive;
+use std::time::Duration;
+
 use acton_engram::{
-    Credit, Embedding, ExperienceId, MemoryText, MissedChance, NewExperience, NewPiece, PieceId,
-    RandomBytes, Recalled, Time, TokenCount,
+    Credit, Embedding, EngramId, MemoryText, MissedChance, NewDetail, NewEngram, NewTrace,
+    Probability, RandomBytes, Time, TokenCount, Verdict, Viscosity,
 };
 use rand::seq::IndexedRandom;
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
-use std::time::Duration;
 
 use crate::error::SimError;
 use crate::script::Script;
@@ -14,7 +16,7 @@ use crate::script::Script;
 const TOPICS: usize = 12;
 
 /// Everything about a run that isn't decided by the memory: what is said, what
-/// is worth remembering, and which recalled pieces help. All of it comes from
+/// is worth remembering, and which woken traces help. All of it comes from
 /// the seed.
 #[derive(Debug)]
 pub struct World {
@@ -25,7 +27,7 @@ pub struct World {
 impl World {
     pub fn new(seed: u64, script: &Script) -> Self {
         let mut random = ChaCha8Rng::seed_from_u64(seed);
-        let length = script.rules.matching().embedding_length.as_usize();
+        let length = script.rules.waking().embedding_length.as_usize();
         let topics = (0..TOPICS)
             .map(|_| {
                 (0..length)
@@ -71,79 +73,98 @@ impl World {
         RandomBytes::new(self.random.random())
     }
 
-    /// Makes up an experience to remember, for about three messages in four.
-    pub fn experience(
+    /// Makes up an engram to form, for about three messages in four.
+    pub fn engram(
         &mut self,
         now: Time,
         topic: usize,
         script: &Script,
-    ) -> Result<Option<NewExperience>, SimError> {
+    ) -> Result<Option<NewEngram>, SimError> {
         if !self.random.random_bool(0.75) {
             return Ok(None);
         }
-        let pieces = (0..self.random.random_range(1..=6))
-            .map(|number| self.piece(now, topic, number, script))
-            .collect::<Result<_, _>>()?;
-        let gist = MemoryText::new(format!("something about topic {topic}"))?;
-        let gist_tokens = TokenCount::new(self.random.random_range(2..=8));
-        Ok(Some(NewExperience::new(gist, gist_tokens, pieces)?))
+        let count = self.random.random_range(1..=6);
+        let gist = self.trace(
+            format!("something about topic {topic}"),
+            topic,
+            2..=8,
+            script,
+        )?;
+        let mut new = NewEngram::new(gist, self.detail(now, topic, 1, script)?);
+        for number in 2..=count {
+            new = new.with(self.detail(now, topic, number, script)?)?;
+        }
+        Ok(Some(new))
     }
 
-    fn piece(
+    /// Makes up a detail. One in three is about something else entirely, so
+    /// that only its associations lead to it.
+    fn detail(
         &mut self,
         now: Time,
         topic: usize,
         number: u16,
         script: &Script,
-    ) -> Result<NewPiece, SimError> {
+    ) -> Result<NewDetail, SimError> {
+        let about = if self.random.random_ratio(1, 3) {
+            self.topic()
+        } else {
+            topic
+        };
+        let text = format!("detail {number} of topic {topic}");
+        let detail = self.trace(text, about, 3..=15, script)?;
+        Ok(if self.random.random_bool(0.1) {
+            detail.until(now.after(self.wait(Duration::from_hours(24 * 30))))
+        } else {
+            detail.into()
+        })
+    }
+
+    fn trace(
+        &mut self,
+        text: String,
+        topic: usize,
+        tokens: RangeInclusive<u32>,
+        script: &Script,
+    ) -> Result<NewTrace, SimError> {
         let viscosity = script
             .viscosities
             .choose(&mut self.random)
             .copied()
-            .unwrap_or(acton_engram::Viscosity::NORMAL);
-        let piece = NewPiece::new(
-            MemoryText::new(format!("detail {number} of topic {topic}"))?,
+            .unwrap_or(Viscosity::NORMAL);
+        let trace = NewTrace::new(
+            MemoryText::new(text)?,
             self.embedding(topic)?,
-            TokenCount::new(self.random.random_range(3..=15)),
+            TokenCount::new(self.random.random_range(tokens)),
             viscosity,
         );
         Ok(if self.random.random_bool(0.1) {
-            piece.ending_at(now.after(self.wait(Duration::from_hours(24 * 30))))
+            let other = self.topic();
+            trace.also_woken_by(self.embedding(other)?)
         } else {
-            piece
+            trace
         })
     }
 
-    /// Decides what each recalled piece earns. Most earn their probability. A
-    /// check of the answer finds that some did nothing and some were vital.
-    pub fn credit(&mut self, recalled: &[Recalled]) -> Vec<(PieceId, Credit)> {
-        recalled
-            .iter()
-            .flat_map(|experience| &experience.pieces)
-            .map(|piece| {
-                let credit = match self.random.random_range(0..10) {
-                    0 => Credit::NONE,
-                    1 => Credit::FULL,
-                    _ => Credit::from(piece.probability),
-                };
-                (piece.id.clone(), credit)
-            })
-            .collect()
+    /// Decides what a woken trace turned out to be worth. Nobody checks most
+    /// of them. A check finds that some did nothing, some were vital and some
+    /// missed their chance.
+    pub fn verdict(&mut self, probability: Probability) -> Verdict {
+        match self.random.random_range(0..10) {
+            0 => Verdict::Used(Credit::NONE),
+            1 => Verdict::Used(Credit::FULL),
+            2 => Verdict::Unused(MissedChance::from(probability)),
+            _ => Verdict::Unchecked,
+        }
     }
 
-    /// Decides which recalled pieces missed a chance to help. A check of the
-    /// answer finds one for about one piece in five.
-    pub fn missed(&mut self, recalled: &[Recalled]) -> Vec<(PieceId, MissedChance)> {
-        recalled
-            .iter()
-            .flat_map(|experience| &experience.pieces)
-            .filter(|_| self.random.random_ratio(1, 5))
-            .map(|piece| (piece.id.clone(), MissedChance::from(piece.probability)))
-            .collect()
+    /// Decides whether a new engram is associated with what was just used.
+    pub fn is_alongside(&mut self) -> bool {
+        self.random.random_bool(0.5)
     }
 
-    /// Picks a living experience for about one message in `one_in`.
-    pub fn pick(&mut self, alive: &[ExperienceId], one_in: u32) -> Option<ExperienceId> {
+    /// Picks a living engram for about one message in `one_in`.
+    pub fn pick(&mut self, alive: &[EngramId], one_in: u32) -> Option<EngramId> {
         self.random
             .random_ratio(1, one_in)
             .then(|| alive.choose(&mut self.random).cloned())

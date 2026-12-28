@@ -186,3 +186,34 @@ fn gist_stays_until_an_end_date_silences_the_last_detail() -> TestResult {
     assert_eq!(changes.last(), Some(&Change::Ended { id }));
     Ok(())
 }
+
+/// The end date comes first, but the gist is still strong enough then. It falls
+/// silent when it becomes too faint, after the soup did.
+#[test]
+fn gist_left_by_an_end_date_ends_in_its_own_turn() -> TestResult {
+    let closed = trace("the office is closed until Friday", 16.0)?.until(date(3)?);
+    let (mut memory, office) = memory_of(engram("Office", [closed])?)?;
+    let soup = engram("Lunch", [trace("soup", 0.5)?])?;
+    let lunch = form(&mut memory, day(0)?, 2, soup)?;
+
+    let changes = memory.fade(day(100)?)?;
+
+    let order: Vec<_> = changes
+        .iter()
+        .map(|change| match change {
+            Change::Silenced { trace, .. } => ("silenced", trace.engram().clone()),
+            Change::Ended { id } => ("ended", id.clone()),
+            _ => ("something else", office.clone()),
+        })
+        .collect();
+    assert_eq!(
+        order,
+        vec![
+            ("silenced", office.clone()),
+            ("silenced", lunch.clone()),
+            ("ended", office),
+            ("ended", lunch),
+        ]
+    );
+    Ok(())
+}

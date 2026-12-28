@@ -186,7 +186,10 @@ fn associations_form_strengthen_and_fade_by_name() -> TestResult {
     assert_eq!((first, second), (&between, &between));
     assert!((strength.as_f64() - 0.5).abs() < 1e-12, "the whole boost");
     assert_eq!(strength, before);
-    assert!(after > before && *after <= Strength::ONE);
+    // Half the boost, because it is halfway to its ceiling, and a sixth less
+    // because of the credit it has just had.
+    let expected = 0.5_f64.mul_add(0.5 / 1.2, 0.5);
+    assert!((after.as_f64() - expected).abs() < 1e-12, "{after:?}");
     let gone = memory.fade(Now::new(date(0)?, *faint_at))?;
     let at = *faint_at;
     assert!(gone.contains(&Change::Dissociated { between, at }));

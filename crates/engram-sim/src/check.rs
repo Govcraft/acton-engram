@@ -9,9 +9,9 @@ use crate::tally::Tally;
 /// Plays one seed several ways and checks that the memory kept its rules.
 ///
 /// 1. Playing the seed twice gives the same run, including every ID.
-/// 2. Fading every hour gives the same changes, recalls and survivors as fading
-///    only when a message arrives.
-/// 3. Both runs agree with [`shadow`], the second model of fading.
+/// 2. Fading every hour gives the same changes, the same waking and the same
+///    survivors as fading only when a message arrives.
+/// 3. Both runs agree with [`shadow`], the second model of waking and fading.
 ///
 /// # Errors
 ///
@@ -32,5 +32,5 @@ pub fn check_seed(seed: u64, script: &Script) -> Result<Tally, Failure> {
 }
 
 fn same_outcome(a: &Run, b: &Run) -> bool {
-    a.changes().eq(b.changes()) && a.recalls().eq(b.recalls()) && a.alive == b.alive
+    a.changes().eq(b.changes()) && a.wakings().eq(b.wakings()) && a.alive == b.alive
 }

@@ -1,25 +1,34 @@
-//! A second model of fading, written separately, that checks the memory.
+//! A second model of waking and fading, written separately, that checks the
+//! memory.
 //!
 //! It works from what the script asked for and what the memory reported. It
-//! uses the standard library's math instead of `libm`, and half-lives instead
-//! of the memory's formula, so a mistake would have to be made twice in
-//! different ways to go unnoticed.
+//! uses the standard library's math instead of `libm`, half-lives instead of the
+//! memory's formula, and one list of associations instead of one for each
+//! engram, so a mistake would have to be made twice in different ways to go
+//! unnoticed.
 
 mod disagreement;
-mod piece;
+mod life;
+mod waking;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::iter::Peekable;
+use std::slice::Iter;
 
 use acton_engram::{
-    Activity, Change, Credit, ExperienceId, FadeReason, MissedChance, NewExperience, Now, PieceId,
-    PieceNumber, Recalled, Strength, TokenCount,
+    Activity, Change, Credit, EngramId, FadeReason, MissedChance, NewDetail, NewEngram, NewTrace,
+    Now, Strength, Time, TokenCount, TraceId, TraceNumber, Viscosity,
 };
 
 pub use disagreement::{Disagreement, DisagreementKind};
 
-use crate::run::{Action, Run, Step};
+use crate::run::{Action, Judged, Run, Step};
 use crate::script::Script;
-use piece::ShadowPiece;
+use crate::seen::{Seen, SeenEngram};
+use life::{Life, SLACK};
+
+/// How far a strength or a probability may be off.
+const CLOSE: f64 = 1e-9;
 
 /// Checks a whole run against the second model.
 ///
@@ -29,7 +38,8 @@ use piece::ShadowPiece;
 pub fn verify(script: &Script, run: &Run) -> Result<(), Box<Disagreement>> {
     let mut shadow = Shadow {
         script,
-        alive: BTreeMap::new(),
+        engrams: BTreeMap::new(),
+        links: BTreeMap::new(),
     };
     let mut now = Now::new(script.starts_at, Activity::NONE);
     for step in &run.steps {
@@ -38,7 +48,13 @@ pub fn verify(script: &Script, run: &Run) -> Result<(), Box<Disagreement>> {
             .follow(step)
             .map_err(|kind| Box::new(Disagreement { now, kind }))?;
     }
-    if shadow.pieces().eq(run.alive.iter().cloned()) {
+    let survivors = shadow
+        .engrams
+        .values()
+        .flat_map(|engram| &engram.traces)
+        .filter(|trace| trace.life.is_some())
+        .map(|trace| &trace.id);
+    if survivors.eq(&run.alive) {
         Ok(())
     } else {
         let kind = DisagreementKind::WrongSurvivors;
@@ -47,299 +63,544 @@ pub fn verify(script: &Script, run: &Run) -> Result<(), Box<Disagreement>> {
 }
 
 type Checked = Result<(), DisagreementKind>;
+type Changes<'run> = Peekable<Iter<'run, Change>>;
 
+/// The memory as the second model sees it.
 struct Shadow<'script> {
     script: &'script Script,
-    alive: BTreeMap<ExperienceId, ShadowExperience>,
+    engrams: BTreeMap<EngramId, ShadowEngram>,
+    /// Every association, inside an engram or not.
+    links: BTreeMap<(TraceId, TraceId), Life>,
 }
 
-struct ShadowExperience {
-    formed_with: u16,
-    gist_tokens: TokenCount,
-    pieces: BTreeMap<PieceNumber, ShadowPiece>,
+/// An engram. The first trace is its gist.
+struct ShadowEngram {
+    traces: Vec<ShadowTrace>,
+}
+
+struct ShadowTrace {
+    id: TraceId,
+    cues: Vec<Vec<f64>>,
+    tokens: TokenCount,
+    viscosity: Viscosity,
+    ends_at: Option<Time>,
+    /// `None` once the trace has lost its words.
+    life: Option<Life>,
+}
+
+impl ShadowTrace {
+    fn has_ended(&self, now: Now) -> bool {
+        self.ends_at.is_some_and(|ends_at| ends_at <= now.time)
+    }
+
+    fn is_gist(&self) -> bool {
+        self.id.number() == TraceNumber::GIST
+    }
+
+    /// Whether this is a detail that has words at `now`.
+    fn is_living_detail(&self, now: Now) -> bool {
+        !self.is_gist()
+            && !self.has_ended(now)
+            && self.life.as_ref().is_some_and(|life| !life.is_faint(now))
+    }
+}
+
+impl ShadowEngram {
+    fn is_alive(&self, now: Now) -> bool {
+        self.traces.iter().any(|trace| {
+            let lasting_gist =
+                trace.is_gist() && trace.life.as_ref().is_some_and(|life| !life.is_faint(now));
+            lasting_gist || trace.is_living_detail(now)
+        })
+    }
 }
 
 impl Shadow<'_> {
-    fn pieces(&self) -> impl Iterator<Item = PieceId> {
-        self.alive.iter().flat_map(|(id, experience)| {
-            experience
-                .pieces
-                .keys()
-                .map(|number| PieceId::new(id.clone(), *number))
-        })
+    fn trace(&self, id: &TraceId) -> Option<&ShadowTrace> {
+        self.engrams
+            .get(id.engram())?
+            .traces
+            .get(usize::from(id.number().as_u16()))
     }
 
+    fn trace_mut(&mut self, id: &TraceId) -> Option<&mut ShadowTrace> {
+        self.engrams
+            .get_mut(id.engram())?
+            .traces
+            .get_mut(usize::from(id.number().as_u16()))
+    }
+
+    /// Follows one call, and accounts for every change it reported in order.
     fn follow(&mut self, step: &Step) -> Checked {
-        if let Action::Weaken { missed } = &step.action {
-            self.check_weakened(step.now, missed, &step.changes)?;
-        }
-        for change in &step.changes {
-            self.apply(step, change)?;
+        let now = step.now;
+        let mut changes = step.changes.iter().peekable();
+        if let Action::Wake { cue, seen } = &step.action {
+            let expected = waking::probabilities(self, now, cue);
+            self.check_waking(now, &expected, seen)?;
+        } else {
+            self.fade(now, &mut changes)?;
         }
         match &step.action {
-            Action::Recall { found } => return self.check_recall(step.now, found),
-            Action::Reinforce { credit } => self.check_strengthened(credit, &step.changes)?,
-            Action::Remember { new } => self.check_gone(new.replaces())?,
-            Action::Forget { id } => self.check_gone(Some(id))?,
-            Action::Fade | Action::Weaken { .. } => {}
+            Action::Settle { judged } => {
+                self.settle(now, judged, &mut changes)?;
+                self.fade(now, &mut changes)?;
+            }
+            Action::Form { new, alongside } => self.form(now, new, alongside, &mut changes)?,
+            Action::Forget { id } => {
+                if self.engrams.contains_key(id) {
+                    match changes.next() {
+                        Some(Change::Forgotten { id: gone }) if gone == id => self.remove(id),
+                        _ => return Err(missing("forgotten", &gist_of(id))),
+                    }
+                }
+            }
+            Action::Fade | Action::Wake { .. } => {}
         }
-        self.check_nothing_is_overdue(step.now)
-    }
-
-    fn apply(&mut self, step: &Step, change: &Change) -> Checked {
-        match (change, &step.action) {
-            (Change::PieceFaded { piece, reason }, _) => self.fade(step.now, piece, *reason),
-            (Change::Ended { id, .. }, _) => self.end(id),
-            (Change::Formed { id, pieces }, Action::Remember { new }) => {
-                self.form(step.now, id, *pieces, new)
-            }
-            (Change::Superseded { old, by }, Action::Remember { new })
-                if new.replaces() == Some(old) && self.alive.contains_key(by) =>
-            {
-                self.remove(old)
-            }
-            (Change::Forgotten { id }, Action::Forget { id: asked }) if id == asked => {
-                self.remove(id)
-            }
-            (
-                Change::Reinforced {
-                    piece,
-                    before,
-                    after,
-                    ..
-                },
-                Action::Reinforce { credit },
-            ) => {
-                let earned = credit
-                    .iter()
-                    .find_map(|(id, credit)| (id == piece).then_some(*credit))
-                    .ok_or(DisagreementKind::WrongPiecesStrengthened)?;
-                self.strengthen(step.now, piece, earned, (*before, *after))
-            }
-            (
-                Change::Weakened {
-                    piece,
-                    before,
-                    after,
-                    ..
-                },
-                Action::Weaken { missed },
-            ) => {
-                let missed = missed
-                    .iter()
-                    .find_map(|(id, missed)| (id == piece).then_some(*missed))
-                    .ok_or(DisagreementKind::WrongPiecesWeakened)?;
-                self.weaken(step.now, piece, missed, (*before, *after))
-            }
-            (Change::Weakened { .. }, _) => Err(DisagreementKind::WrongPiecesWeakened),
-            (
-                Change::Formed { id, .. }
-                | Change::Forgotten { id }
-                | Change::Superseded { old: id, .. },
-                _,
-            ) => Err(DisagreementKind::UnexpectedChange { id: id.clone() }),
-            _ => Err(DisagreementKind::WrongPiecesStrengthened),
-        }
-    }
-
-    fn form(&mut self, now: Now, id: &ExperienceId, pieces: u16, new: &NewExperience) -> Checked {
-        if pieces != new.piece_count() {
-            return Err(DisagreementKind::UnexpectedChange { id: id.clone() });
-        }
-        let pieces = new
-            .pieces()
-            .iter()
-            .zip(0..=u16::MAX)
-            .map(|(piece, number)| {
-                let piece = ShadowPiece::form(piece, now, self.script.rules.fading());
-                (PieceNumber::new(number), piece)
-            })
-            .collect();
-        let experience = ShadowExperience {
-            formed_with: new.piece_count(),
-            gist_tokens: new.gist_tokens(),
-            pieces,
-        };
-        match self.alive.insert(id.clone(), experience) {
-            None => Ok(()),
-            Some(_) => Err(DisagreementKind::UnexpectedChange { id: id.clone() }),
-        }
-    }
-
-    fn fade(&mut self, now: Now, id: &PieceId, reason: FadeReason) -> Checked {
-        let piece = self
-            .alive
-            .get_mut(id.experience())
-            .and_then(|experience| experience.pieces.remove(&id.number()))
-            .ok_or_else(|| DisagreementKind::NotAlive { piece: id.clone() })?;
-        if !piece.could_fade(now, reason) {
-            return Err(DisagreementKind::WrongFade {
-                piece: id.clone(),
-                reason,
-                faint_at: piece.faint_at(),
+        if let Some(change) = changes.next() {
+            return Err(DisagreementKind::Unexpected {
+                change: Box::new(change.clone()),
             });
+        }
+        match step.action {
+            Action::Wake { .. } => Ok(()),
+            _ => self.check_nothing_is_overdue(now),
+        }
+    }
+
+    /// Follows the reports of fading at the front of `changes`.
+    fn fade(&mut self, now: Now, changes: &mut Changes<'_>) -> Checked {
+        while let Some(change) = changes.next_if(|change| {
+            matches!(
+                change,
+                Change::Dissociated { .. } | Change::Silenced { .. } | Change::Ended { .. }
+            )
+        }) {
+            let unexpected = || DisagreementKind::Unexpected {
+                change: Box::new(change.clone()),
+            };
+            let (at, faint_at, is_reason) = match change {
+                Change::Dissociated { between, at } => {
+                    let link = self.links.remove(between).ok_or_else(unexpected)?;
+                    (*at, link.faint_at(), true)
+                }
+                Change::Silenced { trace, reason } => {
+                    let trace = self
+                        .trace_mut(trace)
+                        .filter(|trace| !trace.is_gist())
+                        .ok_or_else(unexpected)?;
+                    let life = trace.life.take().ok_or_else(unexpected)?;
+                    let ended = trace.has_ended(now);
+                    match reason {
+                        FadeReason::EndDate { at } if ended && trace.ends_at == Some(*at) => {
+                            continue;
+                        }
+                        FadeReason::TooFaint { at } => (*at, life.faint_at(), !ended),
+                        _ => return Err(wrong_fade(change, life.faint_at())),
+                    }
+                }
+                Change::Ended { id } => {
+                    self.end(now, id)?;
+                    continue;
+                }
+                _ => return Err(unexpected()),
+            };
+            let on_time = (at.as_f64() - faint_at).abs() < SLACK && at <= now.activity;
+            if !is_reason || !on_time {
+                return Err(wrong_fade(change, faint_at));
+            }
         }
         Ok(())
     }
 
-    fn end(&mut self, id: &ExperienceId) -> Checked {
-        match self.alive.remove(id) {
-            Some(experience) if experience.pieces.is_empty() => Ok(()),
-            _ => Err(DisagreementKind::WrongEnding { id: id.clone() }),
-        }
-    }
-
-    fn remove(&mut self, id: &ExperienceId) -> Checked {
-        match self.alive.remove(id) {
-            Some(_) => Ok(()),
-            None => Err(DisagreementKind::UnexpectedChange { id: id.clone() }),
-        }
-    }
-
-    fn strengthen(
-        &mut self,
-        now: Now,
-        id: &PieceId,
-        credit: Credit,
-        (before, after): (Strength, Strength),
-    ) -> Checked {
-        let rules = self.script.rules.fading();
-        let piece = self.piece_mut(id)?;
-        check_strength(id, before, piece.strength(now, rules))?;
-        check_strength(id, after, piece.strengthen(now, credit, rules))
-    }
-
-    fn weaken(
-        &mut self,
-        now: Now,
-        id: &PieceId,
-        missed: MissedChance,
-        (before, after): (Strength, Strength),
-    ) -> Checked {
-        let rules = self.script.rules.fading();
-        let piece = self.piece_mut(id)?;
-        check_strength(id, before, piece.strength(now, rules))?;
-        check_strength(id, after, piece.weaken(now, missed, rules))
-    }
-
-    /// Checks which pieces were weakened. This has to happen before the changes
-    /// are applied, because a missed chance can end a piece.
-    fn check_weakened(
-        &self,
-        now: Now,
-        missed: &[(PieceId, MissedChance)],
-        changes: &[Change],
-    ) -> Checked {
-        let expected = missed
-            .iter()
-            .filter(|(id, missed)| {
-                *missed > MissedChance::NONE
-                    && self.piece(id).is_some_and(|piece| piece.is_alive(now))
+    fn end(&mut self, now: Now, id: &EngramId) -> Checked {
+        let over = self.engrams.get(id).is_some_and(|engram| {
+            engram.traces.iter().all(|trace| {
+                trace.life.as_ref().is_none_or(|life| {
+                    trace.is_gist() && life.faint_at() <= now.activity.as_f64() + SLACK
+                })
             })
-            .map(|(id, _)| id);
-        let actual = changes.iter().filter_map(|change| match change {
-            Change::Weakened { piece, .. } => Some(piece),
-            _ => None,
         });
-        if expected.eq(actual) {
+        if over {
+            self.remove(id);
             Ok(())
         } else {
-            Err(DisagreementKind::WrongPiecesWeakened)
+            Err(DisagreementKind::WrongEnding { id: id.clone() })
         }
     }
 
-    fn check_strengthened(&self, credit: &[(PieceId, Credit)], changes: &[Change]) -> Checked {
-        let expected = credit
-            .iter()
-            .filter(|(id, credit)| *credit > Credit::NONE && self.piece(id).is_some())
-            .map(|(id, _)| id);
-        let actual = changes.iter().filter_map(|change| match change {
-            Change::Reinforced { piece, .. } => Some(piece),
-            _ => None,
-        });
-        if expected.eq(actual) {
-            Ok(())
-        } else {
-            Err(DisagreementKind::WrongPiecesStrengthened)
-        }
+    fn remove(&mut self, id: &EngramId) {
+        self.engrams.remove(id);
+        self.links
+            .retain(|(a, b), _| a.engram() != id && b.engram() != id);
     }
 
-    fn check_gone(&self, id: Option<&ExperienceId>) -> Checked {
-        match id {
-            Some(id) if self.alive.contains_key(id) => {
-                Err(DisagreementKind::UnexpectedChange { id: id.clone() })
+    fn form(
+        &mut self,
+        now: Now,
+        new: &NewEngram,
+        alongside: &[(TraceId, Credit)],
+        changes: &mut Changes<'_>,
+    ) -> Checked {
+        let Some(change) = changes.next() else {
+            return Err(DisagreementKind::WrongSurvivors);
+        };
+        let id = match change {
+            Change::Formed { id, details }
+                if usize::from(*details) == new.details().len()
+                    && !self.engrams.contains_key(id) =>
+            {
+                id
             }
-            _ => Ok(()),
+            _ => {
+                return Err(DisagreementKind::Unexpected {
+                    change: Box::new(change.clone()),
+                });
+            }
+        };
+        if let Some(old) = new.replaces().filter(|old| self.engrams.contains_key(old)) {
+            match changes.next() {
+                Some(Change::Superseded { old: gone, by }) if gone == old && by == id => {
+                    self.remove(old);
+                }
+                _ => return Err(missing("replaced", &gist_of(old))),
+            }
         }
+        self.insert(now, id, new);
+        for (used, credit) in alongside {
+            if self.trace(used).is_some_and(|trace| trace.life.is_some()) {
+                self.join(now, &gist_of(id), used, credit.as_f64(), changes)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn insert(&mut self, now: Now, id: &EngramId, new: &NewEngram) {
+        let gist = (new.gist(), None);
+        let details = new
+            .details()
+            .iter()
+            .map(|detail| (NewDetail::trace(detail), detail.ends_at()));
+        let rules = &self.script.rules;
+        let traces: Vec<_> = std::iter::once(gist)
+            .chain(details)
+            .zip(0..=u16::MAX)
+            .map(|((trace, ends_at), number)| ShadowTrace {
+                id: TraceId::new(id.clone(), TraceNumber::new(number)),
+                cues: NewTrace::cues(trace).map(waking::unit).collect(),
+                tokens: trace.tokens(),
+                viscosity: trace.viscosity(),
+                ends_at,
+                life: Some(Life::begin(
+                    rules.traces().formed.as_f64(),
+                    trace.viscosity(),
+                    now,
+                    rules.traces(),
+                )),
+            })
+            .collect();
+        for a in &traces {
+            for b in traces.iter().filter(|b| b.id > a.id) {
+                let viscosity = thicker(a.viscosity, b.viscosity);
+                let rules = rules.associations();
+                let life = Life::begin(rules.formed.as_f64(), viscosity, now, rules);
+                self.links.insert((a.id.clone(), b.id.clone()), life);
+            }
+        }
+        self.engrams.insert(id.clone(), ShadowEngram { traces });
+    }
+
+    fn settle(&mut self, now: Now, judged: &[Judged], changes: &mut Changes<'_>) -> Checked {
+        let alive: Vec<_> = judged
+            .iter()
+            .filter(|judged| {
+                self.trace(&judged.trace)
+                    .is_some_and(|trace| trace.life.is_some())
+            })
+            .collect();
+        let used: Vec<_> = alive
+            .iter()
+            .filter(|judged| judged.credit > Credit::NONE)
+            .collect();
+        for judged in &used {
+            let credit = judged.credit.as_f64();
+            let rules = self.script.rules.traces();
+            self.check_moved(now, &judged.trace, "strengthened", changes, |life| {
+                life.strengthen(now, credit, rules);
+            })?;
+        }
+        for (place, a) in used.iter().enumerate() {
+            for b in used.iter().skip(place + 1) {
+                let credit = a.credit.as_f64() * b.credit.as_f64();
+                self.join(now, &a.trace, &b.trace, credit, changes)?;
+            }
+        }
+        for judged in alive
+            .iter()
+            .filter(|judged| judged.missed > MissedChance::NONE)
+        {
+            let full = self.script.rules.waking().missed_chance.as_f64();
+            let extra = full * judged.missed.as_f64();
+            self.check_moved(now, &judged.trace, "weakened", changes, |life| {
+                life.weaken(now, extra);
+            })?;
+        }
+        Ok(())
+    }
+
+    /// Checks that the next change moves the strength of `id` as `movement`
+    /// does.
+    fn check_moved(
+        &mut self,
+        now: Now,
+        id: &TraceId,
+        what: &'static str,
+        changes: &mut Changes<'_>,
+        movement: impl FnOnce(&mut Life),
+    ) -> Checked {
+        let (before, after, faint_at) = match (what, changes.next()) {
+            (
+                "strengthened",
+                Some(Change::Strengthened {
+                    trace,
+                    before,
+                    after,
+                    faint_at,
+                }),
+            )
+            | (
+                "weakened",
+                Some(Change::Weakened {
+                    trace,
+                    before,
+                    after,
+                    faint_at,
+                }),
+            ) if trace == id => (*before, *after, *faint_at),
+            _ => return Err(missing(what, id)),
+        };
+        let rules = self.script.rules.traces();
+        let life = self
+            .trace_mut(id)
+            .and_then(|trace| trace.life.as_mut())
+            .ok_or_else(|| DisagreementKind::NotAlive { trace: id.clone() })?;
+        check_strength(id, before, life.strength(now, rules))?;
+        movement(life);
+        check_strength(id, after, life.strength(now, rules))?;
+        check_moment(now, id, faint_at, life)
+    }
+
+    fn join(
+        &mut self,
+        now: Now,
+        a: &TraceId,
+        b: &TraceId,
+        credit: f64,
+        changes: &mut Changes<'_>,
+    ) -> Checked {
+        let rules = self.script.rules.associations();
+        let pair = if a < b {
+            (a.clone(), b.clone())
+        } else {
+            (b.clone(), a.clone())
+        };
+        if let Some(life) = self.links.get_mut(&pair) {
+            let Some(Change::Reassociated {
+                between,
+                before,
+                after,
+                faint_at,
+            }) = changes.next()
+            else {
+                return Err(missing("associated again", &pair.0));
+            };
+            if *between != pair {
+                return Err(missing("associated again", &pair.0));
+            }
+            check_strength(&pair.0, *before, life.strength(now, rules))?;
+            life.strengthen(now, credit, rules);
+            check_strength(&pair.0, *after, life.strength(now, rules))?;
+            return check_moment(now, &pair.0, *faint_at, life);
+        }
+        let viscosity = |id| self.trace(id).map(|trace| trace.viscosity);
+        let (Some(first), Some(second)) = (viscosity(a), viscosity(b)) else {
+            return Err(DisagreementKind::NotAlive { trace: pair.0 });
+        };
+        let Some(life) = Life::from_credit(credit, thicker(first, second), now, rules) else {
+            return Ok(());
+        };
+        match changes.next() {
+            Some(Change::Associated {
+                between,
+                strength,
+                faint_at,
+            }) if *between == pair => {
+                check_strength(&pair.0, *strength, life.strength(now, rules))?;
+                check_moment(now, &pair.0, *faint_at, &life)?;
+            }
+            _ => return Err(missing("associated", &pair.0)),
+        }
+        self.links.insert(pair, life);
+        Ok(())
     }
 
     fn check_nothing_is_overdue(&self, now: Now) -> Checked {
-        for (id, experience) in &self.alive {
-            if experience.pieces.is_empty() {
+        for (id, engram) in &self.engrams {
+            for trace in engram.traces.iter().filter(|trace| !trace.is_gist()) {
+                let overdue = |life: &Life| trace.has_ended(now) || life.is_overdue(now);
+                if trace.life.as_ref().is_some_and(overdue) {
+                    return Err(DisagreementKind::Overdue {
+                        trace: trace.id.clone(),
+                    });
+                }
+            }
+            let details_left = engram
+                .traces
+                .iter()
+                .any(|trace| !trace.is_gist() && trace.life.is_some());
+            let gist_left = engram
+                .traces
+                .first()
+                .and_then(|gist| gist.life.as_ref())
+                .is_some_and(|life| !life.is_overdue(now));
+            if !details_left && !gist_left {
                 return Err(DisagreementKind::WrongEnding { id: id.clone() });
             }
-            for (number, piece) in &experience.pieces {
-                if piece.is_overdue(now) {
-                    return Err(DisagreementKind::Overdue {
-                        piece: PieceId::new(id.clone(), *number),
+        }
+        match self.links.iter().find(|(_, life)| life.is_overdue(now)) {
+            Some(((trace, _), _)) => Err(DisagreementKind::Overdue {
+                trace: trace.clone(),
+            }),
+            None => Ok(()),
+        }
+    }
+
+    fn check_waking(&self, now: Now, expected: &BTreeMap<&TraceId, f64>, seen: &Seen) -> Checked {
+        for engram in &seen.engrams {
+            self.check_engram(now, expected, engram)?;
+        }
+        let spent = total(seen.engrams.iter().map(|engram| engram.tokens));
+        let left = self
+            .script
+            .budget
+            .checked_sub(spent)
+            .filter(|_| spent == seen.tokens)
+            .ok_or(DisagreementKind::WrongTotal { spent: seen.tokens })?;
+        self.check_left_out(now, expected, seen, left)
+    }
+
+    fn check_engram(
+        &self,
+        now: Now,
+        expected: &BTreeMap<&TraceId, f64>,
+        seen: &SeenEngram,
+    ) -> Checked {
+        let wrong = || DisagreementKind::WrongAccount {
+            id: seen.id.clone(),
+        };
+        let engram = self
+            .engrams
+            .get(&seen.id)
+            .filter(|engram| engram.is_alive(now))
+            .ok_or_else(wrong)?;
+        let mut tokens = TokenCount::ZERO;
+        for shown in seen.traces() {
+            let trace = self
+                .trace(&shown.id)
+                .filter(|trace| trace.is_gist() || trace.is_living_detail(now))
+                .ok_or_else(|| DisagreementKind::NotAlive {
+                    trace: shown.id.clone(),
+                })?;
+            let life = trace.life.as_ref().ok_or_else(wrong)?;
+            let strength = life.strength(now, self.script.rules.traces());
+            check_strength(&shown.id, shown.strength, strength)?;
+            let probability = expected.get(&shown.id).copied().unwrap_or(0.0);
+            check_number(
+                "probability",
+                &shown.id,
+                (shown.probability.as_f64(), probability),
+                CLOSE,
+            )?;
+            tokens = tokens.saturating_add(trace.tokens);
+        }
+
+        let living = engram
+            .traces
+            .iter()
+            .filter(|trace| trace.is_living_detail(now))
+            .count();
+        let details = engram.traces.len() - 1;
+        let least = self.script.rules.waking().least_probability;
+        let adds_up = seen.tokens == tokens
+            && seen.gist.id == gist_of(&seen.id)
+            && seen.traces().any(|trace| trace.probability >= least)
+            && seen.details.iter().all(|trace| trace.probability >= least)
+            && seen.details.is_sorted_by(|a, b| a.id < b.id)
+            && seen.details.len() + usize::from(seen.left_out) == living
+            && living + usize::from(seen.silent) == details;
+        if adds_up { Ok(()) } else { Err(wrong()) }
+    }
+
+    /// Checks that no trace stayed dormant that was likely enough and would
+    /// still have fitted in the tokens that are `left`.
+    fn check_left_out(
+        &self,
+        now: Now,
+        expected: &BTreeMap<&TraceId, f64>,
+        seen: &Seen,
+        left: TokenCount,
+    ) -> Checked {
+        let least = self.script.rules.waking().least_probability.as_f64() + CLOSE;
+        let shown: BTreeSet<_> = seen
+            .engrams
+            .iter()
+            .flat_map(SeenEngram::traces)
+            .map(|trace| &trace.id)
+            .collect();
+        for engram in self.engrams.values().filter(|engram| engram.is_alive(now)) {
+            let Some(gist) = engram.traces.first() else {
+                continue;
+            };
+            for trace in &engram.traces {
+                let could_wake = (trace.is_gist() || trace.is_living_detail(now))
+                    && !shown.contains(&trace.id)
+                    && expected
+                        .get(&trace.id)
+                        .is_some_and(|chance| *chance > least);
+                let cost = if trace.is_gist() || shown.contains(&gist.id) {
+                    trace.tokens
+                } else {
+                    trace.tokens.saturating_add(gist.tokens)
+                };
+                if could_wake && cost <= left {
+                    return Err(DisagreementKind::LeftOut {
+                        trace: trace.id.clone(),
                     });
                 }
             }
         }
         Ok(())
     }
+}
 
-    fn check_recall(&self, now: Now, found: &[Recalled]) -> Checked {
-        let spent = total(found.iter().map(|experience| experience.tokens));
-        if spent > self.script.budget {
-            return Err(DisagreementKind::OverBudget { spent });
-        }
-        found
-            .iter()
-            .try_for_each(|recalled| self.check_recalled(now, recalled))
+fn gist_of(id: &EngramId) -> TraceId {
+    TraceId::new(id.clone(), TraceNumber::GIST)
+}
+
+fn thicker(a: Viscosity, b: Viscosity) -> Viscosity {
+    if a < b { b } else { a }
+}
+
+fn missing(what: &'static str, trace: &TraceId) -> DisagreementKind {
+    DisagreementKind::Missing {
+        what,
+        trace: trace.clone(),
     }
+}
 
-    fn check_recalled(&self, now: Now, recalled: &Recalled) -> Checked {
-        let wrong = || DisagreementKind::WrongAccount {
-            id: recalled.id.clone(),
-        };
-        let experience = self.alive.get(&recalled.id).ok_or_else(wrong)?;
-        let mut tokens = experience.gist_tokens;
-        for piece in &recalled.pieces {
-            let expected = self
-                .piece(&piece.id)
-                .filter(|piece| piece.is_alive(now))
-                .ok_or_else(|| DisagreementKind::NotAlive {
-                    piece: piece.id.clone(),
-                })?;
-            let strength = expected.strength(now, self.script.rules.fading());
-            check_strength(&piece.id, piece.strength, strength)?;
-            tokens = tokens.saturating_add(expected.tokens());
-        }
-
-        let alive = experience
-            .pieces
-            .values()
-            .filter(|piece| piece.is_alive(now))
-            .count();
-        let shown = recalled.pieces.len();
-        let adds_up = recalled.tokens == tokens
-            && shown > 0
-            && recalled.pieces.is_sorted_by(|a, b| a.id < b.id)
-            && shown + usize::from(recalled.left_out) == alive
-            && alive + usize::from(recalled.faded) == usize::from(experience.formed_with);
-        if adds_up { Ok(()) } else { Err(wrong()) }
-    }
-
-    fn piece_mut(&mut self, id: &PieceId) -> Result<&mut ShadowPiece, DisagreementKind> {
-        self.alive
-            .get_mut(id.experience())
-            .and_then(|experience| experience.pieces.get_mut(&id.number()))
-            .ok_or_else(|| DisagreementKind::NotAlive { piece: id.clone() })
-    }
-
-    fn piece(&self, id: &PieceId) -> Option<&ShadowPiece> {
-        self.alive.get(id.experience())?.pieces.get(&id.number())
+fn wrong_fade(change: &Change, faint_at: f64) -> DisagreementKind {
+    DisagreementKind::WrongFade {
+        change: Box::new(change.clone()),
+        faint_at,
     }
 }
 
@@ -347,13 +608,31 @@ fn total(tokens: impl Iterator<Item = TokenCount>) -> TokenCount {
     tokens.fold(TokenCount::ZERO, TokenCount::saturating_add)
 }
 
-fn check_strength(piece: &PieceId, actual: Strength, expected: f64) -> Checked {
-    if (actual.as_f64() - expected).abs() < 1e-9 {
+fn check_strength(id: &TraceId, actual: Strength, expected: f64) -> Checked {
+    check_number("strength", id, (actual.as_f64(), expected), CLOSE)
+}
+
+/// Checks when something will be too faint. If that has passed, it doesn't
+/// matter when it was.
+fn check_moment(now: Now, id: &TraceId, actual: Activity, life: &Life) -> Checked {
+    let now = now.activity.as_f64();
+    let (actual, expected) = (actual.as_f64().max(now), life.faint_at().max(now));
+    check_number("moment to fade", id, (actual, expected), SLACK)
+}
+
+fn check_number(
+    what: &'static str,
+    trace: &TraceId,
+    (actual, expected): (f64, f64),
+    slack: f64,
+) -> Checked {
+    if (actual - expected).abs() < slack {
         Ok(())
     } else {
-        Err(DisagreementKind::WrongStrength {
-            piece: piece.clone(),
-            actual: actual.as_f64(),
+        Err(DisagreementKind::WrongNumber {
+            what,
+            trace: trace.clone(),
+            actual,
             expected,
         })
     }

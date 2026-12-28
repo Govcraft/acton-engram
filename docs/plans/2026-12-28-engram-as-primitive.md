@@ -1,0 +1,60 @@
+# Plan: the engram as the primitive
+
+This replaces the rules and types in [the first plan](2026-12-28-acton-engram.md). The two crates and their purposes stay the same, and so do fading, credit, missed chances, end dates and the two clocks.
+
+An engram is a remembered pattern of associations, dormant until something triggers it back into existence. The first version of the crate stored experiences as lists of pieces and found them by similarity alone. Associations weren't in it. Now they are what it is made of.
+
+## The words
+
+| Word | Meaning |
+|---|---|
+| Trace | A short text, what it costs, the cues that can trigger it, and how alive it is |
+| Engram | A gist and one or more details. Each is a trace, and each is associated with every other |
+| Association | A link between two traces, with its own strength. It can cross from one engram to another |
+| Dormant | Held in memory. Its text can't be read |
+| Woken | Triggered back into existence by a cue, directly or through associations |
+| Silent | A detail that has lost its words and kept its cues |
+| Settling | Letting what woke go dormant again, changed by its use |
+
+## Rules
+
+1. **Waking.** A trace's match is the similarity between the cue and the closest of its own cues, turned into a probability. Waking then spreads along associations for up to `hops` steps. A trace takes its best route: its own match, or another trace's match multiplied by the strength of every association on the way.
+2. **Why the best route and not the sum.** Two associated traces would echo each other, and a large engram would wake itself from nothing. With the best route, nothing ever wakes more than the best match. The cost is that several weak hints don't add up. That can be tried later.
+3. **Ease.** The odds are then multiplied by `strength^ease`. At 0, strength only decides when a trace fades.
+4. **Choosing.** Traces are chosen by the probability that each token buys, within the budget. An engram that wakes always shows its gist, which is paid for once. A gist can wake alone.
+5. **Settling.** Each woken trace gets a verdict: unchecked, used or unused. Unchecked traces earn their probability. Credit makes traces stronger. Two traces that earned credit together become associated, or more strongly so, in proportion to the product of their credits. A new engram can be formed alongside what was just settled, which associates its gist with each trace that helped.
+6. **Fading.** Traces and associations fade in the same way, each with its own settings. An association has the viscosity of its more viscous end, so the way to a trace isn't lost before the trace is.
+7. **Silence.** A detail that fades loses its words for good. Its cues stay for as long as the engram does, and they can still wake the rest.
+8. **Ending.** An engram ends when all its details are silent and its gist is too faint. Its associations end with it. Memory stays bounded.
+9. **Switching parts off.** Every part above has a setting that turns it off, so that each can be measured by itself.
+
+## What the compiler enforces
+
+| Rule | How |
+|---|---|
+| An engram associates at least two traces | `NewEngram::new` takes a gist and a detail |
+| A gist always has words | Only the type for a detail has a silent form |
+| A gist has no end date | Only `NewDetail` can hold one, and a gist is a `NewTrace` |
+| An association inside an engram can't lead outside it | Its ends are trace numbers, not full IDs |
+| What is dormant can't be read | No method returns text except on `Woken`. `Debug` on `Memory` prints none |
+| Only what woke can earn credit | Verdicts are given on `Woken`, which only `Memory::wake` can make |
+| Nothing is credited twice for one waking | `Memory::settle` takes `Woken` by value, and it has no `Clone` |
+| A memory has one owner | `Memory` has no `Clone` |
+| Nothing hides a clock or randomness | The crate is `no_std`, and both are arguments |
+
+[`guarantees.rs`](../../crates/acton-engram/src/guarantees.rs) holds a test for each rule that a caller could break. Every use that must not compile stands beside the closest use that must, and names the compiler error it has to fail with.
+
+The compiler can't check these, so the crate returns errors: clocks that go back, embeddings of the wrong length, end dates in the past, more than 63 details, and settling in the wrong memory. Nothing can check whether a detail is true, or whether the caller's cues and token counts are right.
+
+## Who owns a memory
+
+`Memory` is plain synchronous Rust, and `Send`. What it returns borrows nothing from it. An actor can therefore own one, in a crate of its own on top of acton-reactive: one actor for each memory, which supplies the clock and the randomness. The primitive itself has no actors inside, because messages that arrive in another order would change what is remembered.
+
+Messages in acton-reactive 12 must be cloneable (`ActonMessage: DynClone + Any + Send + Sync + Debug`), and `Woken` isn't. The actor will keep it, send the text out, and hand out a ticket that settles it once.
+
+## Checks
+
+- Behavior tests for each rule, including the case that similarity alone can't solve: a cue about a restaurant brings back an allergy that was learned at a dinner.
+- A second model in `engram-sim`, which shares no code with the memory. It keeps one list of associations, follows routes backward from each trace, and works with half-lives. It accounts for every reported change in order, and checks each strength, probability and moment, and that nothing likely enough and affordable was left out.
+- Each simulated seed is played twice, and again with an hourly heartbeat.
+- Two fingerprints of long runs, compared between Linux on x86-64 and macOS on ARM.

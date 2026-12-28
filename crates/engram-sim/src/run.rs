@@ -1,12 +1,13 @@
 use std::time::Duration;
 
 use acton_engram::{
-    Activity, Change, Credit, Embedding, Engram, ExperienceId, MissedChance, NewExperience, Now,
-    PieceId, Recalled,
+    Activity, Change, Credit, Embedding, EngramId, Memory, MemoryId, MissedChance, NewEngram, Now,
+    Settled, TraceId, Verdict,
 };
 
 use crate::error::SimError;
 use crate::script::Script;
+use crate::seen::Seen;
 use crate::world::World;
 
 /// Everything that happened in one simulated conversation.
@@ -14,8 +15,8 @@ use crate::world::World;
 pub struct Run {
     /// Every call to the memory, in order.
     pub steps: Vec<Step>,
-    /// The pieces still alive at the end.
-    pub alive: Vec<PieceId>,
+    /// The traces that still have words at the end.
+    pub alive: Vec<TraceId>,
 }
 
 /// One call to the memory.
@@ -29,37 +30,48 @@ pub struct Step {
     pub changes: Vec<Change>,
 }
 
-/// What a memory was asked to do, and what a recall found.
+/// What a memory was asked to do, and what it showed.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum Action {
-    /// Remove what has faded.
+    /// Carry out the fading so far.
     Fade,
-    /// Find what a message needs.
-    Recall {
-        /// What the memory found.
-        found: Vec<Recalled>,
+    /// Wake what a message needs.
+    Wake {
+        /// The message.
+        cue: Embedding,
+        /// What woke.
+        seen: Seen,
     },
-    /// Strengthen the pieces that helped.
-    Reinforce {
-        /// What each piece earned.
-        credit: Vec<(PieceId, Credit)>,
+    /// Settle what woke.
+    Settle {
+        /// What each woken trace turned out to be worth.
+        judged: Vec<Judged>,
     },
-    /// Weaken the pieces that missed a chance to help.
-    Weaken {
-        /// What each piece missed.
-        missed: Vec<(PieceId, MissedChance)>,
+    /// Form an engram.
+    Form {
+        /// The engram.
+        new: Box<NewEngram>,
+        /// What it was to be associated with, and how much each trace had
+        /// helped.
+        alongside: Vec<(TraceId, Credit)>,
     },
-    /// Remember something.
-    Remember {
-        /// The experience.
-        new: NewExperience,
-    },
-    /// Remove an experience.
+    /// Remove an engram.
     Forget {
-        /// The experience.
-        id: ExperienceId,
+        /// The engram.
+        id: EngramId,
     },
+}
+
+/// What a woken trace turned out to be worth.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Judged {
+    /// The trace.
+    pub trace: TraceId,
+    /// What it earned.
+    pub credit: Credit,
+    /// What it missed.
+    pub missed: MissedChance,
 }
 
 impl Run {
@@ -68,10 +80,10 @@ impl Run {
         self.steps.iter().flat_map(|step| &step.changes)
     }
 
-    /// Lists what each recall found, in order.
-    pub fn recalls(&self) -> impl Iterator<Item = &[Recalled]> {
+    /// Lists what woke each time, in order.
+    pub fn wakings(&self) -> impl Iterator<Item = &Seen> {
         self.steps.iter().filter_map(|step| match &step.action {
-            Action::Recall { found } => Some(found.as_slice()),
+            Action::Wake { seen, .. } => Some(seen),
             _ => None,
         })
     }
@@ -79,16 +91,19 @@ impl Run {
 
 /// Plays one conversation from a seed.
 ///
-/// Each message recalls, gives credit for what it recalled, weakens what missed
-/// its chance, and may remember something new. Now and then an experience is replaced or forgotten.
+/// Each message wakes what it needs, settles that with a verdict on each trace,
+/// and may form a new engram, often associated with what was just used. Now and
+/// then an engram is replaced or forgotten.
 ///
 /// # Errors
 ///
 /// Returns [`SimError`] if the memory refuses a call.
 pub fn play(seed: u64, script: &Script) -> Result<Run, SimError> {
+    let mut world = World::new(seed, script);
+    let id = MemoryId::new(script.starts_at, world.random_bytes())?;
     let mut player = Player {
-        memory: Engram::new(script.rules.clone()),
-        world: World::new(seed, script),
+        memory: Memory::new(id, script.rules.clone()),
+        world,
         now: Now::new(script.starts_at, Activity::NONE),
         steps: Vec::new(),
     };
@@ -99,13 +114,13 @@ pub fn play(seed: u64, script: &Script) -> Result<Run, SimError> {
         player.message(script)?;
     }
     Ok(Run {
-        alive: player.memory.pieces().collect(),
+        alive: player.memory.traces().collect(),
         steps: player.steps,
     })
 }
 
 struct Player {
-    memory: Engram,
+    memory: Memory,
     world: World,
     now: Now,
     steps: Vec<Step>,
@@ -129,26 +144,9 @@ impl Player {
         let tokens = self.world.message_tokens().min(script.counted_tokens);
         self.now.activity = self.now.activity.after(Activity::new(tokens.into())?);
         let topic = self.world.topic();
-        let cue: Embedding = self.world.embedding(topic)?;
-        let found = self.memory.recall(self.now, &cue, script.budget)?;
-        let credit = self.world.credit(&found);
-        let missed = self.world.missed(&found);
-        self.record(Action::Recall { found }, Vec::new());
-
-        let changes = self.memory.reinforce(self.now, &credit)?;
-        self.record(Action::Reinforce { credit }, changes);
-
-        let changes = self.memory.weaken(self.now, &missed)?;
-        self.record(Action::Weaken { missed }, changes);
-
-        if let Some(new) = self.world.experience(self.now.time, topic, script)? {
-            let new = match self.pick(20) {
-                Some(old) => new.replacing(old),
-                None => new,
-            };
-            let random = self.world.random_bytes();
-            let changes = self.memory.remember(self.now, random, new.clone())?;
-            self.record(Action::Remember { new }, changes);
+        let settled = self.wake_and_settle(topic, script)?;
+        if let Some(new) = self.world.engram(self.now.time, topic, script)? {
+            self.form(new, &settled)?;
         }
         if let Some(id) = self.pick(50) {
             let changes = self.memory.forget(self.now, &id)?;
@@ -157,11 +155,61 @@ impl Player {
         Ok(())
     }
 
-    fn pick(&mut self, one_in: u32) -> Option<ExperienceId> {
+    fn wake_and_settle(&mut self, topic: usize, script: &Script) -> Result<Settled, SimError> {
+        let cue = self.world.embedding(topic)?;
+        let mut woken = self.memory.wake(self.now, &cue, script.budget)?;
+        let seen = Seen::from(&woken);
+        self.record(Action::Wake { cue, seen }, Vec::new());
+
+        let mut judged = Vec::new();
+        for trace in woken.traces_mut() {
+            let verdict = self.world.verdict(trace.probability());
+            trace.judge(verdict);
+            let (credit, missed) = match verdict {
+                Verdict::Unchecked => (Credit::from(trace.probability()), MissedChance::NONE),
+                Verdict::Used(credit) => (credit, MissedChance::NONE),
+                Verdict::Unused(missed) => (Credit::NONE, missed),
+            };
+            judged.push(Judged {
+                trace: trace.id().clone(),
+                credit,
+                missed,
+            });
+        }
+        let settled = self
+            .memory
+            .settle(self.now, woken)
+            .map_err(|unsettled| unsettled.error().clone())?;
+        self.record(Action::Settle { judged }, settled.changes().to_vec());
+        Ok(settled)
+    }
+
+    fn form(&mut self, new: NewEngram, settled: &Settled) -> Result<(), SimError> {
+        let new = match self.pick(20) {
+            Some(old) => new.replacing(old),
+            None => new,
+        };
+        let (new, alongside) = if self.world.is_alongside() {
+            let used = settled
+                .used()
+                .map(|(trace, credit)| (trace.clone(), credit))
+                .collect();
+            (new.alongside(settled), used)
+        } else {
+            (new, Vec::new())
+        };
+        let random = self.world.random_bytes();
+        let changes = self.memory.form(self.now, random, new.clone())?;
+        let new = Box::new(new);
+        self.record(Action::Form { new, alongside }, changes);
+        Ok(())
+    }
+
+    fn pick(&mut self, one_in: u32) -> Option<EngramId> {
         let mut alive: Vec<_> = self
             .memory
-            .pieces()
-            .map(|piece| piece.experience().clone())
+            .traces()
+            .map(|trace| trace.engram().clone())
             .collect();
         alive.dedup();
         self.world.pick(&alive, one_in)
