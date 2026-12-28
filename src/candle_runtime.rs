@@ -50,12 +50,10 @@ impl CandleLlama {
 
         let repo = api.model(model_id.to_owned());
 
-        let config_path = repo
-            .get("config.json")
-            .map_err(|e| SalienceError::ModelLoad {
-                model_id: model_id.to_owned(),
-                message: format!("failed to download config.json: {e}"),
-            })?;
+        let config_path = repo.get("config.json").map_err(|e| SalienceError::ModelLoad {
+            model_id: model_id.to_owned(),
+            message: format!("failed to download config.json: {e}"),
+        })?;
 
         let config_str =
             std::fs::read_to_string(&config_path).map_err(|e| SalienceError::ModelLoad {
@@ -82,19 +80,20 @@ impl CandleLlama {
         let tensors = load_safetensors_to_hashmap(&weight_paths, dtype, &device, model_id)?;
         let vb = VarBuilder::from_backend(Box::new(tensors), dtype, device.clone());
 
-        let model = LlamaAllPositions::load(vb, &config).map_err(|e| SalienceError::ModelLoad {
-            model_id: model_id.to_owned(),
-            message: format!("failed to build model: {e}"),
-        })?;
+        let model =
+            LlamaAllPositions::load(vb, &config).map_err(|e| SalienceError::ModelLoad {
+                model_id: model_id.to_owned(),
+                message: format!("failed to build model: {e}"),
+            })?;
 
         // Salience mode: no KV cache (single full-sequence pass)
         // Generation mode: KV cache enabled for autoregressive decoding
-        let cache = model
-            .new_cache(!all_positions, dtype, &device)
-            .map_err(|e| SalienceError::ModelLoad {
+        let cache = model.new_cache(!all_positions, dtype, &device).map_err(|e| {
+            SalienceError::ModelLoad {
                 model_id: model_id.to_owned(),
                 message: format!("failed to create KV cache: {e}"),
-            })?;
+            }
+        })?;
 
         Ok(Self {
             model,
@@ -161,10 +160,7 @@ impl CausalModel for CandleLlama {
 
     fn reset(&mut self) {
         self.index_pos = 0;
-        if let Ok(cache) = self
-            .model
-            .new_cache(!self.all_positions, self.dtype, &self.device)
-        {
+        if let Ok(cache) = self.model.new_cache(!self.all_positions, self.dtype, &self.device) {
             self.cache = cache;
         }
     }
@@ -191,10 +187,11 @@ impl HfTokenizer {
                     message: format!("failed to download tokenizer.json: {e}"),
                 })?;
 
-        let tokenizer =
-            Tokenizer::from_file(&tokenizer_path).map_err(|e| SalienceError::TokenizerLoad {
+        let tokenizer = Tokenizer::from_file(&tokenizer_path).map_err(|e| {
+            SalienceError::TokenizerLoad {
                 message: format!("failed to load tokenizer: {e}"),
-            })?;
+            }
+        })?;
 
         // Detect BOS/EOS from tokenizer's added_tokens
         let bos_id = tokenizer
@@ -227,12 +224,12 @@ impl HfTokenizer {
 
 impl TextTokenizer for HfTokenizer {
     fn encode(&self, text: &str) -> Result<EncodingResult, SalienceError> {
-        let encoding =
-            self.inner
-                .encode(text, false)
-                .map_err(|e| SalienceError::TokenizerLoad {
-                    message: format!("encoding failed: {e}"),
-                })?;
+        let encoding = self
+            .inner
+            .encode(text, false)
+            .map_err(|e| SalienceError::TokenizerLoad {
+                message: format!("encoding failed: {e}"),
+            })?;
 
         let ids = encoding.get_ids().to_vec();
         let tokens = encoding.get_tokens().to_vec();
@@ -363,10 +360,11 @@ fn discover_weight_files(
                 message: format!("no model.safetensors or index found: {e}"),
             })?;
 
-    let index_str = std::fs::read_to_string(&index_path).map_err(|e| SalienceError::ModelLoad {
-        model_id: model_id.to_owned(),
-        message: format!("failed to read safetensors index: {e}"),
-    })?;
+    let index_str =
+        std::fs::read_to_string(&index_path).map_err(|e| SalienceError::ModelLoad {
+            model_id: model_id.to_owned(),
+            message: format!("failed to read safetensors index: {e}"),
+        })?;
 
     #[derive(serde::Deserialize)]
     struct SafetensorsIndex {

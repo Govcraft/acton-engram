@@ -24,7 +24,10 @@ pub trait CausalModel {
 /// Abstraction over a tokenizer.
 pub trait TextTokenizer {
     /// Tokenizes text into token IDs, token strings, and character offsets.
-    fn encode(&self, text: &str) -> Result<EncodingResult, SalienceError>;
+    fn encode(
+        &self,
+        text: &str,
+    ) -> Result<EncodingResult, SalienceError>;
 
     /// Decodes token IDs back to text.
     fn decode(&self, ids: &[u32], skip_special: bool) -> Result<String, SalienceError>;
@@ -38,7 +41,10 @@ pub trait TextTokenizer {
 
 /// Numerically stable log-softmax computation.
 fn log_softmax(logits: &[f32]) -> Vec<f32> {
-    let max = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let max = logits
+        .iter()
+        .copied()
+        .fold(f32::NEG_INFINITY, f32::max);
     let sum_exp: f32 = logits.iter().map(|&x| (x - max).exp()).sum();
     let log_sum_exp = max + sum_exp.ln();
     logits.iter().map(|&x| x - log_sum_exp).collect()
@@ -137,11 +143,12 @@ pub fn save_salience_results(
         })?;
     }
 
-    let json = serde_json::to_string_pretty(results).map_err(|e| SalienceError::Io {
-        path: path.to_path_buf(),
-        kind: std::io::ErrorKind::InvalidData,
-        message: e.to_string(),
-    })?;
+    let json =
+        serde_json::to_string_pretty(results).map_err(|e| SalienceError::Io {
+            path: path.to_path_buf(),
+            kind: std::io::ErrorKind::InvalidData,
+            message: e.to_string(),
+        })?;
 
     fs::write(path, json).map_err(|e| SalienceError::Io {
         path: path.to_path_buf(),
@@ -190,7 +197,10 @@ mod tests {
     }
 
     impl TextTokenizer for MockTokenizer {
-        fn encode(&self, _text: &str) -> Result<EncodingResult, SalienceError> {
+        fn encode(
+            &self,
+            _text: &str,
+        ) -> Result<EncodingResult, SalienceError> {
             Ok((
                 self.tokens.iter().map(|(id, _, _)| *id).collect(),
                 self.tokens.iter().map(|(_, s, _)| s.clone()).collect(),
@@ -247,8 +257,9 @@ mod tests {
         let passage = PassageText::new("ABC".to_string()).unwrap_or_else(|e| panic!("{e}"));
         let passage_id = PassageId::from_squad_id("offbyone_test");
 
-        let result = compute_salience(&mut model, &tokenizer, &passage, &passage_id)
-            .unwrap_or_else(|e| panic!("{e}"));
+        let result =
+            compute_salience(&mut model, &tokenizer, &passage, &passage_id)
+                .unwrap_or_else(|e| panic!("{e}"));
 
         assert_eq!(result.len(), 3);
 
@@ -298,8 +309,9 @@ mod tests {
         let passage = PassageText::new("AB".to_string()).unwrap_or_else(|e| panic!("{e}"));
         let passage_id = PassageId::from_squad_id("bos_eos_test");
 
-        let result = compute_salience(&mut model, &tokenizer, &passage, &passage_id)
-            .unwrap_or_else(|e| panic!("{e}"));
+        let result =
+            compute_salience(&mut model, &tokenizer, &passage, &passage_id)
+                .unwrap_or_else(|e| panic!("{e}"));
 
         // Should only have 2 content tokens (A and B), no BOS/EOS
         assert_eq!(result.len(), 2);

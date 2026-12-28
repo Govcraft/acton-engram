@@ -2,8 +2,8 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
-use rand::SeedableRng;
 use rand::seq::SliceRandom;
+use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
@@ -160,12 +160,11 @@ pub fn save_processed(triples: &[SquadTriple], path: &Path) -> Result<(), Corpus
         message: e.to_string(),
     })?;
 
-    file.write_all(json.as_bytes())
-        .map_err(|e| CorpusError::Io {
-            path: path.to_path_buf(),
-            kind: e.kind(),
-            message: e.to_string(),
-        })?;
+    file.write_all(json.as_bytes()).map_err(|e| CorpusError::Io {
+        path: path.to_path_buf(),
+        kind: e.kind(),
+        message: e.to_string(),
+    })?;
 
     Ok(())
 }
@@ -283,7 +282,9 @@ mod tests {
     #[test]
     fn parse_extracts_question() {
         let triples = parse_mini_squad();
-        assert!(triples[0].question.contains("century did the Normans"));
+        assert!(triples[0]
+            .question
+            .contains("century did the Normans"));
     }
 
     #[test]

@@ -133,11 +133,7 @@ fn generate_via_ollama(
         think: config.think,
         options: ChatOptions {
             temperature: config.temperature,
-            num_predict: if config.think {
-                config.max_tokens + 2048
-            } else {
-                config.max_tokens
-            },
+            num_predict: if config.think { config.max_tokens + 2048 } else { config.max_tokens },
         },
     };
 
@@ -156,14 +152,13 @@ fn generate_via_ollama(
             message: format!("ollama request failed: {e}"),
         })?;
 
-    let resp_body =
-        response
-            .into_body()
-            .read_to_string()
-            .map_err(|e| EvaluationError::Generation {
-                passage_id: PassageId::from_squad_id("unknown"),
-                message: format!("reading response: {e}"),
-            })?;
+    let resp_body = response
+        .into_body()
+        .read_to_string()
+        .map_err(|e| EvaluationError::Generation {
+            passage_id: PassageId::from_squad_id("unknown"),
+            message: format!("reading response: {e}"),
+        })?;
 
     let chat_resp: ChatResponse =
         serde_json::from_str(&resp_body).map_err(|e| EvaluationError::Generation {

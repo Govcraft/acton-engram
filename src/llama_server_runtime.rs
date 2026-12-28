@@ -305,7 +305,10 @@ fn parse_body<T: DeserializeOwned>(
 }
 
 /// Takes the log-probability of the forced token, checking it was emitted.
-fn extract_forced_logprob(probabilities: &[TokenProbability], target: u32) -> Result<f32, String> {
+fn extract_forced_logprob(
+    probabilities: &[TokenProbability],
+    target: u32,
+) -> Result<f32, String> {
     match probabilities.first() {
         Some(p) if p.id == target => Ok(p.logprob),
         Some(p) => Err(format!("forced token {target} but server emitted {}", p.id)),
@@ -320,10 +323,7 @@ fn piece_spans(pieces: &[TokenPiece], text: &str) -> Result<Vec<(usize, usize)>,
     for piece in pieces {
         let end = position + piece.bytes.len();
         if text.as_bytes().get(position..end) != Some(piece.bytes.as_slice()) {
-            return Err(format!(
-                "token {} does not match the text at byte {position}",
-                piece.id
-            ));
+            return Err(format!("token {} does not match the text at byte {position}", piece.id));
         }
         spans.push((position, end));
         position = end;
@@ -349,12 +349,7 @@ mod tests {
     #[test]
     fn spans_cover_text_including_split_characters() {
         // "é" is two bytes and may be split across two tokens.
-        let pieces = [
-            piece(1, b"caf"),
-            piece(2, &[0xc3]),
-            piece(3, &[0xa9]),
-            piece(4, b" x"),
-        ];
+        let pieces = [piece(1, b"caf"), piece(2, &[0xc3]), piece(3, &[0xa9]), piece(4, b" x")];
         assert_eq!(
             piece_spans(&pieces, "café x"),
             Ok(vec![(0, 3), (3, 4), (4, 5), (5, 7)])
@@ -370,10 +365,7 @@ mod tests {
 
     #[test]
     fn forced_logprob_requires_the_target_token() {
-        let probabilities = [TokenProbability {
-            id: 7,
-            logprob: -2.5,
-        }];
+        let probabilities = [TokenProbability { id: 7, logprob: -2.5 }];
         assert_eq!(extract_forced_logprob(&probabilities, 7), Ok(-2.5));
         assert!(extract_forced_logprob(&probabilities, 8).is_err());
         assert!(extract_forced_logprob(&[], 7).is_err());

@@ -3,7 +3,7 @@
 
 use engram_experiment_1::corpus::SquadTriple;
 use engram_experiment_1::degradation::{
-    DegradationPolicy, GapMode, PassageSalience, TokenSalience, apply_degradation,
+    apply_degradation, DegradationPolicy, GapMode, PassageSalience, TokenSalience,
 };
 use engram_experiment_1::scoring::{compute_exact_match, compute_f1};
 use engram_experiment_1::types::{
@@ -110,18 +110,12 @@ fn salience_degradation_preserves_answer_at_50_percent() {
         triple.answer_start,
         triple.answer.len(),
         None,
-        GapMode::None,
+            GapMode::None,
     );
 
-    assert!(
-        degraded.answer_tokens_survived,
-        "answer '1066' should survive salience-ordered 50% removal"
-    );
+    assert!(degraded.answer_tokens_survived, "answer '1066' should survive salience-ordered 50% removal");
     assert_eq!(degraded.surviving_token_count, 3);
-    assert!(
-        degraded.degraded_text.as_str().contains("1066"),
-        "degraded text should contain the answer"
-    );
+    assert!(degraded.degraded_text.as_str().contains("1066"), "degraded text should contain the answer");
 }
 
 #[test]
@@ -140,13 +134,10 @@ fn inverse_salience_removes_answer_at_50_percent() {
         triple.answer_start,
         triple.answer.len(),
         None,
-        GapMode::None,
+            GapMode::None,
     );
 
-    assert!(
-        !degraded.answer_tokens_survived,
-        "answer '1066' should NOT survive inverse-salience 50% removal"
-    );
+    assert!(!degraded.answer_tokens_survived, "answer '1066' should NOT survive inverse-salience 50% removal");
 }
 
 #[test]
@@ -160,7 +151,7 @@ fn scoring_works_on_degraded_text() {
         triple.answer_start,
         triple.answer.len(),
         None,
-        GapMode::None,
+            GapMode::None,
     );
 
     // At 10%, only 1 token removed (the lowest: "in")
@@ -171,10 +162,7 @@ fn scoring_works_on_degraded_text() {
     let f1 = compute_f1(predicted, &triple.answer);
     let em = compute_exact_match(predicted, &triple.answer);
 
-    assert!(
-        (f1.as_f64() - 1.0).abs() < 1e-10,
-        "exact prediction should get F1=1.0"
-    );
+    assert!((f1.as_f64() - 1.0).abs() < 1e-10, "exact prediction should get F1=1.0");
     assert!(em.is_match(), "exact prediction should be exact match");
 
     // Verify degradation preserved most content
@@ -195,8 +183,15 @@ fn all_policies_produce_correct_token_counts() {
             DegradationPolicy::Random,
             DegradationPolicy::InverseSalience,
         ] {
-            let degraded =
-                apply_degradation(&salience, policy, ratio, 0, 0, Some(42), GapMode::None);
+            let degraded = apply_degradation(
+                &salience,
+                policy,
+                ratio,
+                0,
+                0,
+                Some(42),
+                GapMode::None,
+            );
 
             assert_eq!(
                 degraded.original_token_count, total,

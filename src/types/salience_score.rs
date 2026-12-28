@@ -20,9 +20,7 @@ impl fmt::Display for InvalidSalienceScore {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Negative { value } => write!(f, "salience score cannot be negative: {value}"),
-            Self::NotFinite { value } => {
-                write!(f, "salience score must be finite or +inf: {value}")
-            }
+            Self::NotFinite { value } => write!(f, "salience score must be finite or +inf: {value}"),
         }
     }
 }

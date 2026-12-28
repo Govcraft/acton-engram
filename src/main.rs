@@ -286,10 +286,7 @@ fn run_prepare(args: PrepareArgs) -> Result<(), EngineError> {
     let triples = corpus::load_squad_json(&args.squad_path)?;
     eprintln!("Found {} answerable questions", triples.len());
 
-    eprintln!(
-        "Sampling {} triples (seed={})...",
-        args.sample_size, args.seed
-    );
+    eprintln!("Sampling {} triples (seed={})...", args.sample_size, args.seed);
     let sampled = corpus::sample_corpus(&triples, args.sample_size, args.seed)?;
 
     eprintln!("Saving to {}...", args.output.display());
@@ -352,9 +349,13 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
     let device = candle_runtime::select_device().map_err(EngineError::from)?;
     eprintln!("Using device: {:?}", device);
 
-    eprintln!("Loading model {} ({:?})...", args.model, args.quantization);
-    let mut model = CandleLlama::load(&args.model, args.quantization, device, true)
-        .map_err(EngineError::from)?;
+    eprintln!(
+        "Loading model {} ({:?})...",
+        args.model, args.quantization
+    );
+    let mut model =
+        CandleLlama::load(&args.model, args.quantization, device, true)
+            .map_err(EngineError::from)?;
     eprintln!("Model loaded.");
 
     eprintln!("Loading tokenizer...");
@@ -376,17 +377,19 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
     let pb = ProgressBar::new(remaining.len() as u64);
     pb.set_style(
         ProgressStyle::default_bar()
-            .template(
-                "{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})",
-            )
+            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
             .unwrap_or(ProgressStyle::default_bar())
             .progress_chars("#>-"),
     );
 
     for triple in &remaining {
-        let tokens =
-            salience::compute_salience(&mut model, &tokenizer, &triple.passage, &triple.id)
-                .map_err(EngineError::from)?;
+        let tokens = salience::compute_salience(
+            &mut model,
+            &tokenizer,
+            &triple.passage,
+            &triple.id,
+        )
+        .map_err(EngineError::from)?;
 
         let result = PassageSalience {
             id: triple.id.clone(),
@@ -417,7 +420,10 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
 
     // Consolidate checkpoint JSONL into final pretty JSON
     consolidate_jsonl::<PassageSalience>(&checkpoint, &args.output)?;
-    eprintln!("Done. Saved to {}", args.output.display());
+    eprintln!(
+        "Done. Saved to {}",
+        args.output.display()
+    );
 
     Ok(())
 }
@@ -563,7 +569,9 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
 
     use engram_experiment_1::candle_runtime::{self, CandleLlama, HfTokenizer};
     use engram_experiment_1::degradation::DegradedPassage;
-    use engram_experiment_1::evaluation::{self, EvaluationConfig, EvaluationResult};
+    use engram_experiment_1::evaluation::{
+        self, EvaluationConfig, EvaluationResult,
+    };
     use indicatif::{ProgressBar, ProgressStyle};
     use std::collections::HashSet;
     use std::io::Write;
@@ -585,10 +593,7 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
                 }
             }
             if !completed.is_empty() {
-                eprintln!(
-                    "Resuming: {} evaluations already completed",
-                    completed.len()
-                );
+                eprintln!("Resuming: {} evaluations already completed", completed.len());
             }
         }
     } else if checkpoint.exists() {
@@ -598,10 +603,7 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     eprintln!("Loading corpus from {}...", args.corpus.display());
     let triples = corpus::load_processed(&args.corpus)?;
 
-    eprintln!(
-        "Loading degraded passages from {}...",
-        args.degraded.display()
-    );
+    eprintln!("Loading degraded passages from {}...", args.degraded.display());
     let degraded_content =
         std::fs::read_to_string(&args.degraded).map_err(|e| EngineError::Cli {
             message: format!("failed to read {}: {e}", args.degraded.display()),
@@ -641,7 +643,10 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     let total_remaining = baselines_remaining.len() + degraded_remaining.len();
     let total_all = triples.len() + degraded.len();
 
-    eprintln!("{} / {} evaluations remaining", total_remaining, total_all);
+    eprintln!(
+        "{} / {} evaluations remaining",
+        total_remaining, total_all
+    );
 
     if total_remaining == 0 {
         eprintln!("All evaluations complete. Consolidating output...");
@@ -653,9 +658,13 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     let device = candle_runtime::select_device().map_err(EngineError::from)?;
     eprintln!("Using device: {:?}", device);
 
-    eprintln!("Loading model {} ({:?})...", args.model, args.quantization);
-    let mut model = CandleLlama::load(&args.model, args.quantization, device, false)
-        .map_err(EngineError::from)?;
+    eprintln!(
+        "Loading model {} ({:?})...",
+        args.model, args.quantization
+    );
+    let mut model =
+        CandleLlama::load(&args.model, args.quantization, device, false)
+            .map_err(EngineError::from)?;
     eprintln!("Model loaded.");
 
     eprintln!("Loading tokenizer...");
@@ -688,9 +697,7 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     let pb = ProgressBar::new(total_remaining as u64);
     pb.set_style(
         ProgressStyle::default_bar()
-            .template(
-                "{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})",
-            )
+            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
             .unwrap_or(ProgressStyle::default_bar())
             .progress_chars("#>-"),
     );
@@ -700,14 +707,8 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
         eprintln!("Evaluating {} baselines...", baselines_remaining.len());
     }
     for triple in &baselines_remaining {
-        let result = evaluation::evaluate_baseline(
-            &mut model,
-            &tokenizer,
-            triple,
-            &config,
-            eval_prompt_mode,
-        )
-        .map_err(EngineError::from)?;
+        let result = evaluation::evaluate_baseline(&mut model, &tokenizer, triple, &config, eval_prompt_mode)
+            .map_err(EngineError::from)?;
 
         let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
             message: format!("JSON serialization failed: {e}"),
@@ -724,10 +725,7 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
 
     // Run remaining degraded evaluations
     if !degraded_remaining.is_empty() {
-        eprintln!(
-            "Evaluating {} degraded passages...",
-            degraded_remaining.len()
-        );
+        eprintln!("Evaluating {} degraded passages...", degraded_remaining.len());
     }
     for deg in &degraded_remaining {
         let id_str = deg.id.to_string();
@@ -737,15 +735,8 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
             continue;
         };
 
-        let result = evaluation::evaluate_single(
-            &mut model,
-            &tokenizer,
-            deg,
-            triple,
-            &config,
-            eval_prompt_mode,
-        )
-        .map_err(EngineError::from)?;
+        let result = evaluation::evaluate_single(&mut model, &tokenizer, deg, triple, &config, eval_prompt_mode)
+            .map_err(EngineError::from)?;
 
         let line = serde_json::to_string(&result).map_err(|e| EngineError::Cli {
             message: format!("JSON serialization failed: {e}"),
@@ -766,8 +757,7 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     consolidate_jsonl::<EvaluationResult>(&checkpoint, &args.output)?;
     eprintln!(
         "Done. Saved {} evaluations to {}",
-        total_all,
-        args.output.display()
+        total_all, args.output.display()
     );
 
     Ok(())
@@ -874,9 +864,7 @@ where
     let progress = indicatif::ProgressBar::new(items.len() as u64);
     progress.set_style(
         indicatif::ProgressStyle::default_bar()
-            .template(
-                "{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})",
-            )
+            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
             .unwrap_or(indicatif::ProgressStyle::default_bar())
             .progress_chars("#>-"),
     );
@@ -905,12 +893,7 @@ fn report_errors(errors: &[String]) -> Result<(), EngineError> {
     if errors.is_empty() {
         return Ok(());
     }
-    let shown = errors
-        .iter()
-        .take(5)
-        .cloned()
-        .collect::<Vec<_>>()
-        .join("\n  ");
+    let shown = errors.iter().take(5).cloned().collect::<Vec<_>>().join("\n  ");
     Err(EngineError::Cli {
         message: format!(
             "{} items failed; rerun the same command to retry them\n  {shown}",
@@ -919,7 +902,10 @@ fn report_errors(errors: &[String]) -> Result<(), EngineError> {
     })
 }
 
-fn run_salience_llama_server(server: &LlamaServer, args: &SalienceArgs) -> Result<(), EngineError> {
+fn run_salience_llama_server(
+    server: &LlamaServer,
+    args: &SalienceArgs,
+) -> Result<(), EngineError> {
     let checkpoint = args.output.with_extension("jsonl");
     let file = open_checkpoint(&checkpoint, args.force)?;
     let completed: HashSet<String> = load_jsonl::<PassageSalience>(&checkpoint)?
@@ -932,11 +918,7 @@ fn run_salience_llama_server(server: &LlamaServer, args: &SalienceArgs) -> Resul
         .iter()
         .filter(|t| !completed.contains(&t.id.to_string()))
         .collect();
-    eprintln!(
-        "Scoring {} of {} passages...",
-        remaining.len(),
-        triples.len()
-    );
+    eprintln!("Scoring {} of {} passages...", remaining.len(), triples.len());
 
     write_metadata(
         server,
@@ -971,14 +953,7 @@ fn evaluate_over_http<B: AnswerBackend>(
     let file = open_checkpoint(&checkpoint, args.force)?;
     let completed: HashSet<String> = load_jsonl::<EvaluationResult>(&checkpoint)?
         .iter()
-        .map(|r| {
-            eval_key(
-                &r.passage_id.to_string(),
-                &r.policy,
-                r.compression_ratio,
-                r.seed,
-            )
-        })
+        .map(|r| eval_key(&r.passage_id.to_string(), &r.policy, r.compression_ratio, r.seed))
         .collect();
 
     let triples = corpus::load_processed(&args.corpus)?;
@@ -995,9 +970,9 @@ fn evaluate_over_http<B: AnswerBackend>(
 
     // Full passages first, then every degraded variant
     let baselines = triples.iter().map(|t| (t, None));
-    let variants = degraded
-        .iter()
-        .filter_map(|d| triple_map.get(&d.id.to_string()).map(|&t| (t, Some(d))));
+    let variants = degraded.iter().filter_map(|d| {
+        triple_map.get(&d.id.to_string()).map(|&t| (t, Some(d)))
+    });
     let work: Vec<(&corpus::SquadTriple, Option<&DegradedPassage>)> = baselines
         .chain(variants)
         .filter(|(triple, variant)| {
