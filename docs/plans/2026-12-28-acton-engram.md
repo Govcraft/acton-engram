@@ -39,7 +39,7 @@ One newtype per file under `types/`, each checked when it is built, each with it
 | `Strength` | How alive a piece is | Finite and at least 0 |
 | `Probability`, `Credit` | Chance of being needed; share of the boost | From 0 to 1 |
 
-`Rules` joins `FadeRules` (fade time, floor, boost, ceiling) and `MatchRules` (slope, middle, lowest probability, embedding length). Neither has a default, because no setting has been measured yet.
+`Rules` checks and joins `FadeSettings` (fade time, floor, boost, ceiling) and `MatchSettings` (slope, middle, lowest probability, embedding length). Neither has a default, because no setting has been measured yet.
 
 ## Functions
 

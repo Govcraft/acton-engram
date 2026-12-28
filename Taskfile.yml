@@ -7,6 +7,7 @@ env:
 
 vars:
   BIN: engram-experiment-1
+  MEMORY: -p acton-engram -p engram-sim
   MODEL: meta-llama/Llama-3.1-8B-Instruct
   QUANTIZATION: q8-0
   SAMPLE_SIZE: "1000"
@@ -70,6 +71,23 @@ tasks:
       - cargo build --release --features flash-attn
     generates:
       - target/release/{{.BIN}}
+
+  # ---------------------------------------------------------------------------
+  # Memory crates (acton-engram and its simulations)
+  # ---------------------------------------------------------------------------
+
+  memory:qa:
+    desc: Full quality gate for the memory crates
+    cmds:
+      - cargo fmt {{.MEMORY}} --check
+      - cargo clippy {{.MEMORY}} --all-targets -- -D warnings
+      - cargo nextest run {{.MEMORY}}
+      - cargo test --doc -p acton-engram
+
+  memory:simulate:
+    desc: Play many seeds through the memory (SEEDS=1000 DAYS=90)
+    cmds:
+      - cargo run --release -p engram-sim -- --seeds {{.SEEDS | default "1000"}} --days {{.DAYS | default "90"}}
 
   # ---------------------------------------------------------------------------
   # Experiment pipeline

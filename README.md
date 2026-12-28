@@ -1,0 +1,42 @@
+# Engram
+
+A memory for AI agents that forgets details piece by piece, so that a model can rebuild what matters from the pieces left.
+
+Most agent memories keep or drop whole facts. Engram stores an experience as a short gist and several phrase-sized pieces, and each piece fades separately. An old memory costs fewer tokens before it disappears, and details that keep proving useful last longer.
+
+In neuroscience, an engram is the physical trace that a memory leaves in the brain. The name is an inspiration, not a claim that the software works like a brain.
+
+## Status
+
+This is early work.
+
+| Part | State |
+|---|---|
+| The memory, in [`crates/acton-engram`](crates/acton-engram) | Works, and is checked by tests and simulations. The API will change. |
+| Simulations, in [`crates/engram-sim`](crates/engram-sim) | Check that the memory follows its rules. They don't use a model. |
+| Better answers for the same number of tokens | **Not tested yet.** This is the claim that the project exists to test. |
+| Losing words from a passage, the first experiment | Done. See [`experiment_one.md`](experiment_one.md) and [`EXPERIMENT_NOTES.md`](EXPERIMENT_NOTES.md). |
+
+## How a piece fades
+
+```text
+strength now = strength then × e^(−elapsed ÷ (fade time × viscosity))
+```
+
+- **Viscosity** slows fading. Doubling it makes an unused piece last twice as long.
+- **Credit** makes a piece stronger when it helps. Recall gives each piece a probability that it is needed, and the simplest credit is that probability.
+- **The floor** is where a piece is gone. The experience ends with its last piece.
+- **An end date** removes a piece that stops being true, however strong it is.
+
+The crate has no clock, randomness, files or network. The caller passes in the time, random bytes, embeddings and token counts, so the same calls always give the same memory. The [crate documentation](crates/acton-engram/src/lib.rs) has a complete example.
+
+## Run the checks
+
+You need a stable Rust toolchain and [cargo-nextest](https://nexte.st).
+
+```bash
+cargo nextest run -p acton-engram -p engram-sim
+cargo run --release -p engram-sim -- --seeds 1000 --days 90
+```
+
+The second command plays 90 simulated days for each of 1,000 seeds. Each seed must give the same run twice, and the same run with and without an hourly heartbeat. Every fade, strength and recall is also compared with a second model of fading that shares no code with the memory. A failure prints its seed.
