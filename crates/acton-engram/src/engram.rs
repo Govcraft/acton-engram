@@ -6,8 +6,12 @@ use crate::error::EngramError;
 use crate::experience::Experience;
 use crate::fade_reason::FadeReason;
 use crate::new_experience::NewExperience;
+use crate::recalled::Recalled;
 use crate::rules::Rules;
-use crate::types::{Credit, Embedding, ExperienceId, PieceId, PieceNumber, RandomBytes, Time};
+use crate::selection;
+use crate::types::{
+    Credit, Embedding, ExperienceId, PieceId, PieceNumber, RandomBytes, Time, TokenCount,
+};
 
 /// One memory: the experiences that are still alive, and the rules they fade
 /// by.
@@ -74,6 +78,42 @@ impl Engram {
         let experience = Experience::form(new, now, self.rules.fading());
         self.alive.insert(id, experience);
         Ok(changes)
+    }
+
+    /// Finds the pieces most likely to be needed to answer `cue`, grouped by
+    /// experience, oldest first.
+    ///
+    /// Pieces are chosen by the probability that each of their tokens buys.
+    /// The gists and pieces together never cost more than `budget`, and part of
+    /// it stays unspent when nothing else is likely enough.
+    ///
+    /// Recall changes nothing. To keep the pieces that helped, pass them to
+    /// [`Engram::reinforce`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EngramError`] if `now` is earlier than a time already seen, or
+    /// `cue` has the wrong length.
+    pub fn recall(
+        &self,
+        now: Time,
+        cue: &Embedding,
+        budget: TokenCount,
+    ) -> Result<Vec<Recalled>, EngramError> {
+        self.check_time(now)?;
+        self.check_length(cue)?;
+        let candidates = self
+            .alive
+            .iter()
+            .flat_map(|(id, experience)| experience.candidates(id, now, cue, self.rules.matching()))
+            .collect();
+        Ok(selection::within_budget(candidates, budget)
+            .into_iter()
+            .filter_map(|(id, chosen)| {
+                let experience = self.alive.get(id)?;
+                Some(experience.recall(id, now, &chosen, self.rules.fading()))
+            })
+            .collect())
     }
 
     /// Strengthens pieces, each in proportion to its credit.

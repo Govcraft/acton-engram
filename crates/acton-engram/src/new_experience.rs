@@ -112,8 +112,8 @@ impl NewExperience {
         self.replaces.as_ref()
     }
 
-    pub(crate) fn into_pieces(self) -> (MemoryText, Vec<NewPiece>) {
-        (self.gist, self.pieces)
+    pub(crate) fn into_parts(self) -> (MemoryText, TokenCount, Vec<NewPiece>) {
+        (self.gist, self.gist_tokens, self.pieces)
     }
 }
 

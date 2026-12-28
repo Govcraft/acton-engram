@@ -56,6 +56,10 @@ impl Piece {
         }
     }
 
+    pub const fn content(&self) -> &NewPiece {
+        &self.content
+    }
+
     pub const fn fades_at(&self) -> Time {
         self.fades_at
     }

@@ -28,6 +28,12 @@ impl TokenCount {
         self.0.checked_add(other.0).map(Self)
     }
 
+    /// Adds two counts, stopping at the largest count that can be held.
+    #[must_use]
+    pub const fn saturating_add(self, other: Self) -> Self {
+        Self(self.0.saturating_add(other.0))
+    }
+
     /// Takes `cost` away, or returns `None` if there isn't enough left.
     #[must_use]
     pub fn checked_sub(self, cost: Self) -> Option<Self> {

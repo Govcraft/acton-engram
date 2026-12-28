@@ -40,6 +40,11 @@ impl Probability {
         }
     }
 
+    /// Returns `1 ÷ (1 + e^(−log_odds))`, which is from 0 to 1 for any number.
+    pub(crate) fn logistic(log_odds: f64) -> Self {
+        Self(1.0 / (1.0 + libm::exp(-log_odds)))
+    }
+
     /// Returns the value.
     #[must_use]
     pub const fn as_f64(self) -> f64 {

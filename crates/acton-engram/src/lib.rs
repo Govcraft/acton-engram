@@ -9,10 +9,13 @@ mod error;
 mod experience;
 mod fade_reason;
 mod fading;
+mod matching;
 mod new_experience;
 mod new_piece;
 mod piece;
+mod recalled;
 mod rules;
+mod selection;
 mod types;
 
 pub use change::Change;
@@ -21,6 +24,7 @@ pub use error::EngramError;
 pub use fade_reason::FadeReason;
 pub use new_experience::{InvalidExperience, NewExperience};
 pub use new_piece::NewPiece;
+pub use recalled::{Recalled, RecalledPiece};
 pub use rules::{FadeSettings, InvalidRules, MatchSettings, Rules};
 pub use types::{
     Credit, Embedding, EmbeddingLength, ExperienceId, InvalidCredit, InvalidEmbedding,
