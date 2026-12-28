@@ -14,16 +14,21 @@ See README.md in this folder for what the scores mean.
 """
 
 import argparse
+import csv
 import hashlib
+import itertools
 import json
 import math
+import platform
 import re
+import shutil
 import subprocess
 import time
 import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -32,13 +37,17 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 
 LOCOMO = (
-    "https://raw.githubusercontent.com/snap-research/locomo/"
-    "3eb6f2c585f5e1699204e3c3bdf7adc5c28cb376/data/locomo10.json",
+    (
+        "https://raw.githubusercontent.com/snap-research/locomo/"
+        "3eb6f2c585f5e1699204e3c3bdf7adc5c28cb376/data/locomo10.json"
+    ),
     "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
 )
 LOCOMO_PLUS = (
-    "https://raw.githubusercontent.com/xjtuleeyf/Locomo-Plus/"
-    "059f4e3d38f7f1f96765e8e2cb7de3097551bffb/data/locomo_plus.json",
+    (
+        "https://raw.githubusercontent.com/xjtuleeyf/Locomo-Plus/"
+        "059f4e3d38f7f1f96765e8e2cb7de3097551bffb/data/locomo_plus.json"
+    ),
     "af2fc6e5e0e88735e28d8dd1ef474b718861a73beb21779809e3b9e1a4fe3d23",
 )
 
@@ -176,9 +185,7 @@ def locomo_searches(raw: list[dict]) -> list[Search]:
             if question["category"] == UNANSWERABLE or not needed.any():
                 continue
             kind = CATEGORIES[question["category"]]
-            searches.append(
-                Search(question["question"], conversation.texts, needed, group, kind)
-            )
+            searches.append(Search(question["question"], conversation.texts, needed, group, kind))
     return searches
 
 
@@ -219,8 +226,7 @@ def download(url: str, sha256: str, path: Path) -> Path:
         partial = path.with_suffix(path.suffix + ".part")
         urllib.request.urlretrieve(url, partial)
         partial.rename(path)
-    with path.open("rb") as file:
-        actual = hashlib.file_digest(file, "sha256").hexdigest()
+    actual = file_hash(path)
     if actual != sha256:
         raise SystemExit(f"{path.name} has checksum {actual}, not {sha256}")
     return path
@@ -417,7 +423,7 @@ BANDS = [0, 0.001, 0.01, 0.05, 0.1, 0.2, 0.4, 1.0001]
 
 def calibration(probability: np.ndarray, needed: np.ndarray) -> list[dict]:
     rows = []
-    for low, high in zip(BANDS, BANDS[1:]):
+    for low, high in itertools.pairwise(BANDS):
         band = (probability >= low) & (probability < high)
         if band.any():
             row = {"from": low, "to": min(high, 1), "memories": int(band.sum())}
@@ -475,6 +481,60 @@ def percent(value: float) -> str:
     return f"{100 * value:.1f}"
 
 
+def file_hash(path: Path) -> str:
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def output_of(*command: str) -> str:
+    try:
+        done = subprocess.run(command, check=False, capture_output=True, text=True, cwd=HERE)
+    except OSError:
+        return "unknown"
+    return (done.stdout + done.stderr).strip()
+
+
+def software(server: str) -> dict:
+    """What made the vectors, without the paths or the name of the computer."""
+    program = Path(shutil.which(server) or server)
+    return {
+        "script_sha256": file_hash(Path(__file__)),
+        "git_commit": output_of("git", "rev-parse", "HEAD"),
+        "uncommitted_changes": bool(output_of("git", "status", "--porcelain", "--", ".")),
+        "llama_server_version": output_of(str(program), "--version").splitlines(),
+        "llama_server_sha256": file_hash(program),
+        "llama_library_sha256": {
+            library.name: file_hash(library) for library in sorted(program.parent.glob("lib*.so"))
+        },
+        "graphics_card": output_of(
+            "nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"
+        ),
+        "system": f"{platform.system()} {platform.machine()}",
+        "python": platform.python_version(),
+        "numpy": np.__version__,
+    }
+
+
+def write_ranks(path: Path, all_scores: dict, searches: dict[str, list[Search]]) -> None:
+    """One row for each needed memory, with its rank and score for every model.
+
+    A row names a memory by its place in the conversation, so that the file
+    holds none of LoCoMo's text.
+    """
+    with path.open("w", newline="") as file:
+        writer = csv.writer(file, lineterminator="\n")
+        header = [f"{kind}: {name}" for kind in ("rank", "score") for name in all_scores]
+        writer.writerow(["set", "search", "conversation", "kind", "memory", *header])
+        for part, group in searches.items():
+            for number, search in enumerate(group):
+                places = np.flatnonzero(search.needed)
+                scores = [all_scores[name][part][number] for name in all_scores]
+                order = [ranks(s, search.needed) for s in scores]
+                for row, place in enumerate(places):
+                    cells = [str(o[row]) for o in order] + [f"{s[place]:.4f}" for s in scores]
+                    writer.writerow([part, number, search.group, search.kind, place, *cells])
+
+
 def report(results: dict, best: str) -> str:
     lines = ["## Finding the messages that hold the answer (LoCoMo)", ""]
     lines += ["| Model and prompt | Top 5 | Top 10 | 95% interval | Top 20 | Top 50 |"]
@@ -499,10 +559,16 @@ def report(results: dict, best: str) -> str:
         r = result["locomo"]
         cells = [f"{r['separation']:.3f}", f"{r['separation_within_a_search']:.3f}"]
         cells += [percent(r["needed_share_when_half_are_kept"]) + "%"]
-        cells += [percent(r["uncertainty_removed"]) + "%", f"{r['slope']:.2f}", f"{r['middle']:.3f}"]
+        cells += [
+            percent(r["uncertainty_removed"]) + "%",
+            f"{r['slope']:.2f}",
+            f"{r['middle']:.3f}",
+        ]
         lines += [f"| {name} | " + " | ".join(cells) + " |"]
     lines += ["", f"Calibration of {best}, fitted on the other nine conversations:", ""]
-    lines += ["| Probability given | Messages | Average given | Really needed | Share of all needed |"]
+    lines += [
+        "| Probability given | Messages | Average given | Really needed | Share of all needed |"
+    ]
     lines += ["|---|---|---|---|---|"]
     for row in results[best]["locomo"]["calibration"]:
         cells = [f"{row['from']} to {row['to']}", f"{row['memories']:,}"]
@@ -549,11 +615,14 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=18901)
     parser.add_argument("--models", nargs="*", default=[model.name for model in MODELS])
     parser.add_argument("--model-folder", type=Path, default=ROOT / "models")
+    parser.add_argument("--out", type=Path, default=ROOT / "results" / "embedding_models")
     parser.add_argument("--best", help="the model and prompt to compare the others with")
-    parser.add_argument("--server-args", default="", help="more llama-server options, as one string")
+    parser.add_argument(
+        "--server-args", default="", help="more llama-server options, as one string"
+    )
     args = parser.parse_args()
 
-    data, out = ROOT / "data" / "locomo", ROOT / "results" / "embedding_models"
+    data, out = ROOT / "data" / "locomo", args.out
     locomo = json.loads(download(*LOCOMO, data / "locomo10.json").read_text())
     plus = json.loads(download(*LOCOMO_PLUS, data / "locomo_plus.json").read_text())
     searches = {
@@ -578,13 +647,23 @@ def main() -> None:
         if any(texts for _, _, texts in work):
             file = download(model.url, model.sha256, args.model_folder / model.url.split("/")[-1])
             extra = args.server_args.split()
+            made = software(args.llama_server) | {
+                "started": datetime.now(UTC).isoformat(timespec="seconds"),
+                "url": model.url,
+                "sha256": model.sha256,
+                "pooling": model.pooling,
+                "memory_prompt": model.memory_prompt,
+                "query_prompts": model.query_prompts,
+            }
             with Server(args.llama_server, file, model.pooling, args.port, extra) as server:
+                made["server_options"] = server.command[3:]
                 for vectors, prompt, texts in work:
                     if texts:
                         started = time.monotonic()
                         vectors.add(texts, server.embed([prompt + text for text in texts]))
                         spent = time.monotonic() - started
                         print(f"{model.name}: {len(texts)} texts in {spent:.0f} s", flush=True)
+            stored.path.with_name(f"{model.name}.json").write_text(json.dumps(made, indent=1))
         for name, vectors in prompts.items():
             all_scores[f"{model.name}, {name}"] = {
                 part: similarities(vectors, stored, s) for part, s in searches.items()
@@ -599,7 +678,24 @@ def main() -> None:
     text = report(results, best) + "\n" + differences(results, searches, best)
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.md").write_text(text)
-    (out / "results.json").write_text(json.dumps(results, indent=1))
+    write_ranks(out / "ranks.csv", all_scores, searches)
+    for result in results.values():
+        del result["locomo"]["per_search"], result["plus"]["per_search"]
+    (out / "scores.json").write_text(json.dumps(results, indent=1) + "\n")
+    made = {
+        model.name: json.loads((out / "vectors" / f"{model.name}.json").read_text())
+        for model in MODELS
+        if model.name in args.models
+    }
+    record = {
+        "locomo": LOCOMO,
+        "locomo_plus": LOCOMO_PLUS,
+        "phrases_sha256": file_hash(HERE / "phrases.json"),
+        "searches": {part: len(s) for part, s in searches.items()},
+        "scored_with": {"python": platform.python_version(), "numpy": np.__version__},
+        "vectors": made,
+    }
+    (out / "record.json").write_text(json.dumps(record, indent=1) + "\n")
     print("\n" + text)
 
 
