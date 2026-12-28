@@ -137,9 +137,15 @@ mod tests {
     #[test]
     fn tokens_to_remove_standard_ratios() {
         assert_eq!(CompressionRatio::TEN_PERCENT.tokens_to_remove(100), 10);
-        assert_eq!(CompressionRatio::TWENTY_FIVE_PERCENT.tokens_to_remove(100), 25);
+        assert_eq!(
+            CompressionRatio::TWENTY_FIVE_PERCENT.tokens_to_remove(100),
+            25
+        );
         assert_eq!(CompressionRatio::FIFTY_PERCENT.tokens_to_remove(100), 50);
-        assert_eq!(CompressionRatio::SEVENTY_FIVE_PERCENT.tokens_to_remove(100), 75);
+        assert_eq!(
+            CompressionRatio::SEVENTY_FIVE_PERCENT.tokens_to_remove(100),
+            75
+        );
         assert_eq!(CompressionRatio::NINETY_PERCENT.tokens_to_remove(100), 90);
     }
 
@@ -156,13 +162,17 @@ mod tests {
 
     #[test]
     fn from_str_fraction() {
-        let r: CompressionRatio = "0.5".parse().unwrap_or_else(|e: InvalidCompressionRatio| panic!("{e}"));
+        let r: CompressionRatio = "0.5"
+            .parse()
+            .unwrap_or_else(|e: InvalidCompressionRatio| panic!("{e}"));
         assert_eq!(r.as_f32(), 0.5);
     }
 
     #[test]
     fn from_str_percentage() {
-        let r: CompressionRatio = "50%".parse().unwrap_or_else(|e: InvalidCompressionRatio| panic!("{e}"));
+        let r: CompressionRatio = "50%"
+            .parse()
+            .unwrap_or_else(|e: InvalidCompressionRatio| panic!("{e}"));
         assert_eq!(r.as_f32(), 0.5);
     }
 }

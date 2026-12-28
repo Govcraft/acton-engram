@@ -14,6 +14,7 @@ mod error;
 mod failure;
 mod fingerprint;
 pub mod need;
+pub mod replay;
 mod run;
 mod script;
 pub mod shadow;
