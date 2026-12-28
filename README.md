@@ -14,18 +14,22 @@ This is early work.
 |---|---|
 | The memory, in [`crates/acton-engram`](crates/acton-engram) | Works, and is checked by tests and simulations. The API will change. |
 | Simulations, in [`crates/engram-sim`](crates/engram-sim) | Check that the memory follows its rules. They don't use a model. |
+| Fading faster what was shown and not needed | Finds more of the needed pieces in most made-up conversations, and fewer in one kind. See [the result](experiments/2026-12-28-missed-chances/result.md). |
 | Better answers for the same number of tokens | **Not tested yet.** This is the claim that the project exists to test. |
 | Losing words from a passage, the first experiment | Done. See [`experiment_one.md`](experiment_one.md) and [`EXPERIMENT_NOTES.md`](EXPERIMENT_NOTES.md). |
 
 ## How a piece fades
 
 ```text
-strength now = strength then × e^(−activity since ÷ (fade activity × viscosity))
+strength = ceiling × e^(−age^curve)
 ```
+
+Age goes up by `activity ÷ (fade activity × viscosity)`. On a curve of 1, a piece loses the same share of its strength for every unit of age. Below 1, strength drops fast and then levels off. Above 1, it holds and then drops.
 
 - **Activity** is a running total that the caller keeps, such as the number of tokens in the conversation. Pieces fade as it goes up, so a project that nobody touches forgets nothing. Real time is only used for IDs and end dates.
 - **Viscosity** slows fading. Doubling it makes an unused piece last twice as long.
-- **Credit** makes a piece stronger when it helps. Recall gives each piece a probability that it is needed, and the simplest credit is that probability.
+- **Credit** makes a piece stronger when it helps. Recall gives each piece a probability that it is needed, and the simplest credit is that probability. It adds less to a piece that is near the ceiling or has earned a lot recently, and it moves the piece back along the curve to match.
+- **A missed chance** makes a piece weaker when it was recalled and a check shows that the answer didn't depend on it. The rules can turn this off.
 - **The floor** is where a piece is gone. The experience ends with its last piece.
 - **An end date** removes a piece that stops being true, however strong it is.
 

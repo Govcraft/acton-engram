@@ -13,6 +13,7 @@ mod check;
 mod error;
 mod failure;
 mod fingerprint;
+pub mod need;
 mod run;
 mod script;
 pub mod shadow;

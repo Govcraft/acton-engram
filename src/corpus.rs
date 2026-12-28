@@ -21,6 +21,20 @@ pub struct SquadTriple {
     pub answer_start: usize,
 }
 
+impl SquadTriple {
+    /// Byte offset of the answer in the passage.
+    ///
+    /// SQuAD counts characters, while token offsets count bytes. The two
+    /// differ once a passage contains a non-ASCII character.
+    pub fn answer_byte_start(&self) -> usize {
+        let passage = self.passage.as_str();
+        passage
+            .char_indices()
+            .nth(self.answer_start)
+            .map_or(passage.len(), |(byte, _)| byte)
+    }
+}
+
 // --- Raw SQuAD JSON structures (private) ---
 
 #[derive(Deserialize)]
@@ -271,6 +285,19 @@ mod tests {
         assert!(triples[0]
             .question
             .contains("century did the Normans"));
+    }
+
+    #[test]
+    fn answer_byte_start_accounts_for_multibyte_characters() {
+        let mut triple = parse_mini_squad().remove(0);
+        assert_eq!(triple.answer_byte_start(), 39);
+
+        triple.passage =
+            PassageText::new("Café in Paris".to_owned()).unwrap_or_else(|e| panic!("{e}"));
+        triple.answer = "Paris".to_owned();
+        triple.answer_start = 8;
+        assert_eq!(triple.answer_byte_start(), 9);
+        assert!(triple.passage.as_str()[9..].starts_with("Paris"));
     }
 
     #[test]

@@ -3,21 +3,35 @@
 use std::error::Error;
 use std::time::Duration;
 
-use acton_engram::{Activity, Change, FadeReason, PieceId, TokenCount};
+use acton_engram::{Activity, Change, Curve, FadeReason, PieceId, TokenCount};
 use engram_sim::shadow::{DisagreementKind, verify};
 use engram_sim::{Action, Fingerprint, Run, Script, check_seed, play};
 use rayon::prelude::*;
 
 type TestResult = Result<(), Box<dyn Error + Send + Sync>>;
 
-#[test]
-fn every_seed_keeps_the_rules() -> TestResult {
-    let script = Script::standard(45)?;
+fn check_seeds(curve: f64) -> TestResult {
+    let script = Script::standard(45)?.with_curve(Curve::new(curve)?)?;
     (0..100).into_par_iter().try_for_each(|seed| {
         check_seed(seed, &script)
             .map(|_| ())
             .map_err(|failure| format!("seed {seed}: {failure}").into())
     })
+}
+
+#[test]
+fn every_seed_keeps_the_rules() -> TestResult {
+    check_seeds(1.0)
+}
+
+#[test]
+fn every_seed_keeps_the_rules_when_strength_levels_off() -> TestResult {
+    check_seeds(0.7)
+}
+
+#[test]
+fn every_seed_keeps_the_rules_when_strength_drops_late() -> TestResult {
+    check_seeds(1.4)
 }
 
 #[test]
@@ -50,6 +64,7 @@ fn script_covers_every_kind_of_change() -> TestResult {
         change,
         Change::Reinforced { .. }
     )));
+    assert!(happened(|change| matches!(change, Change::Weakened { .. })));
     assert!(happened(|change| matches!(change, Change::Ended { .. })));
     assert!(happened(|change| matches!(
         change,
@@ -73,7 +88,16 @@ fn script_covers_every_kind_of_change() -> TestResult {
 #[test]
 fn every_machine_plays_the_same_run() -> TestResult {
     let run = play(2_027, &Script::standard(365)?)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "62946a29df26bbda");
+    assert_eq!(Fingerprint::of(&run).to_string(), "865254f2c7d5a3cf");
+    Ok(())
+}
+
+/// Other curves use a power function that the exponential one doesn't need.
+#[test]
+fn every_machine_plays_the_same_run_on_another_curve() -> TestResult {
+    let script = Script::standard(365)?.with_curve(Curve::new(0.8)?)?;
+    let run = play(2_027, &script)?;
+    assert_eq!(Fingerprint::of(&run).to_string(), "5dd086a65421c1ba");
     Ok(())
 }
 
@@ -162,6 +186,20 @@ fn second_model_notices_a_piece_that_was_not_strengthened() -> TestResult {
         changes.pop().map(|_| ())
     })?;
     assert_eq!(kind, DisagreementKind::WrongPiecesStrengthened);
+    Ok(())
+}
+
+#[test]
+fn second_model_notices_a_missed_chance_that_did_nothing() -> TestResult {
+    let kind = objection(|run| {
+        let changes = run
+            .steps
+            .iter_mut()
+            .map(|step| &mut step.changes)
+            .find(|changes| matches!(changes.last(), Some(Change::Weakened { .. })))?;
+        changes.pop().map(|_| ())
+    })?;
+    assert_eq!(kind, DisagreementKind::WrongPiecesWeakened);
     Ok(())
 }
 

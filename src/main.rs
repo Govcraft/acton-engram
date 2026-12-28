@@ -1,10 +1,16 @@
+use std::collections::{HashMap, HashSet};
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use clap::{Args, Parser, Subcommand};
 use serde::de::DeserializeOwned;
 
 use engram_experiment_1::corpus;
+use engram_experiment_1::degradation::{DegradationPolicy, DegradedPassage, PassageSalience};
 use engram_experiment_1::error::EngineError;
+use engram_experiment_1::evaluation::{AnswerBackend, EvaluationResult};
+use engram_experiment_1::llama_server_runtime::{self, LlamaServer};
 use engram_experiment_1::salience::Quantization;
 
 /// Loads all items from a JSONL checkpoint file.
@@ -105,7 +111,7 @@ struct PrepareArgs {
 
 #[derive(Args)]
 struct SalienceArgs {
-    /// HuggingFace model ID
+    /// HuggingFace model ID, or llama-server:URL
     #[arg(long, default_value = "meta-llama/Llama-3.1-8B-Instruct")]
     model: String,
 
@@ -129,6 +135,10 @@ struct SalienceArgs {
     #[arg(long)]
     force: bool,
 
+    /// Number of parallel requests (llama-server models only)
+    #[arg(long, default_value_t = 1)]
+    parallel: usize,
+
     /// Print color-coded salience scores for first N passages and exit
     #[arg(long)]
     sanity_check: Option<usize>,
@@ -136,7 +146,8 @@ struct SalienceArgs {
 
 #[derive(Args)]
 struct DegradeArgs {
-    /// HuggingFace model ID (for tokenizer-based text reconstruction)
+    /// HuggingFace model ID (for tokenizer-based text reconstruction), or
+    /// llama-server:URL to rebuild text from the original passages
     #[arg(long, default_value = "meta-llama/Llama-3.1-8B-Instruct")]
     model: String,
 
@@ -144,13 +155,26 @@ struct DegradeArgs {
     #[arg(long, default_value = "0.1,0.25,0.5,0.75,0.9", value_delimiter = ',')]
     ratios: Vec<f32>,
 
-    /// Number of random seeds per passage for random policy
+    /// Removal policies (comma-separated)
+    #[arg(
+        long,
+        value_enum,
+        value_delimiter = ',',
+        default_value = "salience,random,inverse-salience"
+    )]
+    policies: Vec<DegradationPolicy>,
+
+    /// Number of random seeds per passage for the random policies
     #[arg(long, default_value_t = 3)]
     random_seeds: usize,
 
     /// Input corpus path
     #[arg(long, default_value = "data/processed/corpus.json")]
     corpus: PathBuf,
+
+    /// Corpus that word-common counts words in. Defaults to --corpus
+    #[arg(long)]
+    word_count_corpus: Option<PathBuf>,
 
     /// Input salience scores path
     #[arg(long, default_value = "results/salience_scores/salience.json")]
@@ -171,7 +195,7 @@ struct DegradeArgs {
 
 #[derive(Args)]
 struct EvaluateArgs {
-    /// HuggingFace model ID
+    /// HuggingFace model ID, ollama:MODEL, or llama-server:URL
     #[arg(long, default_value = "meta-llama/Llama-3.1-8B-Instruct")]
     model: String,
 
@@ -207,7 +231,7 @@ struct EvaluateArgs {
     #[arg(long)]
     think: bool,
 
-    /// Number of parallel Ollama requests (default 1, try 4-8 for thinking mode)
+    /// Number of parallel requests, Ollama and llama-server (try 4-8 for thinking mode)
     #[arg(long, default_value_t = 1)]
     parallel: usize,
 
@@ -273,6 +297,10 @@ fn run_prepare(args: PrepareArgs) -> Result<(), EngineError> {
 }
 
 fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
+    if let Some(url) = args.model.strip_prefix(llama_server_runtime::MODEL_PREFIX) {
+        return run_salience_llama_server(&LlamaServer::new(url), &args);
+    }
+
     use engram_experiment_1::candle_runtime::{self, CandleLlama, HfTokenizer};
     use engram_experiment_1::degradation::PassageSalience;
     use engram_experiment_1::salience;
@@ -402,9 +430,7 @@ fn run_salience(args: SalienceArgs) -> Result<(), EngineError> {
 
 fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
     use engram_experiment_1::candle_runtime::HfTokenizer;
-    use engram_experiment_1::degradation::{
-        self, DegradationPolicy, DegradedPassage,
-    };
+    use engram_experiment_1::degradation;
     use engram_experiment_1::salience;
     use engram_experiment_1::types::CompressionRatio;
 
@@ -418,12 +444,18 @@ fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
 
     eprintln!("Loading corpus...");
     let triples = corpus::load_processed(&args.corpus)?;
+    let triple_map: HashMap<String, &corpus::SquadTriple> =
+        triples.iter().map(|t| (t.id.to_string(), t)).collect();
 
     eprintln!("Loading salience scores...");
     let salience_data = salience::load_salience_results(&args.salience)?;
 
-    eprintln!("Loading tokenizer for text reconstruction...");
-    let tokenizer = HfTokenizer::load(&args.model).map_err(EngineError::from)?;
+    let tokenizer = if args.model.starts_with(llama_server_runtime::MODEL_PREFIX) {
+        None
+    } else {
+        eprintln!("Loading tokenizer for text reconstruction...");
+        Some(HfTokenizer::load(&args.model).map_err(EngineError::from)?)
+    };
 
     let ratios: Vec<CompressionRatio> = args
         .ratios
@@ -431,57 +463,62 @@ fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
         .filter_map(|&r| CompressionRatio::new(r).ok())
         .collect();
 
-    let policies = [
-        DegradationPolicy::Salience,
-        DegradationPolicy::Random,
-        DegradationPolicy::InverseSalience,
-    ];
-
     eprintln!(
         "Degrading {} passages x {} ratios x {} policies...",
         triples.len(),
         ratios.len(),
-        policies.len()
+        args.policies.len()
+    );
+
+    let count_triples = args
+        .word_count_corpus
+        .as_deref()
+        .map(corpus::load_processed)
+        .transpose()?;
+    let word_counts = degradation::WordCounts::from_passages(
+        count_triples
+            .as_ref()
+            .unwrap_or(&triples)
+            .iter()
+            .map(|t| t.passage.as_str()),
     );
 
     let mut all_degraded: Vec<DegradedPassage> = Vec::new();
 
-    for (i, sal) in salience_data.iter().enumerate() {
-        let triple = &triples[i];
+    for sal in &salience_data {
+        // Matched by ID: parallel scoring does not keep the corpus order.
+        let id = sal.id.to_string();
+        let triple = triple_map.get(&id).ok_or_else(|| EngineError::Cli {
+            message: format!("salience scores for {id}, which is not in the corpus"),
+        })?;
 
-        for &policy in &policies {
+        for &policy in &args.policies {
+            let seeds: Vec<Option<u64>> = if policy.is_random() {
+                (0..args.random_seeds as u64)
+                    .map(|i| Some(degradation::passage_seed(&sal.id, i)))
+                    .collect()
+            } else {
+                vec![None]
+            };
             for &ratio in &ratios {
-                if policy == DegradationPolicy::Random {
-                    for seed_idx in 0..args.random_seeds as u64 {
-                        let seed = degradation::passage_seed(&sal.id, seed_idx);
-                        let cfg = degradation::DegradationConfig {
-                            policy,
-                            ratio,
-                            answer_start: triple.answer_start,
-                            answer_len: triple.answer.len(),
-                            seed: Some(seed),
-                            gap_mode: args.gap_mode,
-                        };
-                        let degraded = degradation::apply_degradation_with_tokenizer(
-                            sal, &cfg, &tokenizer,
-                        )
-                        .map_err(EngineError::from)?;
-                        all_degraded.push(degraded);
-                    }
-                } else {
+                for &seed in &seeds {
                     let cfg = degradation::DegradationConfig {
                         policy,
                         ratio,
-                        answer_start: triple.answer_start,
+                        answer_start: triple.answer_byte_start(),
                         answer_len: triple.answer.len(),
-                        seed: None,
+                        seed,
                         gap_mode: args.gap_mode,
+                        word_counts: &word_counts,
                     };
-                    let degraded = degradation::apply_degradation_with_tokenizer(
-                        sal, &cfg, &tokenizer,
-                    )
-                    .map_err(EngineError::from)?;
-                    all_degraded.push(degraded);
+                    let passage = triple.passage.as_str();
+                    all_degraded.push(match &tokenizer {
+                        Some(tokenizer) => degradation::apply_degradation_with_tokenizer(
+                            sal, &cfg, tokenizer, passage,
+                        )
+                        .map_err(EngineError::from)?,
+                        None => degradation::apply_degradation_to_passage(sal, &cfg, passage),
+                    });
                 }
             }
         }
@@ -523,8 +560,11 @@ fn eval_key(
 }
 
 fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
-    if args.model.starts_with("ollama:") {
-        return run_evaluate_ollama(args);
+    if let Some(model) = args.model.strip_prefix("ollama:") {
+        return run_evaluate_ollama(model, &args);
+    }
+    if let Some(url) = args.model.strip_prefix(llama_server_runtime::MODEL_PREFIX) {
+        return run_evaluate_llama_server(url, &args);
     }
 
     use engram_experiment_1::candle_runtime::{self, CandleLlama, HfTokenizer};
@@ -723,56 +763,200 @@ fn run_evaluate(args: EvaluateArgs) -> Result<(), EngineError> {
     Ok(())
 }
 
-fn run_evaluate_ollama(args: EvaluateArgs) -> Result<(), EngineError> {
-    use engram_experiment_1::degradation::DegradedPassage;
-    use engram_experiment_1::evaluation::EvaluationResult;
-    use engram_experiment_1::ollama_runtime::{
-        self, OllamaConfig,
-    };
-    use indicatif::{ProgressBar, ProgressStyle};
-    use std::collections::HashSet;
-    use std::io::Write;
+impl From<PromptMode> for engram_experiment_1::ollama_runtime::PromptMode {
+    fn from(mode: PromptMode) -> Self {
+        match mode {
+            PromptMode::Standard => Self::Standard,
+            PromptMode::InstructionOnly => Self::InstructionOnly,
+            PromptMode::Markers => Self::Markers,
+            PromptMode::Reconstruction => Self::Reconstruction,
+        }
+    }
+}
 
-    let ollama_model = args.model.strip_prefix("ollama:").unwrap_or(&args.model);
-    eprintln!("Using Ollama model: {ollama_model}");
+fn run_evaluate_ollama(model: &str, args: &EvaluateArgs) -> Result<(), EngineError> {
+    use engram_experiment_1::ollama_runtime::OllamaConfig;
 
-    let mut config = OllamaConfig::new(ollama_model.to_owned());
+    eprintln!("Using Ollama model: {model}");
+    let mut config = OllamaConfig::new(model.to_owned());
     config.think = args.think;
-    config.prompt_mode = match args.prompt_mode {
-        PromptMode::Standard => ollama_runtime::PromptMode::Standard,
-        PromptMode::InstructionOnly => ollama_runtime::PromptMode::InstructionOnly,
-        PromptMode::Markers => ollama_runtime::PromptMode::Markers,
-        PromptMode::Reconstruction => ollama_runtime::PromptMode::Reconstruction,
-    };
+    config.prompt_mode = args.prompt_mode.into();
+    evaluate_over_http(&config, args)
+}
+
+fn run_evaluate_llama_server(url: &str, args: &EvaluateArgs) -> Result<(), EngineError> {
+    let mut server = LlamaServer::new(url);
+    server.max_tokens = args.max_tokens;
+    server.prompt_mode = args.prompt_mode.into();
+    write_metadata(
+        &server,
+        &args.output,
+        serde_json::json!({
+            "step": "evaluate",
+            "prompt_mode": format!("{:?}", args.prompt_mode),
+            "max_tokens": args.max_tokens,
+            "temperature": 0.0,
+            "degraded": args.degraded,
+        }),
+    )?;
+    evaluate_over_http(&server, args)
+}
+
+/// Writes the model build and settings next to a results file.
+fn write_metadata(
+    server: &LlamaServer,
+    output: &Path,
+    settings: serde_json::Value,
+) -> Result<(), EngineError> {
+    let metadata = server
+        .metadata(settings)
+        .map_err(|message| EngineError::Cli { message })?;
+    let path = output.with_extension("meta.json");
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).ok();
+    }
+    let json = serde_json::to_string_pretty(&metadata).map_err(|e| EngineError::Cli {
+        message: format!("JSON serialization failed: {e}"),
+    })?;
+    std::fs::write(&path, json).map_err(|e| EngineError::Cli {
+        message: format!("failed to write {}: {e}", path.display()),
+    })
+}
+
+/// Opens a checkpoint for appending, clearing it first when `force` is set.
+fn open_checkpoint(path: &Path, force: bool) -> Result<std::fs::File, EngineError> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).ok();
+    }
+    if force && path.exists() {
+        std::fs::remove_file(path).ok();
+    }
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .map_err(|e| EngineError::Cli {
+            message: format!("failed to open checkpoint {}: {e}", path.display()),
+        })
+}
+
+/// Runs `task` over `items` on `parallel` threads, appending each result to the
+/// checkpoint as it finishes. Returns the errors, so a rerun can fill the gaps.
+fn run_checkpointed<I, R, F>(
+    items: &[I],
+    parallel: usize,
+    checkpoint: std::fs::File,
+    task: F,
+) -> Result<Vec<String>, EngineError>
+where
+    I: Sync,
+    R: serde::Serialize,
+    F: Fn(&I) -> Result<R, String> + Sync,
+{
+    use rayon::prelude::*;
+
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(parallel.max(1))
+        .build()
+        .map_err(|e| EngineError::Cli {
+            message: format!("failed to start worker threads: {e}"),
+        })?;
+    let progress = indicatif::ProgressBar::new(items.len() as u64);
+    progress.set_style(
+        indicatif::ProgressStyle::default_bar()
+            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
+            .unwrap_or(indicatif::ProgressStyle::default_bar())
+            .progress_chars("#>-"),
+    );
+    let checkpoint = Mutex::new(checkpoint);
+
+    let errors = pool.install(|| {
+        items
+            .par_iter()
+            .filter_map(|item| {
+                let outcome = task(item).and_then(|result| {
+                    let line = serde_json::to_string(&result).map_err(|e| e.to_string())?;
+                    let mut file = checkpoint.lock().unwrap_or_else(|e| e.into_inner());
+                    writeln!(file, "{line}").map_err(|e| format!("checkpoint write failed: {e}"))
+                });
+                progress.inc(1);
+                outcome.err()
+            })
+            .collect()
+    });
+    progress.finish_with_message("done");
+    Ok(errors)
+}
+
+/// Fails with the first few messages if any item could not be processed.
+fn report_errors(errors: &[String]) -> Result<(), EngineError> {
+    if errors.is_empty() {
+        return Ok(());
+    }
+    let shown = errors.iter().take(5).cloned().collect::<Vec<_>>().join("\n  ");
+    Err(EngineError::Cli {
+        message: format!(
+            "{} items failed; rerun the same command to retry them\n  {shown}",
+            errors.len()
+        ),
+    })
+}
+
+fn run_salience_llama_server(
+    server: &LlamaServer,
+    args: &SalienceArgs,
+) -> Result<(), EngineError> {
+    let checkpoint = args.output.with_extension("jsonl");
+    let file = open_checkpoint(&checkpoint, args.force)?;
+    let completed: HashSet<String> = load_jsonl::<PassageSalience>(&checkpoint)?
+        .iter()
+        .map(|p| p.id.to_string())
+        .collect();
+
+    let triples = corpus::load_processed(&args.corpus)?;
+    let remaining: Vec<_> = triples
+        .iter()
+        .filter(|t| !completed.contains(&t.id.to_string()))
+        .collect();
+    eprintln!("Scoring {} of {} passages...", remaining.len(), triples.len());
+
+    write_metadata(
+        server,
+        &args.output,
+        serde_json::json!({
+            "step": "salience",
+            "scoring_instruction": llama_server_runtime::SCORING_INSTRUCTION,
+            "corpus": args.corpus,
+        }),
+    )?;
+    let prefix = server.scoring_prefix().map_err(EngineError::from)?;
+    let errors = run_checkpointed(&remaining, args.parallel, file, |triple| {
+        server
+            .score_passage(&prefix, &triple.passage, &triple.id)
+            .map_err(|e| e.to_string())
+    })?;
+    report_errors(&errors)?;
+
+    if let Some(n) = args.sanity_check {
+        print_salience_sanity_check(&load_jsonl::<PassageSalience>(&checkpoint)?, n);
+    }
+    consolidate_jsonl::<PassageSalience>(&checkpoint, &args.output)
+}
+
+fn evaluate_over_http<B: AnswerBackend>(
+    backend: &B,
+    args: &EvaluateArgs,
+) -> Result<(), EngineError> {
+    use engram_experiment_1::evaluation::evaluate_with_backend;
 
     let checkpoint = args.output.with_extension("jsonl");
+    let file = open_checkpoint(&checkpoint, args.force)?;
+    let completed: HashSet<String> = load_jsonl::<EvaluationResult>(&checkpoint)?
+        .iter()
+        .map(|r| eval_key(&r.passage_id.to_string(), &r.policy, r.compression_ratio, r.seed))
+        .collect();
 
-    // Resume from checkpoint
-    let mut completed: HashSet<String> = HashSet::new();
-    if !args.force {
-        if let Ok(content) = std::fs::read_to_string(&checkpoint) {
-            for line in content.lines() {
-                if let Ok(er) = serde_json::from_str::<EvaluationResult>(line) {
-                    completed.insert(eval_key(
-                        &er.passage_id.to_string(),
-                        &er.policy,
-                        er.compression_ratio,
-                        er.seed,
-                    ));
-                }
-            }
-            if !completed.is_empty() {
-                eprintln!("Resuming: {} evaluations already completed", completed.len());
-            }
-        }
-    } else if checkpoint.exists() {
-        std::fs::remove_file(&checkpoint).ok();
-    }
-
-    eprintln!("Loading corpus from {}...", args.corpus.display());
     let triples = corpus::load_processed(&args.corpus)?;
-
-    eprintln!("Loading degraded passages from {}...", args.degraded.display());
     let degraded_content =
         std::fs::read_to_string(&args.degraded).map_err(|e| EngineError::Cli {
             message: format!("failed to read {}: {e}", args.degraded.display()),
@@ -781,157 +965,36 @@ fn run_evaluate_ollama(args: EvaluateArgs) -> Result<(), EngineError> {
         serde_json::from_str(&degraded_content).map_err(|e| EngineError::Cli {
             message: format!("failed to parse degraded JSON: {e}"),
         })?;
-
-    let triple_map: std::collections::HashMap<String, &engram_experiment_1::corpus::SquadTriple> =
+    let triple_map: HashMap<String, &corpus::SquadTriple> =
         triples.iter().map(|t| (t.id.to_string(), t)).collect();
 
-    let baselines_remaining: Vec<_> = triples
-        .iter()
-        .filter(|t| {
+    // Full passages first, then every degraded variant
+    let baselines = triples.iter().map(|t| (t, None));
+    let variants = degraded.iter().filter_map(|d| {
+        triple_map.get(&d.id.to_string()).map(|&t| (t, Some(d)))
+    });
+    let work: Vec<(&corpus::SquadTriple, Option<&DegradedPassage>)> = baselines
+        .chain(variants)
+        .filter(|(triple, variant)| {
             !completed.contains(&eval_key(
-                &t.id.to_string(),
-                &engram_experiment_1::degradation::DegradationPolicy::Salience,
-                None,
-                None,
+                &triple.id.to_string(),
+                &variant.map_or(DegradationPolicy::Salience, |d| d.policy),
+                variant.map(|d| d.compression_ratio),
+                variant.and_then(|d| d.seed),
             ))
         })
         .collect();
-    let degraded_remaining: Vec<_> = degraded
-        .iter()
-        .filter(|d| {
-            !completed.contains(&eval_key(
-                &d.id.to_string(),
-                &d.policy,
-                Some(d.compression_ratio),
-                d.seed,
-            ))
-        })
-        .collect();
-    let total_remaining = baselines_remaining.len() + degraded_remaining.len();
-    let total_all = triples.len() + degraded.len();
-
-    eprintln!("{} / {} evaluations remaining", total_remaining, total_all);
-
-    if total_remaining == 0 {
-        eprintln!("All evaluations complete. Consolidating output...");
-        consolidate_jsonl::<EvaluationResult>(&checkpoint, &args.output)?;
-        return Ok(());
-    }
-
-    if let Some(parent) = checkpoint.parent() {
-        std::fs::create_dir_all(parent).ok();
-    }
-    let ckpt_file = std::sync::Arc::new(std::sync::Mutex::new(
-        std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&checkpoint)
-            .map_err(|e| EngineError::Cli {
-                message: format!("failed to open checkpoint: {e}"),
-            })?,
-    ));
-
-    let pb = ProgressBar::new(total_remaining as u64);
-    pb.set_style(
-        ProgressStyle::default_bar()
-            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
-            .unwrap_or(ProgressStyle::default_bar())
-            .progress_chars("#>-"),
+    eprintln!(
+        "{} evaluations to run, {} already complete",
+        work.len(),
+        completed.len()
     );
 
-    let parallelism = args.parallel.max(1);
-    if parallelism > 1 {
-        eprintln!("Using {} parallel Ollama requests", parallelism);
-    }
-
-    // Build unified work items: either baseline or degraded
-    enum WorkItem<'a> {
-        Baseline(&'a engram_experiment_1::corpus::SquadTriple),
-        Degraded(&'a DegradedPassage, &'a engram_experiment_1::corpus::SquadTriple),
-    }
-
-    let mut work: Vec<WorkItem> = Vec::with_capacity(total_remaining);
-    for triple in &baselines_remaining {
-        work.push(WorkItem::Baseline(triple));
-    }
-    for deg in &degraded_remaining {
-        let id_str = deg.id.to_string();
-        if let Some(triple) = triple_map.get(&id_str) {
-            work.push(WorkItem::Degraded(deg, triple));
-        }
-    }
-
-    if !baselines_remaining.is_empty() {
-        eprintln!("Evaluating {} baselines...", baselines_remaining.len());
-    }
-    if !degraded_remaining.is_empty() {
-        eprintln!("Evaluating {} degraded passages...", degraded_remaining.len());
-    }
-
-    // Process work items in parallel chunks
-    let chunk_size = parallelism;
-    let errors = std::sync::Mutex::new(Vec::new());
-
-    for chunk in work.chunks(chunk_size) {
-        let results: Vec<_> = if chunk_size > 1 {
-            use rayon::prelude::*;
-            chunk
-                .par_iter()
-                .map(|item| match item {
-                    WorkItem::Baseline(triple) => {
-                        ollama_runtime::evaluate_baseline_ollama(&config, triple)
-                    }
-                    WorkItem::Degraded(deg, triple) => {
-                        ollama_runtime::evaluate_single_ollama(&config, deg, triple)
-                    }
-                })
-                .collect()
-        } else {
-            chunk
-                .iter()
-                .map(|item| match item {
-                    WorkItem::Baseline(triple) => {
-                        ollama_runtime::evaluate_baseline_ollama(&config, triple)
-                    }
-                    WorkItem::Degraded(deg, triple) => {
-                        ollama_runtime::evaluate_single_ollama(&config, deg, triple)
-                    }
-                })
-                .collect()
-        };
-
-        // Write results to checkpoint sequentially
-        let mut ckpt = ckpt_file.lock().unwrap_or_else(|e| e.into_inner());
-        for result in results {
-            match result {
-                Ok(eval_result) => {
-                    if let Ok(line) = serde_json::to_string(&eval_result) {
-                        let _ = writeln!(ckpt, "{line}");
-                    }
-                }
-                Err(e) => {
-                    errors.lock().unwrap_or_else(|e| e.into_inner()).push(e.to_string());
-                }
-            }
-            pb.inc(1);
-        }
-        let _ = ckpt.flush();
-    }
-
-    pb.finish_with_message("done");
-
-    let errs = errors.into_inner().unwrap_or_default();
-    if !errs.is_empty() {
-        eprintln!("Warning: {} evaluation errors occurred", errs.len());
-        for e in errs.iter().take(5) {
-            eprintln!("  {e}");
-        }
-    }
-
-    consolidate_jsonl::<EvaluationResult>(&checkpoint, &args.output)?;
-    eprintln!("Done. Saved {} evaluations to {}", total_all, args.output.display());
-
-    Ok(())
+    let errors = run_checkpointed(&work, args.parallel, file, |&(triple, variant)| {
+        evaluate_with_backend(backend, triple, variant).map_err(|e| e.to_string())
+    })?;
+    report_errors(&errors)?;
+    consolidate_jsonl::<EvaluationResult>(&checkpoint, &args.output)
 }
 
 fn run_analyze(args: AnalyzeArgs) -> Result<(), EngineError> {
@@ -951,31 +1014,19 @@ fn run_analyze(args: AnalyzeArgs) -> Result<(), EngineError> {
     eprintln!("Running paired t-tests...");
     let tests = analysis::run_paired_tests(&evaluations)?;
 
-    // Convexity test on salience curve
-    let salience_curve = curves.iter().find(|c| {
-        c.policy == engram_experiment_1::degradation::DegradationPolicy::Salience
-    });
-
-    let convexity = if let Some(curve) = salience_curve {
-        let points: Vec<(f64, f64)> = curve
-            .points
-            .iter()
-            .map(|p| (p.compression_ratio as f64, p.mean_f1))
-            .collect();
-        analysis::fit_convexity(&points).ok()
-    } else {
-        None
-    };
-
-    let default_convexity = analysis::ConvexityTest {
-        linear_r_squared: 0.0,
-        linear_aic: 0.0,
-        quadratic_r_squared: 0.0,
-        quadratic_aic: 0.0,
-        delta_aic: 0.0,
-        quadratic_leading_coefficient: 0.0,
-        is_convex: false,
-    };
+    // Convexity test on each salience-ordered curve
+    let convexity: Vec<_> = curves
+        .iter()
+        .filter(|c| !c.policy.is_random() && c.policy != DegradationPolicy::InverseSalience)
+        .filter_map(|curve| {
+            let points: Vec<(f64, f64)> = curve
+                .points
+                .iter()
+                .map(|p| (f64::from(p.compression_ratio), p.mean_f1))
+                .collect();
+            Some((curve.policy, analysis::fit_convexity(&points).ok()?))
+        })
+        .collect();
 
     let curves_path = args.output.join("curves.csv");
     analysis::write_curves_csv(&curves, &curves_path)?;
@@ -990,7 +1041,7 @@ fn run_analyze(args: AnalyzeArgs) -> Result<(), EngineError> {
         (baseline_f1, baseline_em),
         &curves,
         &tests,
-        convexity.as_ref().unwrap_or(&default_convexity),
+        &convexity,
         &survival,
         &summary_path,
     )?;

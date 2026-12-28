@@ -2,9 +2,9 @@ use core::error::Error;
 use core::time::Duration;
 
 use acton_engram::{
-    Activity, Change, Embedding, EmbeddingLength, Engram, ExperienceId, FadeSettings,
-    MatchSettings, MemoryText, NewExperience, NewPiece, Now, PieceId, PieceNumber, Probability,
-    RandomBytes, Rules, Strength, Time, TokenCount, Viscosity,
+    Activity, Change, CreditTotal, Curve, Embedding, EmbeddingLength, Engram, ExperienceId,
+    FadeSettings, MatchSettings, MemoryText, NewExperience, NewPiece, Now, PieceId, PieceNumber,
+    Probability, RandomBytes, Rules, Strength, Time, TokenCount, Viscosity,
 };
 
 pub type TestResult = Result<(), Box<dyn Error>>;
@@ -31,8 +31,11 @@ pub fn rules() -> Result<Rules, Box<dyn Error>> {
     Ok(Rules::new(
         FadeSettings {
             fade_activity: Activity::new(5.0)?,
+            curve: Curve::EXPONENTIAL,
             floor: Strength::new(0.05)?,
             boost: Strength::new(0.5)?,
+            boost_halves_at: CreditTotal::new(5.0)?,
+            missed_chance: Activity::new(2.5)?,
             ceiling: Strength::new(1.5)?,
         },
         MatchSettings {
@@ -84,9 +87,26 @@ pub fn dinner() -> Result<NewExperience, Box<dyn Error>> {
     )
 }
 
+/// The same settings with another curve.
+pub fn rules_with_curve(curve: f64) -> Result<Rules, Box<dyn Error>> {
+    let rules = rules()?;
+    let fading = FadeSettings {
+        curve: Curve::new(curve)?,
+        ..rules.fading().clone()
+    };
+    Ok(Rules::new(fading, rules.matching().clone())?)
+}
+
 /// A memory that formed one experience on day 0, and its ID.
 pub fn memory_of(new: NewExperience) -> Result<(Engram, ExperienceId), Box<dyn Error>> {
-    let mut memory = Engram::new(rules()?);
+    memory_with(rules()?, new)
+}
+
+pub fn memory_with(
+    rules: Rules,
+    new: NewExperience,
+) -> Result<(Engram, ExperienceId), Box<dyn Error>> {
+    let mut memory = Engram::new(rules);
     let changes = memory.remember(day(0)?, random(1), new)?;
     let [Change::Formed { id, .. }] = changes.as_slice() else {
         return Err(format!("expected one experience to form, got {changes:?}").into());

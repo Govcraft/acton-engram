@@ -10,8 +10,8 @@
 //!
 //! The crate has no clock, randomness, files or network, and it builds without
 //! the standard library. Time, activity, random bytes, embeddings and token
-//! counts are all passed in. The same calls always give the same memory, so a simulation
-//! can play months in moments and repeat them exactly.
+//! counts are all passed in. The same calls always give the same memory, so a
+//! simulation can play months in moments and repeat them exactly.
 //!
 //! # Two clocks
 //!
@@ -24,17 +24,20 @@
 //! ```
 //! use core::time::Duration;
 //! use acton_engram::{
-//!     Activity, Credit, Embedding, EmbeddingLength, Engram, FadeSettings, MatchSettings,
-//!     MemoryText, NewExperience, NewPiece, Now, Probability, RandomBytes, Rules, Strength, Time,
-//!     TokenCount, Viscosity,
+//!     Activity, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, Engram, FadeSettings,
+//!     MatchSettings, MemoryText, NewExperience, NewPiece, Now, Probability, RandomBytes, Rules,
+//!     Strength, Time, TokenCount, Viscosity,
 //! };
 //!
 //! # fn main() -> Result<(), Box<dyn core::error::Error>> {
 //! let mut memory = Engram::new(Rules::new(
 //!     FadeSettings {
 //!         fade_activity: Activity::new(30.0)?, // counted in messages here
+//!         curve: Curve::EXPONENTIAL,
 //!         floor: Strength::new(0.05)?,
 //!         boost: Strength::new(0.5)?,
+//!         boost_halves_at: CreditTotal::new(5.0)?,
+//!         missed_chance: Activity::new(15.0)?,
 //!         ceiling: Strength::new(1.5)?,
 //!     },
 //!     MatchSettings {
@@ -112,8 +115,9 @@ pub use now::Now;
 pub use recalled::{Recalled, RecalledPiece};
 pub use rules::{FadeSettings, InvalidRules, MatchSettings, Rules};
 pub use types::{
-    Activity, Credit, Embedding, EmbeddingLength, ExperienceId, InvalidActivity, InvalidCredit,
-    InvalidEmbedding, InvalidEmbeddingLength, InvalidExperienceId, InvalidMemoryText,
-    InvalidProbability, InvalidStrength, InvalidTime, InvalidViscosity, MemoryText, PieceId,
-    PieceNumber, Probability, RandomBytes, Strength, Time, TokenCount, Viscosity,
+    Activity, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, ExperienceId,
+    InvalidActivity, InvalidCredit, InvalidCreditTotal, InvalidCurve, InvalidEmbedding,
+    InvalidEmbeddingLength, InvalidExperienceId, InvalidMemoryText, InvalidMissedChance,
+    InvalidProbability, InvalidStrength, InvalidTime, InvalidViscosity, MemoryText, MissedChance,
+    PieceId, PieceNumber, Probability, RandomBytes, Strength, Time, TokenCount, Viscosity,
 };

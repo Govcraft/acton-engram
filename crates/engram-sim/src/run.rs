@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use acton_engram::{
-    Activity, Change, Credit, Embedding, Engram, ExperienceId, NewExperience, Now, PieceId,
-    Recalled,
+    Activity, Change, Credit, Embedding, Engram, ExperienceId, MissedChance, NewExperience, Now,
+    PieceId, Recalled,
 };
 
 use crate::error::SimError;
@@ -45,6 +45,11 @@ pub enum Action {
         /// What each piece earned.
         credit: Vec<(PieceId, Credit)>,
     },
+    /// Weaken the pieces that missed a chance to help.
+    Weaken {
+        /// What each piece missed.
+        missed: Vec<(PieceId, MissedChance)>,
+    },
     /// Remember something.
     Remember {
         /// The experience.
@@ -74,8 +79,8 @@ impl Run {
 
 /// Plays one conversation from a seed.
 ///
-/// Each message recalls, gives credit for what it recalled, and may remember
-/// something new. Now and then an experience is replaced or forgotten.
+/// Each message recalls, gives credit for what it recalled, weakens what missed
+/// its chance, and may remember something new. Now and then an experience is replaced or forgotten.
 ///
 /// # Errors
 ///
@@ -127,10 +132,14 @@ impl Player {
         let cue: Embedding = self.world.embedding(topic)?;
         let found = self.memory.recall(self.now, &cue, script.budget)?;
         let credit = self.world.credit(&found);
+        let missed = self.world.missed(&found);
         self.record(Action::Recall { found }, Vec::new());
 
         let changes = self.memory.reinforce(self.now, &credit)?;
         self.record(Action::Reinforce { credit }, changes);
+
+        let changes = self.memory.weaken(self.now, &missed)?;
+        self.record(Action::Weaken { missed }, changes);
 
         if let Some(new) = self.world.experience(self.now.time, topic, script)? {
             let new = match self.pick(20) {

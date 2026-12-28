@@ -3,25 +3,26 @@ use crate::fading;
 use crate::new_piece::NewPiece;
 use crate::now::Now;
 use crate::rules::FadeSettings;
-use crate::types::{Activity, Credit, Strength};
+use crate::types::{Activity, Credit, CreditTotal, MissedChance, Strength};
 
 /// A piece that is still alive.
 ///
 /// Strength isn't updated as activity goes up. The piece keeps the last
-/// strength it was given and when, and works out where it becomes too faint
-/// from those. How often a caller looks at it therefore can't change whether
+/// strength and recent credit it had and when, and works out where it becomes
+/// too faint from those. How often a caller looks at it therefore can't change whether
 /// it is alive.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Piece {
     content: NewPiece,
     strength: Strength,
+    recent_credit: CreditTotal,
     set_at: Activity,
     faint_at: Activity,
 }
 
-/// What credit did to a piece.
+/// What credit or a missed chance did to a piece.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Strengthened {
+pub struct Moved {
     pub before: Strength,
     pub after: Strength,
     pub faint_at: Activity,
@@ -33,6 +34,7 @@ impl Piece {
         let left = fading::activity_left(strength, content.viscosity(), rules);
         Self {
             strength,
+            recent_credit: CreditTotal::NONE,
             set_at: now,
             faint_at: now.after(left),
             content,
@@ -46,23 +48,46 @@ impl Piece {
 
     /// Adds credit. The piece never becomes faint sooner because of it, even
     /// when rounding would make it so.
-    pub fn strengthen(
-        &mut self,
-        now: Activity,
-        credit: Credit,
-        rules: &FadeSettings,
-    ) -> Strengthened {
+    pub fn strengthen(&mut self, now: Activity, credit: Credit, rules: &FadeSettings) -> Moved {
         let before = self.strength_at(now, rules);
-        let after = fading::strengthened(before, credit, rules);
-        let left = fading::activity_left(after, self.content.viscosity(), rules);
-        self.faint_at = self.faint_at.max(now.after(left));
+        let recent = self.recent_credit_at(now, rules);
+        let after = fading::strengthened(before, recent, credit, rules);
+        self.recent_credit = recent.plus(credit);
+        self.faint_at = self.faint_at.max(self.faint_from(now, after, rules));
+        self.settle(now, before, after)
+    }
+
+    /// Ages the piece for a missed chance. It never becomes faint later because
+    /// of it, even when rounding would make it so.
+    pub fn weaken(&mut self, now: Activity, missed: MissedChance, rules: &FadeSettings) -> Moved {
+        let before = self.strength_at(now, rules);
+        let after = fading::weakened(before, missed, self.content.viscosity(), rules);
+        self.recent_credit = self.recent_credit_at(now, rules);
+        self.faint_at = self.faint_at.min(self.faint_from(now, after, rules));
+        self.settle(now, before, after)
+    }
+
+    const fn settle(&mut self, now: Activity, before: Strength, after: Strength) -> Moved {
         self.strength = after;
         self.set_at = now;
-        Strengthened {
+        Moved {
             before,
             after,
             faint_at: self.faint_at,
         }
+    }
+
+    fn recent_credit_at(&self, now: Activity, rules: &FadeSettings) -> CreditTotal {
+        let elapsed = now.since(self.set_at);
+        fading::credit_after(self.recent_credit, elapsed, self.content.viscosity(), rules)
+    }
+
+    fn faint_from(&self, now: Activity, strength: Strength, rules: &FadeSettings) -> Activity {
+        now.after(fading::activity_left(
+            strength,
+            self.content.viscosity(),
+            rules,
+        ))
     }
 
     pub const fn content(&self) -> &NewPiece {

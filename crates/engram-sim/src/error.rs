@@ -2,9 +2,9 @@ use std::error::Error;
 use std::fmt;
 
 use acton_engram::{
-    EngramError, InvalidActivity, InvalidEmbedding, InvalidEmbeddingLength, InvalidExperience,
-    InvalidMemoryText, InvalidProbability, InvalidRules, InvalidStrength, InvalidTime,
-    InvalidViscosity,
+    EngramError, InvalidActivity, InvalidCreditTotal, InvalidEmbedding, InvalidEmbeddingLength,
+    InvalidExperience, InvalidMemoryText, InvalidProbability, InvalidRules, InvalidStrength,
+    InvalidTime, InvalidViscosity,
 };
 
 /// The error for a run that couldn't be played to its end.
@@ -13,6 +13,8 @@ use acton_engram::{
 pub enum SimError {
     /// A strength in the rules is invalid.
     Strength(InvalidStrength),
+    /// A credit total in the rules is invalid.
+    CreditTotal(InvalidCreditTotal),
     /// The least probability in the rules is invalid.
     Probability(InvalidProbability),
     /// The embedding length in the rules is invalid.
@@ -39,6 +41,7 @@ impl SimError {
     fn cause(&self) -> &(dyn Error + 'static) {
         match self {
             Self::Strength(error) => error,
+            Self::CreditTotal(error) => error,
             Self::Probability(error) => error,
             Self::EmbeddingLength(error) => error,
             Self::Viscosity(error) => error,
@@ -68,6 +71,12 @@ impl Error for SimError {
 impl From<InvalidStrength> for SimError {
     fn from(error: InvalidStrength) -> Self {
         Self::Strength(error)
+    }
+}
+
+impl From<InvalidCreditTotal> for SimError {
+    fn from(error: InvalidCreditTotal) -> Self {
+        Self::CreditTotal(error)
     }
 }
 

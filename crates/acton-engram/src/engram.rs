@@ -12,7 +12,8 @@ use crate::recalled::Recalled;
 use crate::rules::Rules;
 use crate::selection;
 use crate::types::{
-    Activity, Credit, Embedding, ExperienceId, PieceId, PieceNumber, RandomBytes, Time, TokenCount,
+    Activity, Credit, Embedding, ExperienceId, MissedChance, PieceId, PieceNumber, RandomBytes,
+    Time, TokenCount,
 };
 
 /// One memory: the experiences that are still alive, and the rules they fade
@@ -144,6 +145,39 @@ impl Engram {
         Ok(changes)
     }
 
+    /// Weakens pieces that had a chance to help and didn't, each in proportion
+    /// to its missed chance.
+    ///
+    /// Pass only pieces that were recalled for an answer that has been checked.
+    /// When pieces say nearly the same thing, check the answer without all of
+    /// them at once. Removing one changes nothing while the others remain.
+    ///
+    /// Pieces that are already gone are skipped, and so is
+    /// [`MissedChance::NONE`]. A piece that this makes too faint is gone at
+    /// once.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EngramError::TimeWentBack`] or
+    /// [`EngramError::ActivityWentBack`] if either clock went back.
+    pub fn weaken(
+        &mut self,
+        now: Now,
+        missed: &[(PieceId, MissedChance)],
+    ) -> Result<Vec<Change>, EngramError> {
+        let mut changes = self.fade(now)?;
+        if self.rules.fading().missed_chance > Activity::NONE {
+            changes.extend(
+                missed
+                    .iter()
+                    .filter(|(_, missed)| *missed > MissedChance::NONE)
+                    .filter_map(|(piece, missed)| self.wear(now, piece, *missed)),
+            );
+            changes.extend(self.fade(now)?);
+        }
+        Ok(changes)
+    }
+
     /// Removes a whole experience, whatever its strength.
     ///
     /// Forgetting an experience that is already gone isn't an error, because it
@@ -254,6 +288,20 @@ impl Engram {
             .piece_mut(piece.number())?
             .strengthen(now.activity, credit, self.rules.fading());
         Some(Change::Reinforced {
+            piece: piece.clone(),
+            before: done.before,
+            after: done.after,
+            faint_at: done.faint_at,
+        })
+    }
+
+    fn wear(&mut self, now: Now, piece: &PieceId, missed: MissedChance) -> Option<Change> {
+        let done = self
+            .alive
+            .get_mut(piece.experience())?
+            .piece_mut(piece.number())?
+            .weaken(now.activity, missed, self.rules.fading());
+        Some(Change::Weakened {
             piece: piece.clone(),
             before: done.before,
             after: done.after,
