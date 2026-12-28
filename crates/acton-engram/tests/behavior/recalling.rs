@@ -1,4 +1,4 @@
-use acton_engram::{Embedding, Engram, EngramError, Recalled, TokenCount};
+use acton_engram::{Embedding, Engram, EngramError, Recalled, Time, TokenCount};
 
 use crate::common::{
     TestResult, day, dinner, experience, memory_of, piece, piece_towards, random, rules,
@@ -120,6 +120,20 @@ fn faint_piece_is_recalled_as_readily_as_a_strong_one() -> TestResult {
     let (fresh, faint) = (probability(0)?, probability(14)?);
     assert_eq!(fresh.0, faint.0);
     assert!(faint.1 < fresh.1);
+    Ok(())
+}
+
+#[test]
+fn piece_is_recalled_until_the_moment_it_fades() -> TestResult {
+    let (memory, _) = memory_of(dinner()?)?;
+    let at = memory.next_fade().ok_or("nothing is due to fade")?;
+    let just_before = Time::from_unix_millis(at.as_unix_millis() - 1)?;
+    let budget = TokenCount::new(100);
+    assert_eq!(
+        texts(&memory.recall(just_before, &cue()?, budget)?).len(),
+        4
+    );
+    assert_eq!(texts(&memory.recall(at, &cue()?, budget)?).len(), 3);
     Ok(())
 }
 
