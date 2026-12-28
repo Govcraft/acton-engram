@@ -10,6 +10,8 @@ use hf_hub::api::sync::Api;
 use tokenizers::Tokenizer;
 
 use crate::llama_all_positions::{KvCache, LlamaAllPositions, LlamaConfig};
+use crate::run_record::{FileRecord, ModelRecord, snapshot_revision};
+use crate::run_record_error::RunRecordError;
 use crate::salience::{CausalModel, EncodingResult, Quantization, TextTokenizer};
 use crate::salience_error::SalienceError;
 
@@ -37,11 +39,7 @@ impl CandleLlama {
         device: Device,
         all_positions: bool,
     ) -> Result<Self, SalienceError> {
-        let dtype = match quantization {
-            Quantization::F16 => DType::F16,
-            Quantization::Bf16 => DType::BF16,
-            Quantization::Q4_0 | Quantization::Q8_0 => DType::BF16,
-        };
+        let dtype = load_dtype(quantization);
 
         let api = Api::new().map_err(|e| SalienceError::ModelLoad {
             model_id: model_id.to_owned(),
@@ -403,6 +401,73 @@ fn discover_weight_files(
     Ok(paths)
 }
 
+/// The precision weights are loaded at for each `--quantization`.
+///
+/// Candle's Llama path has no quantized kernels here, so `q4-0` and `q8-0`
+/// load in BF16. Run records report both the request and this value.
+#[must_use]
+pub const fn load_dtype(quantization: Quantization) -> DType {
+    match quantization {
+        Quantization::F16 => DType::F16,
+        Quantization::Bf16 | Quantization::Q4_0 | Quantization::Q8_0 => DType::BF16,
+    }
+}
+
+/// Describes a Hugging Face model as the run will read it: the repository
+/// commit of the cached files and the sha256 of each one.
+///
+/// With `weights`, the config and weight files are included, with the
+/// quantization asked for, the precision actually loaded and the device.
+/// Without, only the tokenizer is described, for steps that only tokenize.
+///
+/// # Errors
+///
+/// Returns an error if a file cannot be fetched from the hub or hashed.
+pub fn describe_huggingface(
+    model_id: &str,
+    weights: Option<(Quantization, &Device)>,
+) -> Result<ModelRecord, RunRecordError> {
+    let hub_error = |message: String| RunRecordError::Server {
+        url: format!("https://huggingface.co/{model_id}"),
+        message,
+    };
+    let api = Api::new().map_err(|e| hub_error(e.to_string()))?;
+    let repo = api.model(model_id.to_owned());
+    let fetch = |name: &str| {
+        repo.get(name)
+            .map_err(|e| hub_error(format!("{name}: {e}")))
+    };
+
+    let mut paths = vec![fetch("tokenizer.json")?];
+    if weights.is_some() {
+        paths.push(fetch("config.json")?);
+        if let Ok(index) = repo.get("model.safetensors.index.json") {
+            paths.push(index);
+        }
+        paths.extend(discover_weight_files(&repo, model_id).map_err(|e| hub_error(e.to_string()))?);
+    }
+
+    let revision = paths.first().and_then(|path| snapshot_revision(path));
+    let files = paths
+        .iter()
+        .map(|path| {
+            let name = path
+                .file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+            FileRecord::hash_as(path, &name)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(ModelRecord::HuggingFace {
+        model_id: model_id.to_owned(),
+        revision,
+        requested_quantization: weights.map(|(q, _)| format!("{q:?}")),
+        loaded_dtype: weights.map(|(q, _)| format!("{:?}", load_dtype(q))),
+        device: weights.map(|(_, device)| format!("{device:?}")),
+        files,
+    })
+}
+
 /// Selects the compute device based on available hardware.
 pub fn select_device() -> Result<Device, SalienceError> {
     #[cfg(feature = "cuda")]
@@ -416,4 +481,17 @@ pub fn select_device() -> Result<Device, SalienceError> {
     }
 
     Ok(Device::Cpu)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quantized_requests_load_in_bf16() {
+        assert_eq!(load_dtype(Quantization::Q8_0), DType::BF16);
+        assert_eq!(load_dtype(Quantization::Q4_0), DType::BF16);
+        assert_eq!(load_dtype(Quantization::Bf16), DType::BF16);
+        assert_eq!(load_dtype(Quantization::F16), DType::F16);
+    }
 }

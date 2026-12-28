@@ -25,7 +25,7 @@ opt-level = 2
 
 [package]
 name = "engram-experiment-1"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]
@@ -44,6 +44,7 @@ rayon = "1.11.0"
 safetensors = "0.7.0"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
+sha2 = "0.11.3"
 tokenizers = "0.21"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

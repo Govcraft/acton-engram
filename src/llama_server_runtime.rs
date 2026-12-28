@@ -8,14 +8,16 @@
 //! applied, so it is the model's own surprisal. Consecutive prefixes share the
 //! server's prompt cache, which keeps this to about one token of work per step.
 
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::degradation::{PassageSalience, TokenSalience};
 use crate::evaluation::AnswerBackend;
 use crate::evaluation_error::EvaluationError;
 use crate::ollama_runtime::{PromptMode, build_prompt};
+use crate::run_record::ModelRecord;
+use crate::run_record_error::RunRecordError;
 use crate::salience_error::SalienceError;
 use crate::types::{PassageId, PassageText, SalienceScore, TokenIndex};
 
@@ -98,18 +100,6 @@ struct ChatChoice {
 #[derive(Deserialize)]
 struct ChatMessage {
     content: Option<String>,
-}
-
-/// What produced a results file: the model build and the settings used.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct RunMetadata {
-    pub backend: String,
-    pub model_path: Value,
-    pub model_alias: Value,
-    pub quantization: Value,
-    pub build: Value,
-    pub lora_adapters: Value,
-    pub settings: Value,
 }
 
 impl LlamaServer {
@@ -243,18 +233,30 @@ impl LlamaServer {
         })
     }
 
-    /// Describes the loaded model so results can be traced to an exact build.
-    pub fn metadata(&self, settings: Value) -> Result<RunMetadata, String> {
-        let props = self.get("/props")?;
+    /// Describes the loaded model and the server settings that can change
+    /// outputs, so results can be traced to an exact build.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RunRecordError::Server`] if the server does not answer `/props`.
+    pub fn describe(&self) -> Result<ModelRecord, RunRecordError> {
+        let props = self
+            .get("/props")
+            .map_err(|message| RunRecordError::Server {
+                url: format!("{}/props", self.base_url),
+                message,
+            })?;
         let field = |name: &str| props.get(name).cloned().unwrap_or(Value::Null);
-        Ok(RunMetadata {
-            backend: "llama-server".to_owned(),
+        Ok(ModelRecord::LlamaServer {
+            base_url: self.base_url.clone(),
             model_path: field("model_path"),
             model_alias: field("model_alias"),
             quantization: field("model_ftype"),
             build: field("build_info"),
+            generation_settings: field("default_generation_settings"),
+            total_slots: field("total_slots"),
+            chat_template: field("chat_template"),
             lora_adapters: self.get("/lora-adapters").unwrap_or(Value::Null),
-            settings,
         })
     }
 }

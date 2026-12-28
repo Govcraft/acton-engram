@@ -4,6 +4,7 @@ use crate::analysis_error::AnalysisError;
 use crate::corpus_error::CorpusError;
 use crate::degradation_error::DegradationError;
 use crate::evaluation_error::EvaluationError;
+use crate::run_record_error::RunRecordError;
 use crate::salience_error::SalienceError;
 use crate::scoring_error::ScoringError;
 
@@ -15,6 +16,7 @@ pub enum EngineError {
     Degradation(DegradationError),
     Salience(SalienceError),
     Evaluation(EvaluationError),
+    RunRecord(RunRecordError),
     Cli { message: String },
 }
 
@@ -27,6 +29,7 @@ impl fmt::Display for EngineError {
             Self::Degradation(e) => write!(f, "degradation: {e}"),
             Self::Salience(e) => write!(f, "salience: {e}"),
             Self::Evaluation(e) => write!(f, "evaluation: {e}"),
+            Self::RunRecord(e) => write!(f, "run record: {e}"),
             Self::Cli { message } => write!(f, "cli: {message}"),
         }
     }
@@ -41,6 +44,7 @@ impl std::error::Error for EngineError {
             Self::Degradation(e) => Some(e),
             Self::Salience(e) => Some(e),
             Self::Evaluation(e) => Some(e),
+            Self::RunRecord(e) => Some(e),
             Self::Cli { .. } => None,
         }
     }
@@ -79,5 +83,11 @@ impl From<EvaluationError> for EngineError {
 impl From<AnalysisError> for EngineError {
     fn from(e: AnalysisError) -> Self {
         Self::Analysis(e)
+    }
+}
+
+impl From<RunRecordError> for EngineError {
+    fn from(e: RunRecordError) -> Self {
+        Self::RunRecord(e)
     }
 }

@@ -13,6 +13,8 @@ pub mod evaluation_error;
 pub mod llama_all_positions;
 pub mod llama_server_runtime;
 pub mod ollama_runtime;
+pub mod run_record;
+pub mod run_record_error;
 pub mod salience;
 pub mod salience_error;
 pub mod scoring;
