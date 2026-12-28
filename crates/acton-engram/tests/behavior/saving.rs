@@ -1,20 +1,59 @@
 use core::error::Error;
+use std::collections::BTreeSet;
 
 use acton_engram::{
     Activity, Change, Credit, Curve, EngramId, FadeSettings, Hops, InvalidSave, Memory,
-    MissedChance, NewDetail, Now, Rules, SavedMemory, Strength, TraceId, Verdict, WakeSettings,
+    MissedChance, NewDetail, Now, Rules, SavedMemory, Strength, Time, TraceId, Verdict,
+    WakeSettings,
 };
 
 use crate::common::{
-    ALONG, PLENTY, TestResult, date, day, dinner, embedding, empty, engram, form, matching, settle,
-    trace, trace_towards, traces,
+    ALONG, PLENTY, TestResult, date, day, dinner, embedding, empty, engram, form, matching, rules,
+    settle, trace, trace_towards, traces,
 };
 
 const SECRET: &str = "Ana is allergic to peanuts";
 const USED: Verdict = Verdict::Used(Credit::FULL);
 
 /// The save of [`eventful`] that an earlier build made.
-const RECORDED: &[u8] = include_bytes!("../recorded/memory-1.bin");
+const RECORDED: &[u8] = include_bytes!("../recorded/memory-1.engram");
+
+/// Everything that changing one byte can make impossible.
+const REFUSED: [&str; 33] = [
+    "a credit total in the rules is out of range",
+    "a credit total is out of range",
+    "a cue doesn't point in any direction",
+    "a curve in the rules is out of range",
+    "a detail is neither dormant nor silent",
+    "a probability in the rules is out of range",
+    "a strength in the rules is out of range",
+    "a strength is above its ceiling",
+    "a strength is out of range",
+    "a text is blank",
+    "a text isn't UTF-8",
+    "a time is out of range",
+    "a trace is associated with itself",
+    "a value is neither there nor missing",
+    "a viscosity is out of range",
+    "an activity in the rules is out of range",
+    "an activity is out of range",
+    "an association inside an engram leads out of it",
+    "an association leads to a trace that isn't there",
+    "an association leads to an engram that isn't there",
+    "an engram formed after the last change",
+    "an engram has no details, or too many",
+    "an engram has no valid ID",
+    "an engram's own association is kept outside it",
+    "associations are out of order",
+    "it ends too early",
+    "its rules can't run a memory",
+    "something changed after the last change",
+    "something follows the memory",
+    "the memory has no valid ID",
+    "the moment of the last change is out of range",
+    "the rules let waking cross too many associations",
+    "the rules say that embeddings are empty",
+];
 
 /// How many bytes the version takes at the start, and the checksum at the end.
 const VERSION: usize = 4;
@@ -41,13 +80,16 @@ fn eventful() -> Result<(Memory, EngramId), Box<dyn Error>> {
     let trip = engram(
         "The trip to Lisbon",
         [
-            trace("the flight leaves at 7:40", 8.0)?.until(date(200)?),
+            trace("the flight leaves at 7:40", 8.0)?
+                .also_woken_by(embedding([0.0, 1.0])?)
+                .until(date(200)?),
             NewDetail::from(trace_towards("the hotel is in Alfama", 8.0, [0.6, 0.8])?),
         ],
     )?;
     form(&mut memory, day(3)?, 2, trip)?;
     let together = settle(&mut memory, day(4)?, |trace| {
-        (trace.number().as_u16() < 2).then_some(USED)
+        let used = trace.number().as_u16() < if *trace.engram() == first { 1 } else { 2 };
+        used.then_some(USED)
     })?;
     settle(&mut memory, day(5)?, |trace| {
         (trace.number().as_u16() == 2).then_some(Verdict::Unused(MissedChance::FULL))
@@ -114,7 +156,7 @@ fn loaded_memory_equals_the_saved_one() -> TestResult {
 
 #[test]
 fn unused_memory_can_be_saved() -> TestResult {
-    let memory = empty(crate::common::rules()?)?;
+    let memory = empty(rules()?)?;
     assert_eq!(Memory::load(&memory.save())?, memory);
     Ok(())
 }
@@ -238,7 +280,7 @@ fn newer_version_is_named() -> TestResult {
 fn contents_with_a_good_checksum_are_checked_too() -> TestResult {
     let (memory, _) = eventful()?;
     let bytes = unsealed(&memory)?;
-    let mut refused = 0_usize;
+    let mut refused = BTreeSet::new();
     for position in VERSION..bytes.len() {
         for value in [0x00, 0x01, 0x7f, 0x80, 0xff] {
             let saved = seal(with_byte(&bytes, position, value));
@@ -248,12 +290,77 @@ fn contents_with_a_good_checksum_are_checked_too() -> TestResult {
                     // A changed clock or length can refuse the call, and that's fine.
                     let _ = settle(&mut loaded, day(300)?, |_| Some(USED));
                 }
-                Err(InvalidSave::Impossible { .. }) => refused += 1,
+                Err(InvalidSave::Impossible { what }) => {
+                    refused.insert(what);
+                }
                 Err(other) => return Err(format!("byte {position}: {other}").into()),
             }
         }
     }
-    assert!(refused > 100, "only {refused} changes were refused");
+    assert_eq!(refused, BTreeSet::from(REFUSED));
+    Ok(())
+}
+
+fn refusal(saved: &SavedMemory) -> Option<&'static str> {
+    match Memory::load(saved) {
+        Err(InvalidSave::Impossible { what }) => Some(what),
+        _ => None,
+    }
+}
+
+#[test]
+fn engrams_out_of_order_are_refused() -> TestResult {
+    let (memory, first) = eventful()?;
+    let second = memory
+        .traces()
+        .map(|trace| trace.engram().clone())
+        .find(|id| *id != first)
+        .ok_or("there is one engram")?;
+    let bytes = unsealed(&memory)?;
+    let (a, b) = (first.as_str().as_bytes(), second.as_str().as_bytes());
+    let mut swapped = bytes.clone();
+    for (position, window) in bytes.windows(a.len()).enumerate() {
+        let other = match window {
+            id if id == a => b,
+            id if id == b => a,
+            _ => continue,
+        };
+        swapped.splice(position..position + a.len(), other.iter().copied());
+    }
+    assert_eq!(refusal(&seal(swapped)), Some("engrams are out of order"));
+    Ok(())
+}
+
+#[test]
+fn association_with_an_engram_that_is_not_there_is_refused() -> TestResult {
+    let (memory, _) = eventful()?;
+    let mut bytes = unsealed(&memory)?;
+    // The last association ends in the place of an engram, the number of a
+    // trace, and five numbers that say how alive it is.
+    let place = bytes.len() - (8 + 2 + 5 * 8);
+    assert_eq!(bytes.get(place), Some(&1), "the second of two engrams");
+    bytes = with_byte(&bytes, place, 2);
+    assert_eq!(
+        refusal(&seal(bytes)),
+        Some("an association leads to an engram that isn't there")
+    );
+    Ok(())
+}
+
+/// Takes the moment of the last change out of a save.
+#[test]
+fn engrams_without_a_last_change_are_refused() -> TestResult {
+    let start = Now::new(Time::from_unix_millis(0)?, Activity::NONE);
+    let mut memory = empty(rules()?)?;
+    // An unused memory ends in: no last change, no engrams, no associations.
+    let place = unsealed(&memory)?.len() - (1 + 8 + 8);
+    form(&mut memory, start, 1, dinner()?)?;
+    let mut bytes = unsealed(&memory)?;
+    bytes.splice(place..place + (1 + 8 + 8), [0]);
+    assert_eq!(
+        refusal(&seal(bytes)),
+        Some("it holds engrams that never formed")
+    );
     Ok(())
 }
 
@@ -287,7 +394,7 @@ fn recorded_memory_still_loads() -> TestResult {
     let (memory, _) = eventful()?;
     let recorded = SavedMemory::from_bytes(RECORDED.to_vec());
     if memory.save() != recorded {
-        let path = std::env::temp_dir().join("memory-1.bin");
+        let path = std::env::temp_dir().join("memory-1.engram");
         std::fs::write(&path, memory.save().into_bytes())?;
         return Err(format!("the bytes differ; see {}", path.display()).into());
     }

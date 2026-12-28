@@ -212,7 +212,7 @@ impl Engram {
         let within = Associations::read(reader, latest.activity, rules.associations(), |reader| {
             Some(TraceNumber::new(reader.u16()?))
                 .filter(|number| usize::from(number.as_u16()) <= details.len())
-                .ok_or_else(|| impossible("an association leads to a trace that isn't there"))
+                .ok_or_else(|| impossible("an association inside an engram leads out of it"))
         })?;
         Ok(Self {
             formed_at,

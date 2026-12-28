@@ -76,7 +76,7 @@ impl Memory {
     /// The bytes hold text. See [`SavedMemory`] before you store them.
     ///
     /// What woke and isn't settled yet isn't part of a memory, so it isn't
-    /// saved. It can still be settled in this memory.
+    /// saved. Whoever still has it can settle it, in this memory or a loaded one.
     #[must_use]
     pub fn save(&self) -> SavedMemory {
         SavedMemory::seal(|writer| {

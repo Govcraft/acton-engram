@@ -47,8 +47,11 @@ impl Store {
             writer.text(id.as_str());
             engram.write(writer);
         });
+        // There are many more associations than engrams, so an association names
+        // an engram by its place above. Both of its ends are in the store.
+        let places: BTreeMap<_, _> = self.engrams.keys().zip(0..).collect();
         self.across.write(writer, |writer, trace| {
-            writer.text(trace.engram().as_str());
+            writer.u64(places.get(trace.engram()).copied().unwrap_or(u64::MAX));
             writer.u16(trace.number().as_u16());
         });
     }
@@ -56,29 +59,35 @@ impl Store {
     /// Reads what [`Store::write`] wrote. `latest` is the moment of the last
     /// change to the memory.
     pub fn read(reader: &mut Reader<'_>, latest: Now, rules: &Rules) -> Result<Self, InvalidSave> {
-        let read_id = |reader: &mut Reader<'_>| {
-            EngramId::parse(reader.text()?).map_err(|_| impossible("an engram has no valid ID"))
-        };
-        let engrams =
-            reader.list(|reader| Ok((read_id(reader)?, Engram::read(reader, latest, rules)?)))?;
+        let engrams = reader.list(|reader| {
+            let id = EngramId::parse(reader.text()?)
+                .map_err(|_| impossible("an engram has no valid ID"))?;
+            Ok((id, Engram::read(reader, latest, rules)?))
+        })?;
         if !engrams.is_sorted_by(|(a, _), (b, _)| a < b) {
             return Err(impossible("engrams are out of order"));
         }
-        let engrams: BTreeMap<_, _> = engrams.into_iter().collect();
         let across = Associations::read(reader, latest.activity, rules.associations(), |reader| {
-            let trace = TraceId::new(read_id(reader)?, TraceNumber::new(reader.u16()?));
-            Some(trace)
-                .filter(|trace| {
-                    engrams
-                        .get(trace.engram())
-                        .is_some_and(|engram: &Engram| engram.has(trace.number()))
-                })
-                .ok_or_else(|| impossible("an association leads to a trace that isn't there"))
+            let place = reader.count()?;
+            let number = TraceNumber::new(reader.u16()?);
+            let (id, engram) = engrams
+                .get(place)
+                .ok_or_else(|| impossible("an association leads to an engram that isn't there"))?;
+            if engram.has(number) {
+                Ok(TraceId::new(id.clone(), number))
+            } else {
+                Err(impossible(
+                    "an association leads to a trace that isn't there",
+                ))
+            }
         })?;
         if across.iter().any(|(pair, _)| inside(pair).is_some()) {
             return Err(impossible("an engram's own association is kept outside it"));
         }
-        Ok(Self { engrams, across })
+        Ok(Self {
+            engrams: engrams.into_iter().collect(),
+            across,
+        })
     }
 
     pub fn contains(&self, id: &EngramId) -> bool {
