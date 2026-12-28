@@ -213,6 +213,41 @@ def marker_cost(markers: list[dict], standard_run: Run, marker_run: Run):
         )
 
 
+def marker_cost_by_policy(markers: list[dict]):
+    """Markers and context length per policy, to see whether any order gets more of either."""
+    cells: dict[tuple, list[tuple[int, int, int]]] = defaultdict(list)
+    for d in markers:
+        cells[(d["policy"], d["compression_ratio"])].append(
+            (d["degraded_text"].count("_"), d["surviving_token_count"], d["original_token_count"])
+        )
+    print("  policy            removed  markers per passage  context with markers")
+    for (policy, ratio), rows in sorted(cells.items()):
+        kept = sum(r[0] + r[1] for r in rows) / sum(r[2] for r in rows)
+        print(f"  {policy:<17} {ratio:>6.0%}   {statistics.fmean(r[0] for r in rows):17.1f}   {kept:18.1%}")
+
+
+def margin_change(run: Run, reference: Run, ratio: float, rng: random.Random):
+    """How much wider salience's margin over random is in `run` than in `reference`.
+
+    Each margin is in points of its own run's full-text score. The same passages
+    are drawn for both runs, so the interval is for the paired difference.
+    """
+    columns = []
+    pids = [pid for pid in run.passages() if pid in reference.baseline]
+    for r in (run, reference):
+        salience = r.per_passage("Salience", ratio)
+        rand = r.per_passage("Random", ratio)
+        columns.append(([salience[p] - rand[p] for p in pids], [r.baseline[p] for p in pids]))
+
+    def change(idx):
+        a, b = (100 * sum(diff[i] for i in idx) / sum(base[i] for i in idx) for diff, base in columns)
+        return a - b
+
+    population = range(len(pids))
+    draws = sorted(change(rng.choices(population, k=len(pids))) for _ in range(TOKEN_RESAMPLES))
+    return change(population), draws[int(0.025 * TOKEN_RESAMPLES)], draws[int(0.975 * TOKEN_RESAMPLES) - 1]
+
+
 def gemma_section(results: Path, rng: random.Random):
     folder = results / GEMMA_DIR / "small_250_simple_rules"
     records = load_json(folder / "evaluations.json")
@@ -320,6 +355,20 @@ def main() -> int:
     print("\n== Cost of the gap markers (R3 against R2, salience policy) ==")
     markers = load_json(args.results / "degraded" / "degraded_markers.json")
     marker_cost(markers, runs["R2 GLM-4.7-flash, standard prompt"], runs["R3 GLM-4.7-flash, gap markers"])
+
+    print("\n== Gap markers by policy (R3) ==")
+    marker_cost_by_policy(markers)
+
+    print("\n== Change in salience's margin over random, against GLM's standard prompt (R2), points [95% interval] ==")
+    # Its own generator, so adding this section leaves every other interval as it was.
+    change_rng = random.Random(BOOTSTRAP_SEED)
+    reference = runs["R2 GLM-4.7-flash, standard prompt"]
+    for label, run in runs.items():
+        if label.startswith(("R3", "R4", "R5")):
+            print(label)
+            for ratio in run.ratios():
+                point, low, high = margin_change(run, reference, ratio, change_rng)
+                print(f"    {ratio:>4.0%}: {point:+.1f} [{low:.1f}, {high:.1f}]")
 
     print("\n== Whole-word runs on Gemma 4 (Phases 5 and 6) ==")
     gemma_section(args.results, rng)
