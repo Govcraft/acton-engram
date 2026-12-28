@@ -172,6 +172,10 @@ struct DegradeArgs {
     #[arg(long, default_value = "data/processed/corpus.json")]
     corpus: PathBuf,
 
+    /// Corpus that word-common counts words in. Defaults to --corpus
+    #[arg(long)]
+    word_count_corpus: Option<PathBuf>,
+
     /// Input salience scores path
     #[arg(long, default_value = "results/salience_scores/salience.json")]
     salience: PathBuf,
@@ -466,6 +470,19 @@ fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
         args.policies.len()
     );
 
+    let count_triples = args
+        .word_count_corpus
+        .as_deref()
+        .map(corpus::load_processed)
+        .transpose()?;
+    let word_counts = degradation::WordCounts::from_passages(
+        count_triples
+            .as_ref()
+            .unwrap_or(&triples)
+            .iter()
+            .map(|t| t.passage.as_str()),
+    );
+
     let mut all_degraded: Vec<DegradedPassage> = Vec::new();
 
     for sal in &salience_data {
@@ -492,6 +509,7 @@ fn run_degrade(args: DegradeArgs) -> Result<(), EngineError> {
                         answer_len: triple.answer.len(),
                         seed,
                         gap_mode: args.gap_mode,
+                        word_counts: &word_counts,
                     };
                     let passage = triple.passage.as_str();
                     all_degraded.push(match &tokenizer {

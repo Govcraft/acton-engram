@@ -124,13 +124,46 @@ F1 as a share of the full-text score (0.839), with bootstrap 95% intervals for t
 - The two whole-word policies kept the same share of tokens (within 0.1 points) and nearly the same share of characters (50.8% vs 50.0% at 50%), so length does not explain the margin.
 
 **Limits:**
-- This does not separate surprise from simpler cues. Dropping the least surprising words keeps fewer, longer words, so a rule such as "drop short, common words first" might do as well. That control has not been run.
+- This does not separate surprise from simpler cues. Dropping the least surprising words keeps fewer, longer words, so a rule such as "drop short, common words first" might do as well. Phase 6 tests that.
 - The full design (1,000 passages, five removal levels) was not completed.
 - The intervals are not adjusted for testing several pairs.
 
 **Scoring method:** llama-server does not return prompt-token probabilities, so each token was forced in turn and its log-probability read back. For eight candidate tokens at one position, forced and unforced values matched to four decimals. Bare text scored poorly on this chat-tuned model (about 9 nats per token), so each passage was scored as the model's reply to "Write a paragraph from a Wikipedia article." (about 3.4).
 
 **Correction to earlier phases:** SQuAD answer positions are character offsets, but the answer-survival check compared them with token byte offsets. In 152 of 1,000 passages, non-ASCII text before the answer makes these differ, so earlier survival figures are probably off for those passages. F1 scores are not affected. The check is now fixed.
+
+## Phase 6: Does surprise beat simple word rules?
+
+**Question:** Is surprise doing the work in Phase 5, or would dropping short, common words do as well?
+
+**Setup:** The same 250 passages, model, prompt and removal levels as Phase 5. Two rules that need no model were added, with 1,000 new evaluations. The Phase 5 evaluations were reused. Both rules were fixed before any results were seen.
+- **Most common first:** words are dropped in order of how many of the corpus's 973 distinct passages contain them, ignoring case and surrounding punctuation. Ties go shortest first.
+- **Shortest first:** words are dropped by length alone.
+
+**Answer: No.** Both simple rules beat surprise at both levels. F1 as a share of the full-text score:
+
+| Words dropped first | 25% removed | 50% removed |
+|---|---|---|
+| Most common | 97.9% | 73.7% |
+| Shortest | 91.1% | 63.2% |
+| Least surprising | 81.0% | 54.4% |
+| Random | 78.9% | 46.5% |
+
+| Margin (points, bootstrap 95% interval) | 25% removed | 50% removed |
+|---|---|---|
+| Surprise over most common first | -16.9 [-22.0, -11.8] | -19.3 [-26.0, -12.1] |
+| Surprise over shortest first | -10.0 [-16.0, -4.1] | -8.7 [-16.8, -0.7] |
+| Most common first over random | +19.0 [15.4, 22.6] | +27.2 [21.3, 33.1] |
+
+**Findings:**
+- Word commonness is a much stronger signal than surprise here. It costs no model calls.
+- Whole answers survived more often with it: 69.6% vs 52.4% for surprise at 25%, and 49.6% vs 28.8% at 50%.
+- All the word policies kept the same share of tokens (within 0.3 points). The simple rules kept more characters, because they keep longer words. At 50% the shares were 52.7% for most common first, 63.6% for shortest first and 50.8% for surprise.
+
+**Limits:**
+- SQuAD answers are mostly names, numbers and noun phrases, which are rare words. Part of this gain may be specific to that kind of question.
+- The word counts came from this corpus. They use no questions or answers, but other text would need its own counts or a general word list.
+- Only one scoring model and framing was tested at word level. Combining surprise with commonness was not tested.
 
 ## Open questions for next experiments
 

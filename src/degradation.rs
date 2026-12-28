@@ -1,4 +1,5 @@
-use std::collections::HashSet;
+use std::cmp::Reverse;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
 
@@ -35,6 +36,10 @@ pub enum DegradationPolicy {
     WordMeanSalience,
     /// Remove whole words at random.
     WordRandom,
+    /// Remove whole words, most common first. Needs no model.
+    WordCommon,
+    /// Remove whole words, shortest first. Needs no model.
+    WordShort,
 }
 
 impl DegradationPolicy {
@@ -224,6 +229,61 @@ pub fn select_word_salience_removal(
         .collect();
     let mut order: Vec<usize> = (0..words.len()).collect();
     order.sort_by(|&a, &b| scores[a].total_cmp(&scores[b]).then(a.cmp(&b)));
+    remove_words_in_order(words, order.into_iter(), remove_count)
+}
+
+/// Lowercases a word and strips the punctuation around it.
+fn normalized_word(word: &str) -> String {
+    word.trim_matches(|c: char| !c.is_alphanumeric())
+        .to_lowercase()
+}
+
+/// How many distinct passages each word appears in.
+#[derive(Debug, Clone, Default)]
+pub struct WordCounts(HashMap<String, usize>);
+
+impl WordCounts {
+    /// Counts each word once per distinct passage.
+    pub fn from_passages<'a>(passages: impl IntoIterator<Item = &'a str>) -> Self {
+        let distinct: HashSet<&str> = passages.into_iter().collect();
+        let mut counts = HashMap::new();
+        for passage in distinct {
+            let words: HashSet<String> =
+                passage.split_whitespace().map(normalized_word).collect();
+            for word in words {
+                *counts.entry(word).or_insert(0) += 1;
+            }
+        }
+        Self(counts)
+    }
+
+    fn count(&self, word: &str) -> usize {
+        self.0.get(word).copied().unwrap_or(0)
+    }
+}
+
+/// Selects whole words to remove without a model: the most common first when
+/// `counts` is given, otherwise the shortest first.
+///
+/// Equally common words go shortest first, then by position.
+pub fn select_simple_word_removal(
+    tokens: &[TokenSalience],
+    words: &[Range<usize>],
+    remove_count: usize,
+    passage: &str,
+    counts: Option<&WordCounts>,
+) -> Vec<TokenIndex> {
+    let keys: Vec<(Reverse<usize>, usize)> = words
+        .iter()
+        .map(|word| {
+            let span = tokens[word.start].char_start..tokens[word.end - 1].char_end;
+            let word = normalized_word(passage.get(span).unwrap_or_default());
+            let count = counts.map_or(0, |counts| counts.count(&word));
+            (Reverse(count), word.chars().count())
+        })
+        .collect();
+    let mut order: Vec<usize> = (0..words.len()).collect();
+    order.sort_by_key(|&word| (keys[word], word));
     remove_words_in_order(words, order.into_iter(), remove_count)
 }
 
@@ -420,6 +480,7 @@ fn select_removal(
     ratio: CompressionRatio,
     seed: Option<u64>,
     passage: &str,
+    word_counts: &WordCounts,
 ) -> Vec<TokenIndex> {
     let remove_count = ratio.tokens_to_remove(tokens.len());
     let words = || group_tokens_into_words(tokens, passage);
@@ -440,6 +501,12 @@ fn select_removal(
         DegradationPolicy::WordRandom => {
             select_word_random_removal(&words(), remove_count, seed.unwrap_or(0))
         }
+        DegradationPolicy::WordCommon => {
+            select_simple_word_removal(tokens, &words(), remove_count, passage, Some(word_counts))
+        }
+        DegradationPolicy::WordShort => {
+            select_simple_word_removal(tokens, &words(), remove_count, passage, None)
+        }
     }
 }
 
@@ -454,7 +521,9 @@ pub fn apply_degradation(
     gap_mode: GapMode,
 ) -> DegradedPassage {
     let passage: String = salience.tokens.iter().map(|t| t.text.as_str()).collect();
-    let remove_indices = select_removal(&salience.tokens, policy, ratio, seed, &passage);
+    let word_counts = WordCounts::from_passages([passage.as_str()]);
+    let remove_indices =
+        select_removal(&salience.tokens, policy, ratio, seed, &passage, &word_counts);
 
     let degraded_text = reconstruct_text_from_strings(&salience.tokens, &remove_indices, gap_mode);
     let surviving_ids = surviving_token_ids(&salience.tokens, &remove_indices);
@@ -475,24 +544,26 @@ pub fn apply_degradation(
 }
 
 /// Configuration for a degradation operation.
-pub struct DegradationConfig {
+pub struct DegradationConfig<'a> {
     pub policy: DegradationPolicy,
     pub ratio: CompressionRatio,
     pub answer_start: usize,
     pub answer_len: usize,
     pub seed: Option<u64>,
     pub gap_mode: GapMode,
+    /// Used only by [`DegradationPolicy::WordCommon`].
+    pub word_counts: &'a WordCounts,
 }
 
 /// Applies degradation using a tokenizer for text reconstruction.
 pub fn apply_degradation_with_tokenizer<T: crate::salience::TextTokenizer>(
     salience: &PassageSalience,
-    cfg: &DegradationConfig,
+    cfg: &DegradationConfig<'_>,
     tokenizer: &T,
     passage: &str,
 ) -> Result<DegradedPassage, crate::degradation_error::DegradationError> {
     let remove_indices =
-        select_removal(&salience.tokens, cfg.policy, cfg.ratio, cfg.seed, passage);
+        select_removal(&salience.tokens, cfg.policy, cfg.ratio, cfg.seed, passage, cfg.word_counts);
 
     let degraded_text =
         reconstruct_text_via_tokenizer(&salience.tokens, &remove_indices, tokenizer, cfg.gap_mode)?;
@@ -518,11 +589,11 @@ pub fn apply_degradation_with_tokenizer<T: crate::salience::TextTokenizer>(
 /// For backends whose tokenizer is not available locally.
 pub fn apply_degradation_to_passage(
     salience: &PassageSalience,
-    cfg: &DegradationConfig,
+    cfg: &DegradationConfig<'_>,
     passage: &str,
 ) -> DegradedPassage {
     let tokens = &salience.tokens;
-    let removed = select_removal(tokens, cfg.policy, cfg.ratio, cfg.seed, passage);
+    let removed = select_removal(tokens, cfg.policy, cfg.ratio, cfg.seed, passage, cfg.word_counts);
 
     DegradedPassage {
         id: salience.id.clone(),
@@ -744,6 +815,7 @@ mod tests {
             answer_len: 4,
             seed: Some(7),
             gap_mode: GapMode::None,
+            word_counts: &WordCounts::from_passages(["The day", "won the", "in the", "in"]),
         };
         apply_degradation_to_passage(&salience, &cfg, &passage)
     }
@@ -781,6 +853,8 @@ mod tests {
             DegradationPolicy::WordSalience,
             DegradationPolicy::WordMeanSalience,
             DegradationPolicy::WordRandom,
+            DegradationPolicy::WordCommon,
+            DegradationPolicy::WordShort,
         ] {
             for ratio in [0.1, 0.25] {
                 let by_word = degrade(policy, ratio);
@@ -795,6 +869,32 @@ mod tests {
     fn word_removal_never_removes_every_word() {
         let degraded = degrade(DegradationPolicy::WordSalience, 0.99);
         assert_eq!(degraded.degraded_text.as_str(), "1066,");
+    }
+
+    #[test]
+    fn common_words_go_first_and_ties_go_shortest_first() {
+        // Counts: the 3, in 2, won 1, Normans 0, 1066 0.
+        let text = |ratio| degrade(DegradationPolicy::WordCommon, ratio).degraded_text;
+        assert_eq!(text(0.1).as_str(), "Normans won in 1066,");
+        assert_eq!(text(0.25).as_str(), "Normans 1066,");
+        assert_eq!(text(0.5).as_str(), "Normans");
+    }
+
+    #[test]
+    fn short_words_go_first() {
+        // Removed in order: in, The, won, then 1066 without its comma.
+        let text = |ratio| degrade(DegradationPolicy::WordShort, ratio).degraded_text;
+        assert_eq!(text(0.1).as_str(), "The Normans won 1066,");
+        assert_eq!(text(0.5).as_str(), "Normans");
+    }
+
+    #[test]
+    fn word_counts_ignore_case_punctuation_and_repeated_passages() {
+        let counts = WordCounts::from_passages(["The cat, the hat.", "the dog", "the dog"]);
+        assert_eq!(counts.count("the"), 2);
+        assert_eq!(counts.count("cat"), 1);
+        assert_eq!(counts.count("dog"), 1);
+        assert_eq!(counts.count("cow"), 0);
     }
 
     #[test]

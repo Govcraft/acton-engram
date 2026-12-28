@@ -27,17 +27,19 @@ pub struct CurvePoint {
 }
 
 /// Every policy, in the order results are reported.
-const REPORTED_POLICIES: [DegradationPolicy; 6] = [
+const REPORTED_POLICIES: [DegradationPolicy; 8] = [
     DegradationPolicy::Salience,
     DegradationPolicy::Random,
     DegradationPolicy::InverseSalience,
     DegradationPolicy::WordSalience,
     DegradationPolicy::WordMeanSalience,
     DegradationPolicy::WordRandom,
+    DegradationPolicy::WordCommon,
+    DegradationPolicy::WordShort,
 ];
 
 /// Policy pairs tested at each ratio. Pairs absent from a run are skipped.
-const COMPARISONS: [(DegradationPolicy, DegradationPolicy); 7] = [
+const COMPARISONS: [(DegradationPolicy, DegradationPolicy); 11] = [
     (DegradationPolicy::Salience, DegradationPolicy::Random),
     (DegradationPolicy::Salience, DegradationPolicy::InverseSalience),
     (DegradationPolicy::WordSalience, DegradationPolicy::WordRandom),
@@ -45,6 +47,10 @@ const COMPARISONS: [(DegradationPolicy, DegradationPolicy); 7] = [
     (DegradationPolicy::WordSalience, DegradationPolicy::Random),
     (DegradationPolicy::WordRandom, DegradationPolicy::Random),
     (DegradationPolicy::WordMeanSalience, DegradationPolicy::WordSalience),
+    (DegradationPolicy::WordSalience, DegradationPolicy::WordCommon),
+    (DegradationPolicy::WordSalience, DegradationPolicy::WordShort),
+    (DegradationPolicy::WordCommon, DegradationPolicy::WordRandom),
+    (DegradationPolicy::WordShort, DegradationPolicy::WordRandom),
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
