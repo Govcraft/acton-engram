@@ -1,7 +1,9 @@
-use acton_engram::{Change, Credit, Strength};
+use core::time::Duration;
+
+use acton_engram::{Change, Credit, Engram, Rules, Strength};
 
 use crate::common::{
-    TestResult, alive, day, dinner, experience, memory_of, piece, piece_id, random,
+    TestResult, alive, day, dinner, experience, memory_of, piece, piece_id, random, rules,
 };
 
 #[test]
@@ -55,15 +57,27 @@ fn no_credit_leaves_the_memory_exactly_as_it_was() -> TestResult {
     Ok(())
 }
 
+/// Rounding moves the end of a long-lived piece by a few microseconds each time
+/// it is worked out. With this many pieces, some end so close to a whole
+/// millisecond that it would tip them into the one before.
 #[test]
 fn tiny_credit_never_brings_the_end_closer() -> TestResult {
-    let (mut memory, id) = memory_of(experience("One", vec![piece("detail", 1.0)?])?)?;
-    let mut end = memory.next_fade();
-    for minutes in 1..2_000 {
-        let now = day(0)?.after(core::time::Duration::from_mins(minutes));
-        memory.reinforce(now, &[(piece_id(id.clone(), 0), Credit::new(1e-18)?)])?;
-        assert!(memory.next_fade() >= end, "after {minutes} minutes");
-        end = memory.next_fade();
+    let mut fading = rules()?.fading().clone();
+    fading.fade_time = Duration::from_hours(24) * 5_000;
+    let rules = Rules::new(fading, rules()?.matching().clone())?;
+    let credit = Credit::new(1e-18)?;
+    for step in 0..1_000 {
+        let mut memory = Engram::new(rules.clone());
+        let detail = piece("detail", 1.0 + f64::from(step) / 1_000.0)?;
+        memory.remember(day(0)?, random(1), experience("One", vec![detail])?)?;
+        let detail = memory.pieces().next().ok_or("nothing formed")?;
+        let mut end = memory.next_fade();
+        for minutes in 1..200 {
+            let now = day(0)?.after(Duration::from_mins(minutes));
+            memory.reinforce(now, &[(detail.clone(), credit)])?;
+            assert!(memory.next_fade() >= end, "step {step}, minute {minutes}");
+            end = memory.next_fade();
+        }
     }
     Ok(())
 }
