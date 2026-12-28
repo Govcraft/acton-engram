@@ -3,17 +3,17 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
 
-use rand::seq::SliceRandom;
 use rand::SeedableRng;
+use rand::seq::SliceRandom;
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
-use crate::types::{
-    CompressionRatio, DegradedText, PassageId, SalienceScore, TokenIndex,
-};
+use crate::types::{CompressionRatio, DegradedText, PassageId, SalienceScore, TokenIndex};
 
 /// Controls whether gap markers are inserted at removal points.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default, clap::ValueEnum)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default, clap::ValueEnum,
+)]
 pub enum GapMode {
     /// Concatenate survivors directly (original behavior).
     #[default]
@@ -86,10 +86,7 @@ pub struct DegradedPassage {
 /// Returns indices of tokens to remove by ascending salience (lowest first).
 ///
 /// Ties broken by token index (earlier tokens removed first for determinism).
-pub fn select_salience_removal(
-    tokens: &[TokenSalience],
-    remove_count: usize,
-) -> Vec<TokenIndex> {
+pub fn select_salience_removal(tokens: &[TokenSalience], remove_count: usize) -> Vec<TokenIndex> {
     let mut indexed: Vec<(usize, &TokenSalience)> = tokens.iter().enumerate().collect();
     indexed.sort_by(|(idx_a, a), (idx_b, b)| {
         a.salience
@@ -155,7 +152,9 @@ pub fn group_tokens_into_words(tokens: &[TokenSalience], passage: &str) -> Vec<R
             bytes.iter().take_while(|b| b.is_ascii_whitespace()).count()
         });
         let position = token.char_start + leading;
-        word_ends.partition_point(|&end| end <= position).min(last_word)
+        word_ends
+            .partition_point(|&end| end <= position)
+            .min(last_word)
     };
 
     let mut groups: Vec<Range<usize>> = Vec::new();
@@ -224,7 +223,11 @@ pub fn select_word_salience_removal(
                 .iter()
                 .map(|t| f64::from(t.salience.as_f32()))
                 .sum();
-            if per_token { total / word.len() as f64 } else { total }
+            if per_token {
+                total / word.len() as f64
+            } else {
+                total
+            }
         })
         .collect();
     let mut order: Vec<usize> = (0..words.len()).collect();
@@ -248,8 +251,7 @@ impl WordCounts {
         let distinct: HashSet<&str> = passages.into_iter().collect();
         let mut counts = HashMap::new();
         for passage in distinct {
-            let words: HashSet<String> =
-                passage.split_whitespace().map(normalized_word).collect();
+            let words: HashSet<String> = passage.split_whitespace().map(normalized_word).collect();
             for word in words {
                 *counts.entry(word).or_insert(0) += 1;
             }
@@ -379,12 +381,12 @@ pub fn reconstruct_text_via_tokenizer<T: crate::salience::TextTokenizer>(
 
     if gap_mode == GapMode::None {
         let ids = surviving_token_ids(tokens, remove_indices);
-        let decoded = tokenizer
-            .decode(&ids, true)
-            .map_err(|e| crate::degradation_error::DegradationError::DetokenizationFailed {
+        let decoded = tokenizer.decode(&ids, true).map_err(|e| {
+            crate::degradation_error::DegradationError::DetokenizationFailed {
                 passage_id: crate::types::PassageId::from_squad_id("unknown"),
                 message: e.to_string(),
-            })?;
+            }
+        })?;
         return Ok(DegradedText::new(normalize_whitespace(&decoded)));
     }
 
@@ -431,10 +433,7 @@ pub fn reconstruct_text_via_tokenizer<T: crate::salience::TextTokenizer>(
 }
 
 /// Returns surviving token IDs after removal.
-pub fn surviving_token_ids(
-    tokens: &[TokenSalience],
-    remove_indices: &[TokenIndex],
-) -> Vec<u32> {
+pub fn surviving_token_ids(tokens: &[TokenSalience], remove_indices: &[TokenIndex]) -> Vec<u32> {
     let remove_set: HashSet<usize> = remove_indices.iter().map(|i| i.as_usize()).collect();
     tokens
         .iter()
@@ -486,9 +485,7 @@ fn select_removal(
     let words = || group_tokens_into_words(tokens, passage);
     match policy {
         DegradationPolicy::Salience => select_salience_removal(tokens, remove_count),
-        DegradationPolicy::InverseSalience => {
-            select_inverse_salience_removal(tokens, remove_count)
-        }
+        DegradationPolicy::InverseSalience => select_inverse_salience_removal(tokens, remove_count),
         DegradationPolicy::Random => {
             select_random_removal(tokens.len(), remove_count, seed.unwrap_or(0))
         }
@@ -522,8 +519,14 @@ pub fn apply_degradation(
 ) -> DegradedPassage {
     let passage: String = salience.tokens.iter().map(|t| t.text.as_str()).collect();
     let word_counts = WordCounts::from_passages([passage.as_str()]);
-    let remove_indices =
-        select_removal(&salience.tokens, policy, ratio, seed, &passage, &word_counts);
+    let remove_indices = select_removal(
+        &salience.tokens,
+        policy,
+        ratio,
+        seed,
+        &passage,
+        &word_counts,
+    );
 
     let degraded_text = reconstruct_text_from_strings(&salience.tokens, &remove_indices, gap_mode);
     let surviving_ids = surviving_token_ids(&salience.tokens, &remove_indices);
@@ -562,14 +565,24 @@ pub fn apply_degradation_with_tokenizer<T: crate::salience::TextTokenizer>(
     tokenizer: &T,
     passage: &str,
 ) -> Result<DegradedPassage, crate::degradation_error::DegradationError> {
-    let remove_indices =
-        select_removal(&salience.tokens, cfg.policy, cfg.ratio, cfg.seed, passage, cfg.word_counts);
+    let remove_indices = select_removal(
+        &salience.tokens,
+        cfg.policy,
+        cfg.ratio,
+        cfg.seed,
+        passage,
+        cfg.word_counts,
+    );
 
     let degraded_text =
         reconstruct_text_via_tokenizer(&salience.tokens, &remove_indices, tokenizer, cfg.gap_mode)?;
     let surviving_ids = surviving_token_ids(&salience.tokens, &remove_indices);
-    let answer_survived =
-        check_answer_survival(&salience.tokens, &remove_indices, cfg.answer_start, cfg.answer_len);
+    let answer_survived = check_answer_survival(
+        &salience.tokens,
+        &remove_indices,
+        cfg.answer_start,
+        cfg.answer_len,
+    );
 
     Ok(DegradedPassage {
         id: salience.id.clone(),
@@ -593,7 +606,14 @@ pub fn apply_degradation_to_passage(
     passage: &str,
 ) -> DegradedPassage {
     let tokens = &salience.tokens;
-    let removed = select_removal(tokens, cfg.policy, cfg.ratio, cfg.seed, passage, cfg.word_counts);
+    let removed = select_removal(
+        tokens,
+        cfg.policy,
+        cfg.ratio,
+        cfg.seed,
+        passage,
+        cfg.word_counts,
+    );
 
     DegradedPassage {
         id: salience.id.clone(),
@@ -733,7 +753,10 @@ mod tests {
         let remove = vec![TokenIndex::new(0), TokenIndex::new(2)];
         let text = reconstruct_text_from_strings(&tokens, &remove, GapMode::Markers);
         assert!(text.as_str().contains("_"), "should contain gap marker");
-        assert!(text.as_str().contains("tok1"), "should contain surviving token");
+        assert!(
+            text.as_str().contains("tok1"),
+            "should contain surviving token"
+        );
     }
 
     #[test]
@@ -743,7 +766,10 @@ mod tests {
         let remove = vec![TokenIndex::new(1), TokenIndex::new(2)];
         let text = reconstruct_text_from_strings(&tokens, &remove, GapMode::Markers);
         let marker_count = text.as_str().matches("_").count();
-        assert_eq!(marker_count, 1, "contiguous gap should produce single marker");
+        assert_eq!(
+            marker_count, 1,
+            "contiguous gap should produce single marker"
+        );
     }
 
     #[test]

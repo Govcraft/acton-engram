@@ -44,14 +44,29 @@ const REPORTED_POLICIES: [DegradationPolicy; 8] = [
 /// Policy pairs tested at each ratio. Pairs absent from a run are skipped.
 const COMPARISONS: [(DegradationPolicy, DegradationPolicy); 11] = [
     (DegradationPolicy::Salience, DegradationPolicy::Random),
-    (DegradationPolicy::Salience, DegradationPolicy::InverseSalience),
-    (DegradationPolicy::WordSalience, DegradationPolicy::WordRandom),
+    (
+        DegradationPolicy::Salience,
+        DegradationPolicy::InverseSalience,
+    ),
+    (
+        DegradationPolicy::WordSalience,
+        DegradationPolicy::WordRandom,
+    ),
     (DegradationPolicy::WordSalience, DegradationPolicy::Salience),
     (DegradationPolicy::WordSalience, DegradationPolicy::Random),
     (DegradationPolicy::WordRandom, DegradationPolicy::Random),
-    (DegradationPolicy::WordMeanSalience, DegradationPolicy::WordSalience),
-    (DegradationPolicy::WordSalience, DegradationPolicy::WordCommon),
-    (DegradationPolicy::WordSalience, DegradationPolicy::WordShort),
+    (
+        DegradationPolicy::WordMeanSalience,
+        DegradationPolicy::WordSalience,
+    ),
+    (
+        DegradationPolicy::WordSalience,
+        DegradationPolicy::WordCommon,
+    ),
+    (
+        DegradationPolicy::WordSalience,
+        DegradationPolicy::WordShort,
+    ),
     (DegradationPolicy::WordCommon, DegradationPolicy::WordRandom),
     (DegradationPolicy::WordShort, DegradationPolicy::WordRandom),
 ];
@@ -182,8 +197,12 @@ fn approximate_t_pvalue(t_abs: f64, df: f64) -> f64 {
     let a5 = 1.061405429;
 
     let t_val = 1.0 / (1.0 + p * x / std::f64::consts::SQRT_2);
-    let erf_approx =
-        1.0 - (a1 * t_val + a2 * t_val.powi(2) + a3 * t_val.powi(3) + a4 * t_val.powi(4) + a5 * t_val.powi(5))
+    let erf_approx = 1.0
+        - (a1 * t_val
+            + a2 * t_val.powi(2)
+            + a3 * t_val.powi(3)
+            + a4 * t_val.powi(4)
+            + a5 * t_val.powi(5))
             * (-x * x / 2.0).exp();
 
     // Two-tailed p-value
@@ -459,8 +478,7 @@ pub fn run_paired_tests(
     }
 
     // For each passage+ratio, compute mean F1 per policy (averaging random seeds)
-    let mut passage_means: HashMap<(String, u32), HashMap<DegradationPolicy, f64>> =
-        HashMap::new();
+    let mut passage_means: HashMap<(String, u32), HashMap<DegradationPolicy, f64>> = HashMap::new();
 
     for ((pid, policy, rkey), f1s) in &by_passage {
         let mean = f1s.iter().sum::<f64>() / f1s.len() as f64;
@@ -521,12 +539,20 @@ pub fn write_curves_csv(curves: &[PolicyCurve], path: &Path) -> Result<(), Analy
         message: e.to_string(),
     })?;
 
-    wtr.write_record(["policy", "compression_ratio", "mean_f1", "std_f1", "mean_em", "n", "answer_survival"])
-        .map_err(|e| AnalysisError::Io {
-            path: path.to_path_buf(),
-            kind: std::io::ErrorKind::Other,
-            message: e.to_string(),
-        })?;
+    wtr.write_record([
+        "policy",
+        "compression_ratio",
+        "mean_f1",
+        "std_f1",
+        "mean_em",
+        "n",
+        "answer_survival",
+    ])
+    .map_err(|e| AnalysisError::Io {
+        path: path.to_path_buf(),
+        kind: std::io::ErrorKind::Other,
+        message: e.to_string(),
+    })?;
 
     for curve in curves {
         for point in &curve.points {
@@ -710,7 +736,13 @@ pub fn write_summary(
             test.t_statistic,
             test.p_value,
             test.cohens_d,
-            if test.significant_at_001 { "***" } else if test.significant_at_005 { "*" } else { "" }
+            if test.significant_at_001 {
+                "***"
+            } else if test.significant_at_005 {
+                "*"
+            } else {
+                ""
+            }
         )
         .map_err(|e| AnalysisError::Io {
             path: path.to_path_buf(),
@@ -848,7 +880,10 @@ mod tests {
             (1.0, 0.10),
         ];
         let result = fit_convexity(&points).unwrap_or_else(|e| panic!("{e}"));
-        assert!(result.quadratic_leading_coefficient < 0.0, "Leading coefficient should be negative for concave-down");
+        assert!(
+            result.quadratic_leading_coefficient < 0.0,
+            "Leading coefficient should be negative for concave-down"
+        );
     }
 
     #[test]
