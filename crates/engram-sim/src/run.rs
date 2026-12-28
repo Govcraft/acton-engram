@@ -1,0 +1,165 @@
+use std::time::Duration;
+
+use acton_engram::{
+    Change, Credit, Embedding, Engram, ExperienceId, NewExperience, PieceId, Recalled, Time,
+};
+
+use crate::error::SimError;
+use crate::script::Script;
+use crate::world::World;
+
+/// Everything that happened in one simulated conversation.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Run {
+    /// Every call to the memory, in order.
+    pub steps: Vec<Step>,
+    /// The pieces still alive at the end.
+    pub alive: Vec<PieceId>,
+}
+
+/// One call to the memory.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Step {
+    /// The simulated time of the call.
+    pub now: Time,
+    /// What the memory was asked to do.
+    pub action: Action,
+    /// The changes it reported.
+    pub changes: Vec<Change>,
+}
+
+/// What a memory was asked to do, and what a recall found.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum Action {
+    /// Remove what has faded.
+    Fade,
+    /// Find what a message needs.
+    Recall {
+        /// What the memory found.
+        found: Vec<Recalled>,
+    },
+    /// Strengthen the pieces that helped.
+    Reinforce {
+        /// What each piece earned.
+        credit: Vec<(PieceId, Credit)>,
+    },
+    /// Remember something.
+    Remember {
+        /// The experience.
+        new: NewExperience,
+    },
+    /// Remove an experience.
+    Forget {
+        /// The experience.
+        id: ExperienceId,
+    },
+}
+
+impl Run {
+    /// Lists every change, in order.
+    pub fn changes(&self) -> impl Iterator<Item = &Change> {
+        self.steps.iter().flat_map(|step| &step.changes)
+    }
+
+    /// Lists what each recall found, in order.
+    pub fn recalls(&self) -> impl Iterator<Item = &[Recalled]> {
+        self.steps.iter().filter_map(|step| match &step.action {
+            Action::Recall { found } => Some(found.as_slice()),
+            _ => None,
+        })
+    }
+}
+
+/// Plays one conversation from a seed.
+///
+/// Each message recalls, gives credit for what it recalled, and may remember
+/// something new. Now and then an experience is replaced or forgotten.
+///
+/// # Errors
+///
+/// Returns [`SimError`] if the memory refuses a call.
+pub fn play(seed: u64, script: &Script) -> Result<Run, SimError> {
+    let mut player = Player {
+        memory: Engram::new(script.rules.clone()),
+        world: World::new(seed, script),
+        now: script.starts_at,
+        steps: Vec::new(),
+    };
+    let ends_at = script.starts_at.after(script.lasts);
+    while player.now < ends_at {
+        let wait = player.world.wait(script.longest_wait);
+        player.wait(wait, script.heartbeat)?;
+        player.message(script)?;
+    }
+    Ok(Run {
+        alive: player.memory.pieces().collect(),
+        steps: player.steps,
+    })
+}
+
+struct Player {
+    memory: Engram,
+    world: World,
+    now: Time,
+    steps: Vec<Step>,
+}
+
+impl Player {
+    fn wait(&mut self, wait: Duration, heartbeat: Option<Duration>) -> Result<(), SimError> {
+        let until = self.now.after(wait);
+        if let Some(every) = heartbeat.filter(|every| !every.is_zero()) {
+            while self.now.after(every) < until {
+                self.now = self.now.after(every);
+                let changes = self.memory.fade(self.now)?;
+                self.record(Action::Fade, changes);
+            }
+        }
+        self.now = until;
+        Ok(())
+    }
+
+    fn message(&mut self, script: &Script) -> Result<(), SimError> {
+        let topic = self.world.topic();
+        let cue: Embedding = self.world.embedding(topic)?;
+        let found = self.memory.recall(self.now, &cue, script.budget)?;
+        let credit = self.world.credit(&found);
+        self.record(Action::Recall { found }, Vec::new());
+
+        let changes = self.memory.reinforce(self.now, &credit)?;
+        self.record(Action::Reinforce { credit }, changes);
+
+        if let Some(new) = self.world.experience(self.now, topic, script)? {
+            let new = match self.pick(20) {
+                Some(old) => new.replacing(old),
+                None => new,
+            };
+            let random = self.world.random_bytes();
+            let changes = self.memory.remember(self.now, random, new.clone())?;
+            self.record(Action::Remember { new }, changes);
+        }
+        if let Some(id) = self.pick(50) {
+            let changes = self.memory.forget(self.now, &id)?;
+            self.record(Action::Forget { id }, changes);
+        }
+        Ok(())
+    }
+
+    fn pick(&mut self, one_in: u32) -> Option<ExperienceId> {
+        let mut alive: Vec<_> = self
+            .memory
+            .pieces()
+            .map(|piece| piece.experience().clone())
+            .collect();
+        alive.dedup();
+        self.world.pick(&alive, one_in)
+    }
+
+    fn record(&mut self, action: Action, changes: Vec<Change>) {
+        self.steps.push(Step {
+            now: self.now,
+            action,
+            changes,
+        });
+    }
+}
