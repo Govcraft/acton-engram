@@ -28,4 +28,4 @@ To restore it, unpack the bundle at the repository root and run the checks in th
 
 ## For future runs
 
-Write each run's outputs to its own folder under `results/`, add their checksums to [`raw-files.sha256`](raw-files.sha256) when the run ends, and add the folder to the next bundle. Keep local paths out of the files a run writes: pass paths relative to the repository root.
+Write each run's outputs to its own folder under `results/`, add their checksums to [`raw-files.sha256`](raw-files.sha256) when the run ends, and add the folder to the next bundle. Keep local paths out of the files a run writes: pass paths relative to the repository root. Include the run logs (`*.runs.jsonl`), and scrub the model file paths and server addresses in the bundled copies as was done for the Gemma metadata.

@@ -7,16 +7,45 @@ Runs from before these rules have a single `record.md`, written afterwards.
 ## The rules
 
 1. **Write the plan first and commit it.** Before a run starts, its `plan.md` states the question, the comparison that answers it, the sample, and what result would count for or against the idea. The commit that adds the plan must come before the first output file. A rule added after any result was seen is labelled as such, with what had been seen.
-2. **Run from a script in the results folder.** The script records the code commit, the sha256 of the binary, model file and inputs, and the start and end times. Nothing that changes the outputs is typed by hand.
-3. **Record the environment.** Model name, exact file and its sha256, quantization, precision it was loaded at, server name and version, every server and sampling setting, prompts, seeds, dataset version and sha256, and how the sample was drawn, as code.
-4. **Keep every raw output.** Raw files are never overwritten or deleted. A file rebuilt later goes beside the original with a date in its folder name. Their checksums go in [`raw-files.sha256`](raw-files.sha256).
+2. **Run from a script in the results folder.** Nothing that changes the outputs is typed by hand. The script gives every path relative to the repository root.
+3. **Record the environment.** Model name, exact file and its sha256, quantization, precision it was loaded at, server name and version, every server and sampling setting, prompts, seeds, dataset version and sha256, and how the sample was drawn, as code. Since version 0.2.0, `engram-experiment-1` writes most of this itself (see [the run log](#the-run-log)). The record adds what the program cannot see, such as why the run was made and how the sample was chosen.
+4. **Keep every raw output.** Raw files are never overwritten or deleted. A file rebuilt later goes beside the original with a date in its folder name. Their checksums go in [`raw-files.sha256`](raw-files.sha256). The program and the tasks enforce this (see [protecting raw results](#protecting-raw-results)).
 5. **Analyse with a committed script.** Every figure in a write-up comes from a script in the repository, with uncertainty (a bootstrap or exact interval). Figures computed by hand are not quoted.
 6. **Report every run.** A run that was stopped, failed or gave a dull answer still gets a record.
 7. **Correct openly.** A claim found wrong later stays visible, followed by a dated correction that says what was wrong and how we found out. Nothing is silently rewritten.
 8. **Mark what is unknown.** If a fact was not recorded and cannot be recovered, the record says *unknown*. Nothing is filled in by guessing.
 9. **Keep it publishable.** The repository will be public, so records give file names and hashes, never local paths, machine names or private details.
 
+## The run log
+
+Every subcommand of `engram-experiment-1` appends to a log beside its output: `results/x.json` logs to `results/x.runs.jsonl`, and `analyze` logs to `runs.jsonl` inside its output folder. Each invocation adds two lines of JSON that share a `run_id`:
+
+- **`started`**, written before any work: the git commit the binary was built from and whether tracked files had uncommitted changes, the binary's sha256, the command line, the operating system, CPU, memory and GPUs (never the host name), each input file with its size and sha256, the settings, and the prompt template with `{context}` and `{question}` as placeholders.
+- **`finished`**: the time, whether the run completed or failed with which error, and each output file with its sha256.
+
+The `started` entry also describes every model, as exactly as its source allows:
+
+| Backend | What is recorded |
+|---|---|
+| Hugging Face (candle) | the repository, the commit of the cached files, the sha256 of the tokenizer, config and every weight file, the `--quantization` asked for, the precision actually loaded (BF16 for `q8-0`), and the device |
+| Ollama | the name asked for, the manifest digest, the server version, the format, family, size and quantization, the default parameters, the template, and the `general.*` metadata of the model file |
+| llama-server | the model file and alias, its file type, the server build, the default generation settings including context size, the number of slots, the chat template and any LoRA adapters |
+
+The log is only appended to. A run that is resumed adds an entry for each session, so a change of model or server between sessions shows. A run that is stopped keeps its `started` entry, so it still says what it was running. The log replaces the `.meta.json` files that llama-server runs wrote before 0.2.0.
+
+Run logs can hold local paths and server addresses, because they record the command and the model file as given. Scrub them as the [raw results](raw-results.md) describe before publishing.
+
+## Protecting raw results
+
+- `prepare`, `salience`, `degrade`, `evaluate` and `analyze` keep an output that already exists, print that they kept it, and do nothing else. Only `--force`, typed by hand, replaces one. Before 0.2.0, `analyze` ignored `--force` and always overwrote its folder, and `salience` and `evaluate` rebuilt a finished file whose checkpoint was missing.
+- No task in [`Taskfile.yml`](../Taskfile.yml) passes `--force` to an experiment path or deletes `results/` or `data/`. The `clean:results` and `clean:all` tasks are gone.
+- `rerun:salience`, `rerun:degrade` and `rerun:evaluate` write to `results/reruns/<date>/`, beside the originals.
+- Plots are skipped when their PDF exists.
+- The smoke test and the sanity check run in `results/smoke/`, which is scratch and is rebuilt each time. The smoke files from 2026-03 stay where they were and are checksummed with the rest.
+
 ## The runs so far
+
+Why each run was designed as it was, and the prior work it relates to, are in [`docs/design-decisions.md`](../docs/design-decisions.md).
 
 None of the model runs had a written plan of the kind rule 1 asks for. The design document [`experiment_one.md`](../experiment_one.md) came before the first run and fixed its question, policies and removal levels. Later runs were decided in conversation, so their records were written afterwards, on 2026-12-28, from the code history, the raw files and the notes.
 

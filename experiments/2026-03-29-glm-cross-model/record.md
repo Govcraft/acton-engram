@@ -44,3 +44,4 @@ With the fixed answer-survival check, F1 was 0.773 when the whole answer survive
 ## Corrections
 
 - **2026-12-28.** The notes say the salience ordering "transfers" across model families. Only the 50% level supports that. At 10% removal, salience order was worse than random for GLM by 2.9 points (interval -5.2 to -0.5), and at 25% the two could not be told apart. A fair summary is that Llama's scores helped GLM at heavy removal and hurt slightly at light removal.
+- **2026-12-28, later the same day.** The last sentence of the correction above overstates the result too. Of the three heavy levels, only 50% helped clearly. At 75% (+2.3, interval -0.2 to 4.9) and 90% (+1.5, interval -0.4 to 3.4) the intervals include zero, so salience order and random order could not be told apart. The fair summary is that Llama's scores helped GLM at 50% removal, hurt slightly at 10%, and made no clear difference at 25%, 75% or 90%.
