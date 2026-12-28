@@ -45,6 +45,7 @@ impl WakeSettings {
         writer.f64(self.middle);
         writer.u8(self.hops.as_u8());
         writer.f64(self.ease);
+        writer.f64(self.thrift);
         writer.f64(self.least_probability.as_f64());
         writer.f64(self.missed_chance.as_f64());
         writer.count(self.embedding_length.as_usize());
@@ -57,6 +58,7 @@ impl WakeSettings {
             hops: Hops::new(reader.u8()?)
                 .map_err(|_| impossible("the rules let waking cross too many associations"))?,
             ease: reader.f64()?,
+            thrift: reader.f64()?,
             least_probability: Probability::new(reader.f64()?)
                 .map_err(|_| impossible("a probability in the rules is out of range"))?,
             missed_chance: read_activity(reader)?,

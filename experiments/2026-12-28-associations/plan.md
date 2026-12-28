@@ -129,3 +129,11 @@ The article names its text analyzer but doesn't give its settings. We use lower 
 **3. Credit for everything that wakes.** The recipe strengthens whatever it recalls. Our rule gives unchecked traces only their probability. To compare the two rules inside the same system, version 5 also runs with full credit for everything that woke.
 
 **4. Random links** run on LoCoMo only. In WildChat, the details arrive over time, and dealing them out would move some to before they were typed.
+
+## Change on 2026-12-28, after a first look at LoCoMo's tuning data
+
+**How much tokens count when choosing.** The crate chose what to wake by probability ÷ tokens. We had tuned on LoCoMo's conversations 1 to 3 and saw that plain search does better when it ignores tokens: it found 73.3% instead of 70.0% within 500 tokens, and 58.5% instead of 55.1% within 200. With probability ÷ √tokens it was 72.2% and 58.3%. LoCoMo's details are whole messages, and the long ones are needed more often.
+
+So the crate has a new setting, `thrift`: traces are chosen by probability ÷ tokens^thrift. We try 0, 0.5 and 1, before any other setting. Plain search, version 1 and the lasting graph each get their own best value, and versions 2 to 5 keep the one from version 1. The published recipe still goes by its score alone, as described.
+
+Nothing had been run on WildChat yet, nor on any test data, by any version.

@@ -436,6 +436,8 @@ def fit(work, name, words=0):
 
 # --- tuning ------------------------------------------------------------------
 
+THRIFT = (0, 0.5, 1)  # how much tokens count when choosing
+
 
 class Tuning:
     def __init__(self, work, name):
@@ -478,10 +480,12 @@ def tune(work):
         t = Tuning(work, name)
         used = name == "wildchat"
         match = fit(work, t.name)
-        versions = {"plain": f"plain {match}", "similarity": f"engram {match}"}
-        t.best("plain and similarity", versions.values())
+        versions = {
+            "plain": t.best("plain", [f"plain {match} thrift={h}" for h in THRIFT]),
+            "similarity": t.best("similarity", [f"engram {match} thrift={h}" for h in THRIFT]),
+        }
         versions["within"] = t.best("within", [
-            f"engram {match} hops={hops} link={link}"
+            f"{versions['similarity']} hops={hops} link={link}"
             for hops in (1, 2) for link in (0.1, 0.25, 0.5, 0.75, 0.95)
         ])
         whole = versions["within"]
@@ -494,7 +498,9 @@ def tune(work):
             ])
             versions["no-associations"] = whole.replace("hops=1", "hops=0").replace("hops=2", "hops=0")
             versions["full-credit"] = f"{whole} full_credit=1"
-        versions["graph"] = t.best("graph", [f"graph {match} go_on={g}" for g in (0.15, 0.5, 0.85)])
+        versions["graph"] = t.best("graph", [
+            f"graph {match} thrift={h} go_on={g}" for h in THRIFT for g in (0.15, 0.5, 0.85)
+        ])
         # The recipe's scores are far smaller than probabilities, so its cut-off is off.
         versions["recipe"] = t.best("recipe", [
             f"recipe {match} least=0{f' half_life={h}' if used else ''}"
