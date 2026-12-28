@@ -489,6 +489,8 @@ The experiment partially succeeds if criteria 1 and 3 hold but 2 and 4 do not �
 
 The experiment fails (challenges the engram model's differential decay mechanism) if salience-ordered and random curves are statistically indistinguishable, indicating that LLMs are simply robust to arbitrary token removal and the specific ordering doesn't matter.
 
+> **Note added 2026-12-28.** This document was committed before the first run and is kept as written. Two of its criteria had no stated basis: the ΔAIC > 10 threshold, and the 85% of baseline F1 in criterion 4. Roland judged on 2026-12-28 that a hurdle without a basis is a poor test, so later runs are judged on the margin over random removal at the same length, with an interval. For the record, on the Llama run: criterion 1 held (+6.9 points of the full-text score at 50%, 95% interval 3.9 to 10.1); criterion 2 did not (ΔAIC = -1.4); criterion 3 held narrowly (inverse order 3.6 points below random, interval -6.3 to -0.8); criterion 4 did not (51.2%). The model ran in BF16, not at the `q8-0` the Taskfile names, because the code maps `q8-0` to BF16. See [`experiments/`](experiments/README.md).
+
 ## Extensions (Post-Experiment-1)
 
 If Experiment 1 succeeds:

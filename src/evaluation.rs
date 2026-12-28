@@ -159,12 +159,10 @@ pub fn generate_answer<M: CausalModel, T: TextTokenizer>(
         })?;
 
     // Get logits for the last position
-    let last_logits = logits
-        .last()
-        .ok_or_else(|| EvaluationError::Generation {
-            passage_id: passage_id.clone(),
-            message: "empty logits from forward pass".to_string(),
-        })?;
+    let last_logits = logits.last().ok_or_else(|| EvaluationError::Generation {
+        passage_id: passage_id.clone(),
+        message: "empty logits from forward pass".to_string(),
+    })?;
 
     // Greedy: argmax
     let mut next_token = argmax(last_logits);
@@ -185,13 +183,10 @@ pub fn generate_answer<M: CausalModel, T: TextTokenizer>(
                 message: e.to_string(),
             })?;
 
-        let last_logits =
-            logits
-                .last()
-                .ok_or_else(|| EvaluationError::Generation {
-                    passage_id: passage_id.clone(),
-                    message: "empty logits during generation".to_string(),
-                })?;
+        let last_logits = logits.last().ok_or_else(|| EvaluationError::Generation {
+            passage_id: passage_id.clone(),
+            message: "empty logits during generation".to_string(),
+        })?;
 
         next_token = argmax(last_logits);
     }
@@ -222,7 +217,11 @@ pub fn evaluate_single<M: CausalModel, T: TextTokenizer>(
     config: &EvaluationConfig,
     prompt_mode: PromptMode,
 ) -> Result<EvaluationResult, EvaluationError> {
-    let prompt = format_prompt_for_mode(degraded.degraded_text.as_str(), &triple.question, prompt_mode);
+    let prompt = format_prompt_for_mode(
+        degraded.degraded_text.as_str(),
+        &triple.question,
+        prompt_mode,
+    );
     let predicted = generate_answer(model, tokenizer, &prompt, config, &triple.id)?;
 
     let f1 = crate::scoring::compute_f1(&predicted, &triple.answer);
@@ -416,9 +415,7 @@ mod tests {
             call_count: 0,
         };
 
-        let tokenizer = MockGenTokenizer {
-            decode_map: vec![],
-        };
+        let tokenizer = MockGenTokenizer { decode_map: vec![] };
 
         let config = EvaluationConfig {
             max_tokens: 5,

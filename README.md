@@ -17,7 +17,9 @@ This is early work.
 | Fading faster what was shown and not needed | Finds more of the needed pieces in most made-up conversations, and fewer in one kind. See [the result](experiments/2026-12-28-missed-chances/result.md). |
 | Choosing an embedding model for recall | Harrier 0.6B found the most needed messages in LoCoMo conversations. Similarity still misses links such as a restaurant booking and a peanut allergy. See [the comparison](experiments/embedding_models/README.md). |
 | Better answers for the same number of tokens | **Not tested yet.** This is the claim that the project exists to test. |
-| Losing words from a passage, the first experiment | Done. See [`experiment_one.md`](experiment_one.md) and [`EXPERIMENT_NOTES.md`](EXPERIMENT_NOTES.md). |
+| Losing words from a passage, the first experiment | Done. See [`experiment_one.md`](experiment_one.md) and [`EXPERIMENT_NOTES.md`](EXPERIMENT_NOTES.md), whose dated corrections narrow several early claims. |
+
+Every experiment has a record of its plan, setup, outputs and results in [`experiments/`](experiments/README.md), with the rules each one follows.
 
 ## How a piece fades
 

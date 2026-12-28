@@ -1,0 +1,215 @@
+== Token-level runs (Phases 1 to 3, and the unreported R5) ==
+
+R1 Llama 3.1 8B, standard prompt
+  full-text F1 = 0.7517 (n=1000)
+  policy            removed   mean F1   share of full text
+  InverseSalience      10%    0.6429     85.5%
+  InverseSalience      25%    0.5074     67.5%
+  InverseSalience      50%    0.3067     40.8%
+  InverseSalience      75%    0.1922     25.6%
+  InverseSalience      90%    0.1252     16.7%
+  Random               10%    0.6688     89.0%
+  Random               25%    0.5394     71.8%
+  Random               50%    0.3334     44.4%
+  Random               75%    0.1715     22.8%
+  Random               90%    0.1167     15.5%
+  Salience             10%    0.6630     88.2%
+  Salience             25%    0.5692     75.7%
+  Salience             50%    0.3849     51.2%
+  Salience             75%    0.1961     26.1%
+  Salience             90%    0.1190     15.8%
+  Salience over random, points of the full-text score [bootstrap 95% interval]
+     10%: -0.8 [-3.0, 1.5] (n=1000)
+     25%: +4.0 [1.0, 6.9] (n=1000)
+     50%: +6.9 [3.9, 10.1] (n=1000)
+     75%: +3.3 [0.8, 5.6] (n=1000)
+     90%: +0.3 [-1.4, 2.1] (n=1000)
+
+R2 GLM-4.7-flash, standard prompt
+  full-text F1 = 0.8167 (n=1000)
+  policy            removed   mean F1   share of full text
+  InverseSalience      10%    0.6895     84.4%
+  InverseSalience      25%    0.5690     69.7%
+  InverseSalience      50%    0.3560     43.6%
+  InverseSalience      75%    0.2151     26.3%
+  InverseSalience      90%    0.1371     16.8%
+  Random               10%    0.7280     89.1%
+  Random               25%    0.5964     73.0%
+  Random               50%    0.3840     47.0%
+  Random               75%    0.2055     25.2%
+  Random               90%    0.1369     16.8%
+  Salience             10%    0.7045     86.3%
+  Salience             25%    0.5842     71.5%
+  Salience             50%    0.4213     51.6%
+  Salience             75%    0.2241     27.4%
+  Salience             90%    0.1493     18.3%
+  Salience over random, points of the full-text score [bootstrap 95% interval]
+     10%: -2.9 [-5.2, -0.5] (n=1000)
+     25%: -1.5 [-4.5, 1.6] (n=1000)
+     50%: +4.6 [1.5, 7.8] (n=1000)
+     75%: +2.3 [-0.2, 4.9] (n=1000)
+     90%: +1.5 [-0.4, 3.4] (n=1000)
+
+R3 GLM-4.7-flash, gap markers
+  full-text F1 = 0.8214 (n=1000)
+  policy            removed   mean F1   share of full text
+  InverseSalience      10%    0.6961     84.7%
+  InverseSalience      25%    0.5676     69.1%
+  InverseSalience      50%    0.3876     47.2%
+  InverseSalience      75%    0.2441     29.7%
+  InverseSalience      90%    0.1799     21.9%
+  Random               10%    0.7592     92.4%
+  Random               25%    0.6398     77.9%
+  Random               50%    0.4405     53.6%
+  Random               75%    0.2523     30.7%
+  Random               90%    0.1725     21.0%
+  Salience             10%    0.7829     95.3%
+  Salience             25%    0.7142     86.9%
+  Salience             50%    0.5043     61.4%
+  Salience             75%    0.2802     34.1%
+  Salience             90%    0.1827     22.2%
+  Salience over random, points of the full-text score [bootstrap 95% interval]
+     10%: +2.9 [1.0, 4.8] (n=1000)
+     25%: +9.0 [6.4, 11.6] (n=1000)
+     50%: +7.8 [4.6, 11.0] (n=1000)
+     75%: +3.4 [0.7, 6.3] (n=1000)
+     90%: +1.2 [-0.9, 3.4] (n=1000)
+
+R4 GLM-4.7-flash, instruction only
+  full-text F1 = 0.8015 (n=1000)
+  policy            removed   mean F1   share of full text
+  InverseSalience      10%    0.6816     85.0%
+  InverseSalience      25%    0.5496     68.6%
+  InverseSalience      50%    0.3598     44.9%
+  InverseSalience      75%    0.2212     27.6%
+  InverseSalience      90%    0.1734     21.6%
+  Random               10%    0.7194     89.8%
+  Random               25%    0.5894     73.5%
+  Random               50%    0.3914     48.8%
+  Random               75%    0.2240     28.0%
+  Random               90%    0.1711     21.3%
+  Salience             10%    0.6912     86.2%
+  Salience             25%    0.5892     73.5%
+  Salience             50%    0.4269     53.3%
+  Salience             75%    0.2436     30.4%
+  Salience             90%    0.1794     22.4%
+  Salience over random, points of the full-text score [bootstrap 95% interval]
+     10%: -3.5 [-6.0, -1.0] (n=1000)
+     25%: -0.0 [-3.0, 3.0] (n=1000)
+     50%: +4.4 [1.1, 7.6] (n=1000)
+     75%: +2.4 [-0.1, 5.0] (n=1000)
+     90%: +1.0 [-0.9, 3.0] (n=1000)
+
+R5 GLM-4.7-flash, reconstruction prompt and markers
+  full-text F1 = 0.7871 (n=1000)
+  policy            removed   mean F1   share of full text
+  InverseSalience      10%    0.6532     83.0%
+  InverseSalience      25%    0.5258     66.8%
+  InverseSalience      50%    0.3469     44.1%
+  InverseSalience      75%    0.2315     29.4%
+  InverseSalience      90%    0.1723     21.9%
+  Random               10%    0.7065     89.8%
+  Random               25%    0.5882     74.7%
+  Random               50%    0.3954     50.2%
+  Random               75%    0.2299     29.2%
+  Random               90%    0.1708     21.7%
+  Salience             10%    0.7437     94.5%
+  Salience             25%    0.6510     82.7%
+  Salience             50%    0.4434     56.3%
+  Salience             75%    0.2542     32.3%
+  Salience             90%    0.1686     21.4%
+  Salience over random, points of the full-text score [bootstrap 95% interval]
+     10%: +4.7 [2.7, 6.8] (n=1000)
+     25%: +8.0 [5.3, 10.8] (n=1000)
+     50%: +6.1 [3.0, 9.1] (n=1000)
+     75%: +3.1 [0.7, 5.4] (n=1000)
+     90%: -0.3 [-2.2, 1.6] (n=1000)
+
+R5b GLM-4.7-flash, reconstruction prompt with thinking (stopped): 227 evaluations, all full-text; mean F1 0.7651
+
+== Answer survival (raw F1, salience policy, all removal levels pooled) ==
+R1 Llama 3.1 8B, standard prompt
+  as recorded (buggy check): survived F1 = 0.6588 (n=1234), lost F1 = 0.2972 (n=3766), gap = 0.3616
+  corrected check     : survived F1 = 0.6594 (n=1248), lost F1 = 0.2957 (n=3752), gap = 0.3638
+R2 GLM-4.7-flash, standard prompt
+  as recorded (buggy check): survived F1 = 0.7705 (n=1234), lost F1 = 0.3007 (n=3766), gap = 0.4698
+  corrected check     : survived F1 = 0.7726 (n=1248), lost F1 = 0.2983 (n=3752), gap = 0.4744
+
+Flags changed by the fix: 338 of 25000 degraded passages, in 99 distinct passages (232 now survive, 106 no longer survive)
+
+== Whole answer survived, by token policy, with the corrected check ==
+  InverseSalience    10%   67.0%
+  InverseSalience    25%   41.4%
+  InverseSalience    50%   16.6%
+  InverseSalience    75%    4.0%
+  InverseSalience    90%    0.4%
+  Random             10%   66.9%
+  Random             25%   39.2%
+  Random             50%   15.7%
+  Random             75%    4.5%
+  Random             90%    1.4%
+  Salience           10%   59.5%
+  Salience           25%   35.0%
+  Salience           50%   18.2%
+  Salience           75%    8.6%
+  Salience           90%    3.5%
+
+== Phase 4 'oracle' (R1), with the corrected check ==
+  removed  survival  oracle share  full-text F1 of survivors  of the rest
+     10%    59.5%        96.2%                    0.735        0.777
+     25%    35.0%        93.2%                    0.723        0.767
+     50%    18.2%        77.3%                    0.711        0.761
+     75%     8.6%        49.2%                    0.671        0.759
+     90%     3.5%        38.4%                    0.731        0.752
+
+== Cost of the gap markers (R3 against R2, salience policy) ==
+  removed  markers per passage  markers / surviving tokens  context with markers  marker share  standard share at that length
+     10%                12.4                       9.0%                98.0%        95.3%        97.3%
+     25%                25.5                      22.1%                91.5%        86.9%        88.3%
+     50%                35.8                      46.7%                73.1%        61.4%        70.0%
+     75%                27.8                      72.6%                43.0%        34.1%        44.8%
+     90%                12.9                      83.6%                18.4%        22.2%        23.4%
+
+== Whole-word runs on Gemma 4 (Phases 5 and 6) ==
+  full-text F1 = 0.8387 (n=250)
+  policy            removed   mean F1   share of full text
+  Random               25%    0.6342     75.6%
+  Random               50%    0.3611     43.1%
+  Salience             25%    0.6090     72.6%
+  Salience             50%    0.3987     47.5%
+  WordCommon           25%    0.8214     97.9%
+  WordCommon           50%    0.6181     73.7%
+  WordRandom           25%    0.6621     78.9%
+  WordRandom           50%    0.3899     46.5%
+  WordSalience         25%    0.6797     81.0%
+  WordSalience         50%    0.4564     54.4%
+  WordShort            25%    0.7639     91.1%
+  WordShort            50%    0.5297     63.2%
+
+  Margins, points of the full-text score [bootstrap 95% interval]
+  WordSalience over WordRandom at 25%: +2.1 [-2.7, 6.9] (n=250)
+  WordSalience over WordRandom at 50%: +7.9 [1.4, 14.5] (n=250)
+  Salience over Random at 25%: -3.0 [-8.8, 2.6] (n=250)
+  Salience over Random at 50%: +4.5 [-1.2, 10.2] (n=250)
+  WordSalience over Salience at 25%: +8.4 [2.1, 14.7] (n=250)
+  WordSalience over Salience at 50%: +6.9 [0.2, 13.6] (n=250)
+  WordSalience over WordCommon at 25%: -16.9 [-22.0, -11.9] (n=250)
+  WordSalience over WordCommon at 50%: -19.3 [-26.0, -12.6] (n=250)
+  WordSalience over WordShort at 25%: -10.0 [-16.0, -4.2] (n=250)
+  WordSalience over WordShort at 50%: -8.7 [-16.6, -0.7] (n=250)
+  WordCommon over WordRandom at 25%: +19.0 [15.5, 22.5] (n=250)
+  WordCommon over WordRandom at 50%: +27.2 [21.4, 33.0] (n=250)
+
+  Whole answer survived, share of kept tokens and of kept characters
+  Random         25%  answer  37.5%  tokens  74.9%  characters  74.9%
+  Random         50%  answer  13.9%  tokens  49.8%  characters  49.7%
+  Salience       25%  answer  32.0%  tokens  74.9%  characters  80.6%
+  Salience       50%  answer  16.0%  tokens  49.8%  characters  58.1%
+  WordCommon     25%  answer  69.6%  tokens  74.8%  characters  80.2%
+  WordCommon     50%  answer  49.6%  tokens  49.5%  characters  52.7%
+  WordRandom     25%  answer  53.7%  tokens  74.6%  characters  74.9%
+  WordRandom     50%  answer  25.3%  tokens  49.5%  characters  50.0%
+  WordSalience   25%  answer  52.4%  tokens  74.7%  characters  76.1%
+  WordSalience   50%  answer  28.8%  tokens  49.5%  characters  50.8%
+  WordShort      25%  answer  64.8%  tokens  74.7%  characters  83.5%
+  WordShort      50%  answer  35.2%  tokens  49.4%  characters  63.6%
