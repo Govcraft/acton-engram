@@ -1,3 +1,28 @@
+[workspace]
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+repository = "https://github.com/Govcraft/engram"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+module_name_repetitions = "allow"
+unwrap_used = "deny"
+expect_used = "deny"
+
+# The simulations play months of messages, so build them fast even in tests.
+[profile.dev.package.acton-engram]
+opt-level = 2
+
+[profile.dev.package.engram-sim]
+opt-level = 2
+
 [package]
 name = "engram-experiment-1"
 version = "0.1.0"

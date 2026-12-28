@@ -1,0 +1,17 @@
+[package]
+name = "engram-sim"
+version = "0.1.0"
+edition.workspace = true
+repository.workspace = true
+description = "Seeded simulations that check the acton-engram memory"
+publish = false
+
+[dependencies]
+acton-engram = { path = "../acton-engram", version = "0.1.0" }
+clap = { version = "4.6.0", features = ["derive"] }
+rand = "0.9"
+rand_chacha = "0.9"
+rayon = "1.11.0"
+
+[lints]
+workspace = true
