@@ -1,0 +1,34 @@
+{
+  "similarity": [
+    -7.4919,
+    5.9247
+  ],
+  "similarity, recency": [
+    -6.2728,
+    5.0149,
+    -0.2638
+  ],
+  "similarity, uses": [
+    -7.7397,
+    5.3328,
+    1.0494
+  ],
+  "similarity, recency, uses": [
+    -6.7048,
+    4.6455,
+    -0.2203,
+    0.9674
+  ],
+  "similarity, recency, uses, missed chances": [
+    -6.9027,
+    5.5683,
+    0.2158,
+    0.9562,
+    -0.6133
+  ],
+  "similarity, missed chances": [
+    -6.1811,
+    5.4616,
+    -0.4387
+  ]
+}

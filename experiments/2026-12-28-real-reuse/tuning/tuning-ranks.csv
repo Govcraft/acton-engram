@@ -1,0 +1,4081 @@
+person,ranker,budget,needed,found
+0,"similarity",120,6,3
+0,"similarity",50,6,2
+0,"similarity, recency",120,6,3
+0,"similarity, recency",50,6,1
+0,"similarity, uses",120,6,3
+0,"similarity, uses",50,6,2
+0,"similarity, recency, uses",120,6,3
+0,"similarity, recency, uses",50,6,1
+0,"similarity, recency, uses, missed chances",120,6,4
+0,"similarity, recency, uses, missed chances",50,6,1
+0,"similarity, missed chances",120,6,5
+0,"similarity, missed chances",50,6,1
+1,"similarity",120,6,6
+1,"similarity",50,6,4
+1,"similarity, recency",120,6,6
+1,"similarity, recency",50,6,4
+1,"similarity, uses",120,6,6
+1,"similarity, uses",50,6,3
+1,"similarity, recency, uses",120,6,6
+1,"similarity, recency, uses",50,6,3
+1,"similarity, recency, uses, missed chances",120,6,6
+1,"similarity, recency, uses, missed chances",50,6,3
+1,"similarity, missed chances",120,6,6
+1,"similarity, missed chances",50,6,4
+2,"similarity",120,13,7
+2,"similarity",50,13,3
+2,"similarity, recency",120,13,7
+2,"similarity, recency",50,13,3
+2,"similarity, uses",120,13,9
+2,"similarity, uses",50,13,4
+2,"similarity, recency, uses",120,13,9
+2,"similarity, recency, uses",50,13,4
+2,"similarity, recency, uses, missed chances",120,13,5
+2,"similarity, recency, uses, missed chances",50,13,3
+2,"similarity, missed chances",120,13,5
+2,"similarity, missed chances",50,13,2
+3,"similarity",120,74,26
+3,"similarity",50,74,14
+3,"similarity, recency",120,74,22
+3,"similarity, recency",50,74,10
+3,"similarity, uses",120,74,32
+3,"similarity, uses",50,74,15
+3,"similarity, recency, uses",120,74,28
+3,"similarity, recency, uses",50,74,12
+3,"similarity, recency, uses, missed chances",120,74,27
+3,"similarity, recency, uses, missed chances",50,74,9
+3,"similarity, missed chances",120,74,18
+3,"similarity, missed chances",50,74,8
+4,"similarity",120,5,2
+4,"similarity",50,5,1
+4,"similarity, recency",120,5,2
+4,"similarity, recency",50,5,0
+4,"similarity, uses",120,5,2
+4,"similarity, uses",50,5,1
+4,"similarity, recency, uses",120,5,2
+4,"similarity, recency, uses",50,5,0
+4,"similarity, recency, uses, missed chances",120,5,2
+4,"similarity, recency, uses, missed chances",50,5,0
+4,"similarity, missed chances",120,5,2
+4,"similarity, missed chances",50,5,0
+5,"similarity",120,7,3
+5,"similarity",50,7,2
+5,"similarity, recency",120,7,2
+5,"similarity, recency",50,7,2
+5,"similarity, uses",120,7,3
+5,"similarity, uses",50,7,2
+5,"similarity, recency, uses",120,7,3
+5,"similarity, recency, uses",50,7,2
+5,"similarity, recency, uses, missed chances",120,7,3
+5,"similarity, recency, uses, missed chances",50,7,2
+5,"similarity, missed chances",120,7,4
+5,"similarity, missed chances",50,7,2
+6,"similarity",120,84,18
+6,"similarity",50,84,8
+6,"similarity, recency",120,84,16
+6,"similarity, recency",50,84,7
+6,"similarity, uses",120,84,16
+6,"similarity, uses",50,84,4
+6,"similarity, recency, uses",120,84,17
+6,"similarity, recency, uses",50,84,6
+6,"similarity, recency, uses, missed chances",120,84,15
+6,"similarity, recency, uses, missed chances",50,84,3
+6,"similarity, missed chances",120,84,15
+6,"similarity, missed chances",50,84,5
+7,"similarity",120,29,5
+7,"similarity",50,29,1
+7,"similarity, recency",120,29,5
+7,"similarity, recency",50,29,2
+7,"similarity, uses",120,29,6
+7,"similarity, uses",50,29,2
+7,"similarity, recency, uses",120,29,4
+7,"similarity, recency, uses",50,29,2
+7,"similarity, recency, uses, missed chances",120,29,6
+7,"similarity, recency, uses, missed chances",50,29,3
+7,"similarity, missed chances",120,29,5
+7,"similarity, missed chances",50,29,2
+8,"similarity",120,1,0
+8,"similarity",50,1,0
+8,"similarity, recency",120,1,0
+8,"similarity, recency",50,1,0
+8,"similarity, uses",120,1,0
+8,"similarity, uses",50,1,0
+8,"similarity, recency, uses",120,1,0
+8,"similarity, recency, uses",50,1,0
+8,"similarity, recency, uses, missed chances",120,1,0
+8,"similarity, recency, uses, missed chances",50,1,0
+8,"similarity, missed chances",120,1,0
+8,"similarity, missed chances",50,1,0
+9,"similarity",120,653,69
+9,"similarity",50,653,30
+9,"similarity, recency",120,653,60
+9,"similarity, recency",50,653,21
+9,"similarity, uses",120,653,87
+9,"similarity, uses",50,653,48
+9,"similarity, recency, uses",120,653,72
+9,"similarity, recency, uses",50,653,36
+9,"similarity, recency, uses, missed chances",120,653,76
+9,"similarity, recency, uses, missed chances",50,653,33
+9,"similarity, missed chances",120,653,48
+9,"similarity, missed chances",50,653,14
+10,"similarity",120,17,11
+10,"similarity",50,17,7
+10,"similarity, recency",120,17,10
+10,"similarity, recency",50,17,7
+10,"similarity, uses",120,17,10
+10,"similarity, uses",50,17,9
+10,"similarity, recency, uses",120,17,10
+10,"similarity, recency, uses",50,17,9
+10,"similarity, recency, uses, missed chances",120,17,10
+10,"similarity, recency, uses, missed chances",50,17,8
+10,"similarity, missed chances",120,17,10
+10,"similarity, missed chances",50,17,8
+11,"similarity",120,1,1
+11,"similarity",50,1,0
+11,"similarity, recency",120,1,1
+11,"similarity, recency",50,1,0
+11,"similarity, uses",120,1,1
+11,"similarity, uses",50,1,0
+11,"similarity, recency, uses",120,1,1
+11,"similarity, recency, uses",50,1,0
+11,"similarity, recency, uses, missed chances",120,1,1
+11,"similarity, recency, uses, missed chances",50,1,0
+11,"similarity, missed chances",120,1,1
+11,"similarity, missed chances",50,1,0
+12,"similarity",120,24,7
+12,"similarity",50,24,3
+12,"similarity, recency",120,24,8
+12,"similarity, recency",50,24,4
+12,"similarity, uses",120,24,11
+12,"similarity, uses",50,24,6
+12,"similarity, recency, uses",120,24,12
+12,"similarity, recency, uses",50,24,6
+12,"similarity, recency, uses, missed chances",120,24,10
+12,"similarity, recency, uses, missed chances",50,24,7
+12,"similarity, missed chances",120,24,6
+12,"similarity, missed chances",50,24,4
+13,"similarity",120,9,6
+13,"similarity",50,9,3
+13,"similarity, recency",120,9,7
+13,"similarity, recency",50,9,3
+13,"similarity, uses",120,9,6
+13,"similarity, uses",50,9,4
+13,"similarity, recency, uses",120,9,6
+13,"similarity, recency, uses",50,9,4
+13,"similarity, recency, uses, missed chances",120,9,6
+13,"similarity, recency, uses, missed chances",50,9,5
+13,"similarity, missed chances",120,9,6
+13,"similarity, missed chances",50,9,3
+14,"similarity",120,613,39
+14,"similarity",50,613,19
+14,"similarity, recency",120,613,25
+14,"similarity, recency",50,613,11
+14,"similarity, uses",120,613,48
+14,"similarity, uses",50,613,23
+14,"similarity, recency, uses",120,613,39
+14,"similarity, recency, uses",50,613,14
+14,"similarity, recency, uses, missed chances",120,613,30
+14,"similarity, recency, uses, missed chances",50,613,11
+14,"similarity, missed chances",120,613,25
+14,"similarity, missed chances",50,613,9
+15,"similarity",120,0,0
+15,"similarity",50,0,0
+15,"similarity, recency",120,0,0
+15,"similarity, recency",50,0,0
+15,"similarity, uses",120,0,0
+15,"similarity, uses",50,0,0
+15,"similarity, recency, uses",120,0,0
+15,"similarity, recency, uses",50,0,0
+15,"similarity, recency, uses, missed chances",120,0,0
+15,"similarity, recency, uses, missed chances",50,0,0
+15,"similarity, missed chances",120,0,0
+15,"similarity, missed chances",50,0,0
+16,"similarity",120,4,3
+16,"similarity",50,4,3
+16,"similarity, recency",120,4,3
+16,"similarity, recency",50,4,3
+16,"similarity, uses",120,4,3
+16,"similarity, uses",50,4,3
+16,"similarity, recency, uses",120,4,3
+16,"similarity, recency, uses",50,4,3
+16,"similarity, recency, uses, missed chances",120,4,3
+16,"similarity, recency, uses, missed chances",50,4,3
+16,"similarity, missed chances",120,4,3
+16,"similarity, missed chances",50,4,3
+17,"similarity",120,1,0
+17,"similarity",50,1,0
+17,"similarity, recency",120,1,0
+17,"similarity, recency",50,1,0
+17,"similarity, uses",120,1,0
+17,"similarity, uses",50,1,0
+17,"similarity, recency, uses",120,1,0
+17,"similarity, recency, uses",50,1,0
+17,"similarity, recency, uses, missed chances",120,1,0
+17,"similarity, recency, uses, missed chances",50,1,0
+17,"similarity, missed chances",120,1,0
+17,"similarity, missed chances",50,1,0
+18,"similarity",120,2,1
+18,"similarity",50,2,1
+18,"similarity, recency",120,2,1
+18,"similarity, recency",50,2,1
+18,"similarity, uses",120,2,1
+18,"similarity, uses",50,2,1
+18,"similarity, recency, uses",120,2,1
+18,"similarity, recency, uses",50,2,1
+18,"similarity, recency, uses, missed chances",120,2,1
+18,"similarity, recency, uses, missed chances",50,2,1
+18,"similarity, missed chances",120,2,1
+18,"similarity, missed chances",50,2,1
+19,"similarity",120,38,14
+19,"similarity",50,38,4
+19,"similarity, recency",120,38,15
+19,"similarity, recency",50,38,6
+19,"similarity, uses",120,38,19
+19,"similarity, uses",50,38,6
+19,"similarity, recency, uses",120,38,18
+19,"similarity, recency, uses",50,38,8
+19,"similarity, recency, uses, missed chances",120,38,19
+19,"similarity, recency, uses, missed chances",50,38,7
+19,"similarity, missed chances",120,38,16
+19,"similarity, missed chances",50,38,5
+20,"similarity",120,26,6
+20,"similarity",50,26,3
+20,"similarity, recency",120,26,8
+20,"similarity, recency",50,26,1
+20,"similarity, uses",120,26,7
+20,"similarity, uses",50,26,4
+20,"similarity, recency, uses",120,26,7
+20,"similarity, recency, uses",50,26,3
+20,"similarity, recency, uses, missed chances",120,26,8
+20,"similarity, recency, uses, missed chances",50,26,5
+20,"similarity, missed chances",120,26,7
+20,"similarity, missed chances",50,26,3
+21,"similarity",120,13,7
+21,"similarity",50,13,5
+21,"similarity, recency",120,13,9
+21,"similarity, recency",50,13,4
+21,"similarity, uses",120,13,7
+21,"similarity, uses",50,13,5
+21,"similarity, recency, uses",120,13,8
+21,"similarity, recency, uses",50,13,4
+21,"similarity, recency, uses, missed chances",120,13,8
+21,"similarity, recency, uses, missed chances",50,13,5
+21,"similarity, missed chances",120,13,9
+21,"similarity, missed chances",50,13,6
+22,"similarity",120,23,13
+22,"similarity",50,23,4
+22,"similarity, recency",120,23,13
+22,"similarity, recency",50,23,6
+22,"similarity, uses",120,23,12
+22,"similarity, uses",50,23,5
+22,"similarity, recency, uses",120,23,14
+22,"similarity, recency, uses",50,23,5
+22,"similarity, recency, uses, missed chances",120,23,10
+22,"similarity, recency, uses, missed chances",50,23,3
+22,"similarity, missed chances",120,23,10
+22,"similarity, missed chances",50,23,3
+23,"similarity",120,2,2
+23,"similarity",50,2,2
+23,"similarity, recency",120,2,2
+23,"similarity, recency",50,2,2
+23,"similarity, uses",120,2,2
+23,"similarity, uses",50,2,2
+23,"similarity, recency, uses",120,2,2
+23,"similarity, recency, uses",50,2,2
+23,"similarity, recency, uses, missed chances",120,2,2
+23,"similarity, recency, uses, missed chances",50,2,2
+23,"similarity, missed chances",120,2,2
+23,"similarity, missed chances",50,2,2
+24,"similarity",120,0,0
+24,"similarity",50,0,0
+24,"similarity, recency",120,0,0
+24,"similarity, recency",50,0,0
+24,"similarity, uses",120,0,0
+24,"similarity, uses",50,0,0
+24,"similarity, recency, uses",120,0,0
+24,"similarity, recency, uses",50,0,0
+24,"similarity, recency, uses, missed chances",120,0,0
+24,"similarity, recency, uses, missed chances",50,0,0
+24,"similarity, missed chances",120,0,0
+24,"similarity, missed chances",50,0,0
+25,"similarity",120,102,11
+25,"similarity",50,102,5
+25,"similarity, recency",120,102,12
+25,"similarity, recency",50,102,9
+25,"similarity, uses",120,102,21
+25,"similarity, uses",50,102,9
+25,"similarity, recency, uses",120,102,20
+25,"similarity, recency, uses",50,102,9
+25,"similarity, recency, uses, missed chances",120,102,21
+25,"similarity, recency, uses, missed chances",50,102,9
+25,"similarity, missed chances",120,102,11
+25,"similarity, missed chances",50,102,6
+26,"similarity",120,32,20
+26,"similarity",50,32,15
+26,"similarity, recency",120,32,22
+26,"similarity, recency",50,32,18
+26,"similarity, uses",120,32,29
+26,"similarity, uses",50,32,25
+26,"similarity, recency, uses",120,32,30
+26,"similarity, recency, uses",50,32,24
+26,"similarity, recency, uses, missed chances",120,32,29
+26,"similarity, recency, uses, missed chances",50,32,24
+26,"similarity, missed chances",120,32,22
+26,"similarity, missed chances",50,32,17
+27,"similarity",120,15,11
+27,"similarity",50,15,8
+27,"similarity, recency",120,15,11
+27,"similarity, recency",50,15,7
+27,"similarity, uses",120,15,14
+27,"similarity, uses",50,15,8
+27,"similarity, recency, uses",120,15,14
+27,"similarity, recency, uses",50,15,9
+27,"similarity, recency, uses, missed chances",120,15,14
+27,"similarity, recency, uses, missed chances",50,15,7
+27,"similarity, missed chances",120,15,11
+27,"similarity, missed chances",50,15,6
+28,"similarity",120,11,5
+28,"similarity",50,11,2
+28,"similarity, recency",120,11,5
+28,"similarity, recency",50,11,2
+28,"similarity, uses",120,11,8
+28,"similarity, uses",50,11,2
+28,"similarity, recency, uses",120,11,8
+28,"similarity, recency, uses",50,11,4
+28,"similarity, recency, uses, missed chances",120,11,4
+28,"similarity, recency, uses, missed chances",50,11,1
+28,"similarity, missed chances",120,11,5
+28,"similarity, missed chances",50,11,2
+29,"similarity",120,0,0
+29,"similarity",50,0,0
+29,"similarity, recency",120,0,0
+29,"similarity, recency",50,0,0
+29,"similarity, uses",120,0,0
+29,"similarity, uses",50,0,0
+29,"similarity, recency, uses",120,0,0
+29,"similarity, recency, uses",50,0,0
+29,"similarity, recency, uses, missed chances",120,0,0
+29,"similarity, recency, uses, missed chances",50,0,0
+29,"similarity, missed chances",120,0,0
+29,"similarity, missed chances",50,0,0
+30,"similarity",120,101,22
+30,"similarity",50,101,9
+30,"similarity, recency",120,101,19
+30,"similarity, recency",50,101,7
+30,"similarity, uses",120,101,24
+30,"similarity, uses",50,101,7
+30,"similarity, recency, uses",120,101,23
+30,"similarity, recency, uses",50,101,10
+30,"similarity, recency, uses, missed chances",120,101,18
+30,"similarity, recency, uses, missed chances",50,101,6
+30,"similarity, missed chances",120,101,21
+30,"similarity, missed chances",50,101,9
+31,"similarity",120,11,9
+31,"similarity",50,11,7
+31,"similarity, recency",120,11,10
+31,"similarity, recency",50,11,7
+31,"similarity, uses",120,11,11
+31,"similarity, uses",50,11,9
+31,"similarity, recency, uses",120,11,11
+31,"similarity, recency, uses",50,11,9
+31,"similarity, recency, uses, missed chances",120,11,10
+31,"similarity, recency, uses, missed chances",50,11,8
+31,"similarity, missed chances",120,11,9
+31,"similarity, missed chances",50,11,6
+32,"similarity",120,38,7
+32,"similarity",50,38,3
+32,"similarity, recency",120,38,7
+32,"similarity, recency",50,38,2
+32,"similarity, uses",120,38,15
+32,"similarity, uses",50,38,1
+32,"similarity, recency, uses",120,38,13
+32,"similarity, recency, uses",50,38,4
+32,"similarity, recency, uses, missed chances",120,38,12
+32,"similarity, recency, uses, missed chances",50,38,4
+32,"similarity, missed chances",120,38,8
+32,"similarity, missed chances",50,38,4
+33,"similarity",120,17,7
+33,"similarity",50,17,3
+33,"similarity, recency",120,17,6
+33,"similarity, recency",50,17,3
+33,"similarity, uses",120,17,7
+33,"similarity, uses",50,17,3
+33,"similarity, recency, uses",120,17,7
+33,"similarity, recency, uses",50,17,3
+33,"similarity, recency, uses, missed chances",120,17,5
+33,"similarity, recency, uses, missed chances",50,17,2
+33,"similarity, missed chances",120,17,6
+33,"similarity, missed chances",50,17,2
+34,"similarity",120,0,0
+34,"similarity",50,0,0
+34,"similarity, recency",120,0,0
+34,"similarity, recency",50,0,0
+34,"similarity, uses",120,0,0
+34,"similarity, uses",50,0,0
+34,"similarity, recency, uses",120,0,0
+34,"similarity, recency, uses",50,0,0
+34,"similarity, recency, uses, missed chances",120,0,0
+34,"similarity, recency, uses, missed chances",50,0,0
+34,"similarity, missed chances",120,0,0
+34,"similarity, missed chances",50,0,0
+35,"similarity",120,73,25
+35,"similarity",50,73,9
+35,"similarity, recency",120,73,23
+35,"similarity, recency",50,73,11
+35,"similarity, uses",120,73,23
+35,"similarity, uses",50,73,6
+35,"similarity, recency, uses",120,73,18
+35,"similarity, recency, uses",50,73,7
+35,"similarity, recency, uses, missed chances",120,73,20
+35,"similarity, recency, uses, missed chances",50,73,9
+35,"similarity, missed chances",120,73,21
+35,"similarity, missed chances",50,73,9
+36,"similarity",120,11,5
+36,"similarity",50,11,2
+36,"similarity, recency",120,11,5
+36,"similarity, recency",50,11,2
+36,"similarity, uses",120,11,5
+36,"similarity, uses",50,11,3
+36,"similarity, recency, uses",120,11,5
+36,"similarity, recency, uses",50,11,1
+36,"similarity, recency, uses, missed chances",120,11,3
+36,"similarity, recency, uses, missed chances",50,11,1
+36,"similarity, missed chances",120,11,4
+36,"similarity, missed chances",50,11,1
+37,"similarity",120,65,18
+37,"similarity",50,65,8
+37,"similarity, recency",120,65,23
+37,"similarity, recency",50,65,8
+37,"similarity, uses",120,65,21
+37,"similarity, uses",50,65,9
+37,"similarity, recency, uses",120,65,22
+37,"similarity, recency, uses",50,65,8
+37,"similarity, recency, uses, missed chances",120,65,20
+37,"similarity, recency, uses, missed chances",50,65,7
+37,"similarity, missed chances",120,65,22
+37,"similarity, missed chances",50,65,11
+38,"similarity",120,3,1
+38,"similarity",50,3,0
+38,"similarity, recency",120,3,1
+38,"similarity, recency",50,3,0
+38,"similarity, uses",120,3,1
+38,"similarity, uses",50,3,0
+38,"similarity, recency, uses",120,3,1
+38,"similarity, recency, uses",50,3,0
+38,"similarity, recency, uses, missed chances",120,3,1
+38,"similarity, recency, uses, missed chances",50,3,0
+38,"similarity, missed chances",120,3,1
+38,"similarity, missed chances",50,3,0
+39,"similarity",120,0,0
+39,"similarity",50,0,0
+39,"similarity, recency",120,0,0
+39,"similarity, recency",50,0,0
+39,"similarity, uses",120,0,0
+39,"similarity, uses",50,0,0
+39,"similarity, recency, uses",120,0,0
+39,"similarity, recency, uses",50,0,0
+39,"similarity, recency, uses, missed chances",120,0,0
+39,"similarity, recency, uses, missed chances",50,0,0
+39,"similarity, missed chances",120,0,0
+39,"similarity, missed chances",50,0,0
+40,"similarity",120,16,6
+40,"similarity",50,16,3
+40,"similarity, recency",120,16,7
+40,"similarity, recency",50,16,4
+40,"similarity, uses",120,16,10
+40,"similarity, uses",50,16,5
+40,"similarity, recency, uses",120,16,11
+40,"similarity, recency, uses",50,16,7
+40,"similarity, recency, uses, missed chances",120,16,10
+40,"similarity, recency, uses, missed chances",50,16,5
+40,"similarity, missed chances",120,16,6
+40,"similarity, missed chances",50,16,4
+41,"similarity",120,77,9
+41,"similarity",50,77,1
+41,"similarity, recency",120,77,7
+41,"similarity, recency",50,77,1
+41,"similarity, uses",120,77,12
+41,"similarity, uses",50,77,6
+41,"similarity, recency, uses",120,77,10
+41,"similarity, recency, uses",50,77,3
+41,"similarity, recency, uses, missed chances",120,77,4
+41,"similarity, recency, uses, missed chances",50,77,3
+41,"similarity, missed chances",120,77,6
+41,"similarity, missed chances",50,77,1
+42,"similarity",120,36,5
+42,"similarity",50,36,4
+42,"similarity, recency",120,36,7
+42,"similarity, recency",50,36,4
+42,"similarity, uses",120,36,13
+42,"similarity, uses",50,36,7
+42,"similarity, recency, uses",120,36,15
+42,"similarity, recency, uses",50,36,5
+42,"similarity, recency, uses, missed chances",120,36,13
+42,"similarity, recency, uses, missed chances",50,36,6
+42,"similarity, missed chances",120,36,6
+42,"similarity, missed chances",50,36,4
+43,"similarity",120,73,16
+43,"similarity",50,73,9
+43,"similarity, recency",120,73,16
+43,"similarity, recency",50,73,4
+43,"similarity, uses",120,73,26
+43,"similarity, uses",50,73,17
+43,"similarity, recency, uses",120,73,24
+43,"similarity, recency, uses",50,73,13
+43,"similarity, recency, uses, missed chances",120,73,23
+43,"similarity, recency, uses, missed chances",50,73,14
+43,"similarity, missed chances",120,73,13
+43,"similarity, missed chances",50,73,7
+44,"similarity",120,5,2
+44,"similarity",50,5,1
+44,"similarity, recency",120,5,2
+44,"similarity, recency",50,5,1
+44,"similarity, uses",120,5,4
+44,"similarity, uses",50,5,2
+44,"similarity, recency, uses",120,5,4
+44,"similarity, recency, uses",50,5,2
+44,"similarity, recency, uses, missed chances",120,5,4
+44,"similarity, recency, uses, missed chances",50,5,2
+44,"similarity, missed chances",120,5,2
+44,"similarity, missed chances",50,5,1
+45,"similarity",120,40,21
+45,"similarity",50,40,9
+45,"similarity, recency",120,40,19
+45,"similarity, recency",50,40,10
+45,"similarity, uses",120,40,20
+45,"similarity, uses",50,40,10
+45,"similarity, recency, uses",120,40,16
+45,"similarity, recency, uses",50,40,9
+45,"similarity, recency, uses, missed chances",120,40,18
+45,"similarity, recency, uses, missed chances",50,40,8
+45,"similarity, missed chances",120,40,19
+45,"similarity, missed chances",50,40,9
+46,"similarity",120,29,7
+46,"similarity",50,29,4
+46,"similarity, recency",120,29,9
+46,"similarity, recency",50,29,4
+46,"similarity, uses",120,29,9
+46,"similarity, uses",50,29,3
+46,"similarity, recency, uses",120,29,9
+46,"similarity, recency, uses",50,29,4
+46,"similarity, recency, uses, missed chances",120,29,10
+46,"similarity, recency, uses, missed chances",50,29,4
+46,"similarity, missed chances",120,29,9
+46,"similarity, missed chances",50,29,5
+47,"similarity",120,1,1
+47,"similarity",50,1,1
+47,"similarity, recency",120,1,1
+47,"similarity, recency",50,1,1
+47,"similarity, uses",120,1,1
+47,"similarity, uses",50,1,1
+47,"similarity, recency, uses",120,1,1
+47,"similarity, recency, uses",50,1,1
+47,"similarity, recency, uses, missed chances",120,1,1
+47,"similarity, recency, uses, missed chances",50,1,1
+47,"similarity, missed chances",120,1,1
+47,"similarity, missed chances",50,1,1
+48,"similarity",120,4,3
+48,"similarity",50,4,3
+48,"similarity, recency",120,4,4
+48,"similarity, recency",50,4,3
+48,"similarity, uses",120,4,3
+48,"similarity, uses",50,4,3
+48,"similarity, recency, uses",120,4,3
+48,"similarity, recency, uses",50,4,3
+48,"similarity, recency, uses, missed chances",120,4,3
+48,"similarity, recency, uses, missed chances",50,4,3
+48,"similarity, missed chances",120,4,3
+48,"similarity, missed chances",50,4,3
+49,"similarity",120,3,2
+49,"similarity",50,3,2
+49,"similarity, recency",120,3,2
+49,"similarity, recency",50,3,2
+49,"similarity, uses",120,3,3
+49,"similarity, uses",50,3,2
+49,"similarity, recency, uses",120,3,3
+49,"similarity, recency, uses",50,3,2
+49,"similarity, recency, uses, missed chances",120,3,3
+49,"similarity, recency, uses, missed chances",50,3,3
+49,"similarity, missed chances",120,3,3
+49,"similarity, missed chances",50,3,2
+50,"similarity",120,66,28
+50,"similarity",50,66,14
+50,"similarity, recency",120,66,27
+50,"similarity, recency",50,66,15
+50,"similarity, uses",120,66,37
+50,"similarity, uses",50,66,23
+50,"similarity, recency, uses",120,66,38
+50,"similarity, recency, uses",50,66,20
+50,"similarity, recency, uses, missed chances",120,66,34
+50,"similarity, recency, uses, missed chances",50,66,19
+50,"similarity, missed chances",120,66,27
+50,"similarity, missed chances",50,66,13
+51,"similarity",120,49,23
+51,"similarity",50,49,12
+51,"similarity, recency",120,49,28
+51,"similarity, recency",50,49,13
+51,"similarity, uses",120,49,33
+51,"similarity, uses",50,49,24
+51,"similarity, recency, uses",120,49,32
+51,"similarity, recency, uses",50,49,25
+51,"similarity, recency, uses, missed chances",120,49,35
+51,"similarity, recency, uses, missed chances",50,49,25
+51,"similarity, missed chances",120,49,32
+51,"similarity, missed chances",50,49,19
+52,"similarity",120,14,2
+52,"similarity",50,14,0
+52,"similarity, recency",120,14,2
+52,"similarity, recency",50,14,1
+52,"similarity, uses",120,14,4
+52,"similarity, uses",50,14,3
+52,"similarity, recency, uses",120,14,4
+52,"similarity, recency, uses",50,14,3
+52,"similarity, recency, uses, missed chances",120,14,3
+52,"similarity, recency, uses, missed chances",50,14,2
+52,"similarity, missed chances",120,14,1
+52,"similarity, missed chances",50,14,0
+53,"similarity",120,517,55
+53,"similarity",50,517,26
+53,"similarity, recency",120,517,45
+53,"similarity, recency",50,517,24
+53,"similarity, uses",120,517,92
+53,"similarity, uses",50,517,47
+53,"similarity, recency, uses",120,517,86
+53,"similarity, recency, uses",50,517,39
+53,"similarity, recency, uses, missed chances",120,517,76
+53,"similarity, recency, uses, missed chances",50,517,30
+53,"similarity, missed chances",120,517,40
+53,"similarity, missed chances",50,517,16
+54,"similarity",120,16,5
+54,"similarity",50,16,3
+54,"similarity, recency",120,16,5
+54,"similarity, recency",50,16,2
+54,"similarity, uses",120,16,6
+54,"similarity, uses",50,16,4
+54,"similarity, recency, uses",120,16,7
+54,"similarity, recency, uses",50,16,4
+54,"similarity, recency, uses, missed chances",120,16,6
+54,"similarity, recency, uses, missed chances",50,16,3
+54,"similarity, missed chances",120,16,5
+54,"similarity, missed chances",50,16,2
+55,"similarity",120,8,5
+55,"similarity",50,8,3
+55,"similarity, recency",120,8,6
+55,"similarity, recency",50,8,4
+55,"similarity, uses",120,8,7
+55,"similarity, uses",50,8,7
+55,"similarity, recency, uses",120,8,7
+55,"similarity, recency, uses",50,8,7
+55,"similarity, recency, uses, missed chances",120,8,7
+55,"similarity, recency, uses, missed chances",50,8,7
+55,"similarity, missed chances",120,8,6
+55,"similarity, missed chances",50,8,4
+56,"similarity",120,1,1
+56,"similarity",50,1,0
+56,"similarity, recency",120,1,1
+56,"similarity, recency",50,1,0
+56,"similarity, uses",120,1,1
+56,"similarity, uses",50,1,0
+56,"similarity, recency, uses",120,1,1
+56,"similarity, recency, uses",50,1,0
+56,"similarity, recency, uses, missed chances",120,1,1
+56,"similarity, recency, uses, missed chances",50,1,0
+56,"similarity, missed chances",120,1,1
+56,"similarity, missed chances",50,1,0
+57,"similarity",120,17,7
+57,"similarity",50,17,3
+57,"similarity, recency",120,17,12
+57,"similarity, recency",50,17,4
+57,"similarity, uses",120,17,10
+57,"similarity, uses",50,17,4
+57,"similarity, recency, uses",120,17,11
+57,"similarity, recency, uses",50,17,5
+57,"similarity, recency, uses, missed chances",120,17,13
+57,"similarity, recency, uses, missed chances",50,17,6
+57,"similarity, missed chances",120,17,13
+57,"similarity, missed chances",50,17,5
+58,"similarity",120,51,14
+58,"similarity",50,51,4
+58,"similarity, recency",120,51,16
+58,"similarity, recency",50,51,8
+58,"similarity, uses",120,51,15
+58,"similarity, uses",50,51,12
+58,"similarity, recency, uses",120,51,17
+58,"similarity, recency, uses",50,51,10
+58,"similarity, recency, uses, missed chances",120,51,19
+58,"similarity, recency, uses, missed chances",50,51,6
+58,"similarity, missed chances",120,51,16
+58,"similarity, missed chances",50,51,5
+59,"similarity",120,53,17
+59,"similarity",50,53,8
+59,"similarity, recency",120,53,23
+59,"similarity, recency",50,53,11
+59,"similarity, uses",120,53,38
+59,"similarity, uses",50,53,17
+59,"similarity, recency, uses",120,53,40
+59,"similarity, recency, uses",50,53,17
+59,"similarity, recency, uses, missed chances",120,53,39
+59,"similarity, recency, uses, missed chances",50,53,17
+59,"similarity, missed chances",120,53,22
+59,"similarity, missed chances",50,53,11
+60,"similarity",120,202,66
+60,"similarity",50,202,42
+60,"similarity, recency",120,202,57
+60,"similarity, recency",50,202,33
+60,"similarity, uses",120,202,61
+60,"similarity, uses",50,202,31
+60,"similarity, recency, uses",120,202,40
+60,"similarity, recency, uses",50,202,24
+60,"similarity, recency, uses, missed chances",120,202,36
+60,"similarity, recency, uses, missed chances",50,202,12
+60,"similarity, missed chances",120,202,44
+60,"similarity, missed chances",50,202,22
+61,"similarity",120,10,4
+61,"similarity",50,10,2
+61,"similarity, recency",120,10,3
+61,"similarity, recency",50,10,1
+61,"similarity, uses",120,10,4
+61,"similarity, uses",50,10,1
+61,"similarity, recency, uses",120,10,2
+61,"similarity, recency, uses",50,10,1
+61,"similarity, recency, uses, missed chances",120,10,2
+61,"similarity, recency, uses, missed chances",50,10,1
+61,"similarity, missed chances",120,10,3
+61,"similarity, missed chances",50,10,1
+62,"similarity",120,1,0
+62,"similarity",50,1,0
+62,"similarity, recency",120,1,0
+62,"similarity, recency",50,1,0
+62,"similarity, uses",120,1,0
+62,"similarity, uses",50,1,0
+62,"similarity, recency, uses",120,1,0
+62,"similarity, recency, uses",50,1,0
+62,"similarity, recency, uses, missed chances",120,1,0
+62,"similarity, recency, uses, missed chances",50,1,0
+62,"similarity, missed chances",120,1,0
+62,"similarity, missed chances",50,1,0
+63,"similarity",120,15,6
+63,"similarity",50,15,4
+63,"similarity, recency",120,15,6
+63,"similarity, recency",50,15,5
+63,"similarity, uses",120,15,7
+63,"similarity, uses",50,15,4
+63,"similarity, recency, uses",120,15,8
+63,"similarity, recency, uses",50,15,4
+63,"similarity, recency, uses, missed chances",120,15,5
+63,"similarity, recency, uses, missed chances",50,15,4
+63,"similarity, missed chances",120,15,5
+63,"similarity, missed chances",50,15,3
+64,"similarity",120,4,1
+64,"similarity",50,4,0
+64,"similarity, recency",120,4,1
+64,"similarity, recency",50,4,1
+64,"similarity, uses",120,4,1
+64,"similarity, uses",50,4,1
+64,"similarity, recency, uses",120,4,1
+64,"similarity, recency, uses",50,4,1
+64,"similarity, recency, uses, missed chances",120,4,1
+64,"similarity, recency, uses, missed chances",50,4,1
+64,"similarity, missed chances",120,4,1
+64,"similarity, missed chances",50,4,1
+65,"similarity",120,35,9
+65,"similarity",50,35,2
+65,"similarity, recency",120,35,8
+65,"similarity, recency",50,35,4
+65,"similarity, uses",120,35,9
+65,"similarity, uses",50,35,6
+65,"similarity, recency, uses",120,35,11
+65,"similarity, recency, uses",50,35,6
+65,"similarity, recency, uses, missed chances",120,35,9
+65,"similarity, recency, uses, missed chances",50,35,6
+65,"similarity, missed chances",120,35,8
+65,"similarity, missed chances",50,35,4
+66,"similarity",120,11,2
+66,"similarity",50,11,1
+66,"similarity, recency",120,11,3
+66,"similarity, recency",50,11,1
+66,"similarity, uses",120,11,3
+66,"similarity, uses",50,11,3
+66,"similarity, recency, uses",120,11,3
+66,"similarity, recency, uses",50,11,2
+66,"similarity, recency, uses, missed chances",120,11,4
+66,"similarity, recency, uses, missed chances",50,11,2
+66,"similarity, missed chances",120,11,3
+66,"similarity, missed chances",50,11,0
+67,"similarity",120,0,0
+67,"similarity",50,0,0
+67,"similarity, recency",120,0,0
+67,"similarity, recency",50,0,0
+67,"similarity, uses",120,0,0
+67,"similarity, uses",50,0,0
+67,"similarity, recency, uses",120,0,0
+67,"similarity, recency, uses",50,0,0
+67,"similarity, recency, uses, missed chances",120,0,0
+67,"similarity, recency, uses, missed chances",50,0,0
+67,"similarity, missed chances",120,0,0
+67,"similarity, missed chances",50,0,0
+68,"similarity",120,82,9
+68,"similarity",50,82,3
+68,"similarity, recency",120,82,9
+68,"similarity, recency",50,82,2
+68,"similarity, uses",120,82,12
+68,"similarity, uses",50,82,5
+68,"similarity, recency, uses",120,82,11
+68,"similarity, recency, uses",50,82,4
+68,"similarity, recency, uses, missed chances",120,82,9
+68,"similarity, recency, uses, missed chances",50,82,5
+68,"similarity, missed chances",120,82,10
+68,"similarity, missed chances",50,82,2
+69,"similarity",120,58,17
+69,"similarity",50,58,7
+69,"similarity, recency",120,58,18
+69,"similarity, recency",50,58,8
+69,"similarity, uses",120,58,17
+69,"similarity, uses",50,58,8
+69,"similarity, recency, uses",120,58,17
+69,"similarity, recency, uses",50,58,11
+69,"similarity, recency, uses, missed chances",120,58,20
+69,"similarity, recency, uses, missed chances",50,58,13
+69,"similarity, missed chances",120,58,18
+69,"similarity, missed chances",50,58,11
+70,"similarity",120,11,5
+70,"similarity",50,11,1
+70,"similarity, recency",120,11,5
+70,"similarity, recency",50,11,1
+70,"similarity, uses",120,11,8
+70,"similarity, uses",50,11,2
+70,"similarity, recency, uses",120,11,8
+70,"similarity, recency, uses",50,11,2
+70,"similarity, recency, uses, missed chances",120,11,6
+70,"similarity, recency, uses, missed chances",50,11,2
+70,"similarity, missed chances",120,11,4
+70,"similarity, missed chances",50,11,1
+71,"similarity",120,8,5
+71,"similarity",50,8,1
+71,"similarity, recency",120,8,5
+71,"similarity, recency",50,8,1
+71,"similarity, uses",120,8,5
+71,"similarity, uses",50,8,1
+71,"similarity, recency, uses",120,8,5
+71,"similarity, recency, uses",50,8,1
+71,"similarity, recency, uses, missed chances",120,8,5
+71,"similarity, recency, uses, missed chances",50,8,1
+71,"similarity, missed chances",120,8,5
+71,"similarity, missed chances",50,8,1
+72,"similarity",120,26,8
+72,"similarity",50,26,3
+72,"similarity, recency",120,26,9
+72,"similarity, recency",50,26,3
+72,"similarity, uses",120,26,10
+72,"similarity, uses",50,26,4
+72,"similarity, recency, uses",120,26,11
+72,"similarity, recency, uses",50,26,4
+72,"similarity, recency, uses, missed chances",120,26,11
+72,"similarity, recency, uses, missed chances",50,26,7
+72,"similarity, missed chances",120,26,10
+72,"similarity, missed chances",50,26,5
+73,"similarity",120,67,31
+73,"similarity",50,67,16
+73,"similarity, recency",120,67,30
+73,"similarity, recency",50,67,20
+73,"similarity, uses",120,67,40
+73,"similarity, uses",50,67,27
+73,"similarity, recency, uses",120,67,41
+73,"similarity, recency, uses",50,67,27
+73,"similarity, recency, uses, missed chances",120,67,37
+73,"similarity, recency, uses, missed chances",50,67,25
+73,"similarity, missed chances",120,67,31
+73,"similarity, missed chances",50,67,20
+74,"similarity",120,5,2
+74,"similarity",50,5,1
+74,"similarity, recency",120,5,4
+74,"similarity, recency",50,5,3
+74,"similarity, uses",120,5,2
+74,"similarity, uses",50,5,1
+74,"similarity, recency, uses",120,5,4
+74,"similarity, recency, uses",50,5,2
+74,"similarity, recency, uses, missed chances",120,5,3
+74,"similarity, recency, uses, missed chances",50,5,1
+74,"similarity, missed chances",120,5,4
+74,"similarity, missed chances",50,5,2
+75,"similarity",120,26,10
+75,"similarity",50,26,4
+75,"similarity, recency",120,26,11
+75,"similarity, recency",50,26,3
+75,"similarity, uses",120,26,11
+75,"similarity, uses",50,26,3
+75,"similarity, recency, uses",120,26,11
+75,"similarity, recency, uses",50,26,5
+75,"similarity, recency, uses, missed chances",120,26,11
+75,"similarity, recency, uses, missed chances",50,26,4
+75,"similarity, missed chances",120,26,11
+75,"similarity, missed chances",50,26,3
+76,"similarity",120,0,0
+76,"similarity",50,0,0
+76,"similarity, recency",120,0,0
+76,"similarity, recency",50,0,0
+76,"similarity, uses",120,0,0
+76,"similarity, uses",50,0,0
+76,"similarity, recency, uses",120,0,0
+76,"similarity, recency, uses",50,0,0
+76,"similarity, recency, uses, missed chances",120,0,0
+76,"similarity, recency, uses, missed chances",50,0,0
+76,"similarity, missed chances",120,0,0
+76,"similarity, missed chances",50,0,0
+77,"similarity",120,59,21
+77,"similarity",50,59,9
+77,"similarity, recency",120,59,24
+77,"similarity, recency",50,59,11
+77,"similarity, uses",120,59,29
+77,"similarity, uses",50,59,16
+77,"similarity, recency, uses",120,59,30
+77,"similarity, recency, uses",50,59,17
+77,"similarity, recency, uses, missed chances",120,59,29
+77,"similarity, recency, uses, missed chances",50,59,15
+77,"similarity, missed chances",120,59,24
+77,"similarity, missed chances",50,59,11
+78,"similarity",120,2,2
+78,"similarity",50,2,0
+78,"similarity, recency",120,2,2
+78,"similarity, recency",50,2,0
+78,"similarity, uses",120,2,2
+78,"similarity, uses",50,2,1
+78,"similarity, recency, uses",120,2,2
+78,"similarity, recency, uses",50,2,1
+78,"similarity, recency, uses, missed chances",120,2,1
+78,"similarity, recency, uses, missed chances",50,2,1
+78,"similarity, missed chances",120,2,2
+78,"similarity, missed chances",50,2,1
+79,"similarity",120,151,36
+79,"similarity",50,151,13
+79,"similarity, recency",120,151,36
+79,"similarity, recency",50,151,13
+79,"similarity, uses",120,151,52
+79,"similarity, uses",50,151,23
+79,"similarity, recency, uses",120,151,51
+79,"similarity, recency, uses",50,151,27
+79,"similarity, recency, uses, missed chances",120,151,50
+79,"similarity, recency, uses, missed chances",50,151,22
+79,"similarity, missed chances",120,151,43
+79,"similarity, missed chances",50,151,18
+80,"similarity",120,5,3
+80,"similarity",50,5,1
+80,"similarity, recency",120,5,5
+80,"similarity, recency",50,5,3
+80,"similarity, uses",120,5,3
+80,"similarity, uses",50,5,1
+80,"similarity, recency, uses",120,5,5
+80,"similarity, recency, uses",50,5,3
+80,"similarity, recency, uses, missed chances",120,5,5
+80,"similarity, recency, uses, missed chances",50,5,2
+80,"similarity, missed chances",120,5,5
+80,"similarity, missed chances",50,5,2
+81,"similarity",120,22,12
+81,"similarity",50,22,5
+81,"similarity, recency",120,22,14
+81,"similarity, recency",50,22,6
+81,"similarity, uses",120,22,16
+81,"similarity, uses",50,22,11
+81,"similarity, recency, uses",120,22,18
+81,"similarity, recency, uses",50,22,12
+81,"similarity, recency, uses, missed chances",120,22,14
+81,"similarity, recency, uses, missed chances",50,22,12
+81,"similarity, missed chances",120,22,13
+81,"similarity, missed chances",50,22,6
+82,"similarity",120,11,8
+82,"similarity",50,11,5
+82,"similarity, recency",120,11,8
+82,"similarity, recency",50,11,5
+82,"similarity, uses",120,11,9
+82,"similarity, uses",50,11,6
+82,"similarity, recency, uses",120,11,9
+82,"similarity, recency, uses",50,11,6
+82,"similarity, recency, uses, missed chances",120,11,8
+82,"similarity, recency, uses, missed chances",50,11,5
+82,"similarity, missed chances",120,11,8
+82,"similarity, missed chances",50,11,5
+83,"similarity",120,119,25
+83,"similarity",50,119,10
+83,"similarity, recency",120,119,18
+83,"similarity, recency",50,119,9
+83,"similarity, uses",120,119,21
+83,"similarity, uses",50,119,12
+83,"similarity, recency, uses",120,119,17
+83,"similarity, recency, uses",50,119,10
+83,"similarity, recency, uses, missed chances",120,119,18
+83,"similarity, recency, uses, missed chances",50,119,11
+83,"similarity, missed chances",120,119,19
+83,"similarity, missed chances",50,119,9
+84,"similarity",120,0,0
+84,"similarity",50,0,0
+84,"similarity, recency",120,0,0
+84,"similarity, recency",50,0,0
+84,"similarity, uses",120,0,0
+84,"similarity, uses",50,0,0
+84,"similarity, recency, uses",120,0,0
+84,"similarity, recency, uses",50,0,0
+84,"similarity, recency, uses, missed chances",120,0,0
+84,"similarity, recency, uses, missed chances",50,0,0
+84,"similarity, missed chances",120,0,0
+84,"similarity, missed chances",50,0,0
+85,"similarity",120,198,53
+85,"similarity",50,198,17
+85,"similarity, recency",120,198,56
+85,"similarity, recency",50,198,18
+85,"similarity, uses",120,198,93
+85,"similarity, uses",50,198,40
+85,"similarity, recency, uses",120,198,94
+85,"similarity, recency, uses",50,198,42
+85,"similarity, recency, uses, missed chances",120,198,86
+85,"similarity, recency, uses, missed chances",50,198,38
+85,"similarity, missed chances",120,198,53
+85,"similarity, missed chances",50,198,18
+86,"similarity",120,5,2
+86,"similarity",50,5,0
+86,"similarity, recency",120,5,1
+86,"similarity, recency",50,5,0
+86,"similarity, uses",120,5,2
+86,"similarity, uses",50,5,1
+86,"similarity, recency, uses",120,5,1
+86,"similarity, recency, uses",50,5,1
+86,"similarity, recency, uses, missed chances",120,5,2
+86,"similarity, recency, uses, missed chances",50,5,1
+86,"similarity, missed chances",120,5,2
+86,"similarity, missed chances",50,5,0
+87,"similarity",120,23,13
+87,"similarity",50,23,10
+87,"similarity, recency",120,23,12
+87,"similarity, recency",50,23,9
+87,"similarity, uses",120,23,14
+87,"similarity, uses",50,23,8
+87,"similarity, recency, uses",120,23,12
+87,"similarity, recency, uses",50,23,8
+87,"similarity, recency, uses, missed chances",120,23,11
+87,"similarity, recency, uses, missed chances",50,23,8
+87,"similarity, missed chances",120,23,14
+87,"similarity, missed chances",50,23,10
+88,"similarity",120,41,7
+88,"similarity",50,41,2
+88,"similarity, recency",120,41,8
+88,"similarity, recency",50,41,3
+88,"similarity, uses",120,41,14
+88,"similarity, uses",50,41,8
+88,"similarity, recency, uses",120,41,15
+88,"similarity, recency, uses",50,41,10
+88,"similarity, recency, uses, missed chances",120,41,11
+88,"similarity, recency, uses, missed chances",50,41,6
+88,"similarity, missed chances",120,41,5
+88,"similarity, missed chances",50,41,3
+89,"similarity",120,71,18
+89,"similarity",50,71,11
+89,"similarity, recency",120,71,17
+89,"similarity, recency",50,71,7
+89,"similarity, uses",120,71,24
+89,"similarity, uses",50,71,9
+89,"similarity, recency, uses",120,71,23
+89,"similarity, recency, uses",50,71,8
+89,"similarity, recency, uses, missed chances",120,71,19
+89,"similarity, recency, uses, missed chances",50,71,9
+89,"similarity, missed chances",120,71,15
+89,"similarity, missed chances",50,71,8
+90,"similarity",120,32,6
+90,"similarity",50,32,3
+90,"similarity, recency",120,32,6
+90,"similarity, recency",50,32,5
+90,"similarity, uses",120,32,6
+90,"similarity, uses",50,32,3
+90,"similarity, recency, uses",120,32,7
+90,"similarity, recency, uses",50,32,3
+90,"similarity, recency, uses, missed chances",120,32,5
+90,"similarity, recency, uses, missed chances",50,32,5
+90,"similarity, missed chances",120,32,6
+90,"similarity, missed chances",50,32,5
+91,"similarity",120,0,0
+91,"similarity",50,0,0
+91,"similarity, recency",120,0,0
+91,"similarity, recency",50,0,0
+91,"similarity, uses",120,0,0
+91,"similarity, uses",50,0,0
+91,"similarity, recency, uses",120,0,0
+91,"similarity, recency, uses",50,0,0
+91,"similarity, recency, uses, missed chances",120,0,0
+91,"similarity, recency, uses, missed chances",50,0,0
+91,"similarity, missed chances",120,0,0
+91,"similarity, missed chances",50,0,0
+92,"similarity",120,17,8
+92,"similarity",50,17,4
+92,"similarity, recency",120,17,9
+92,"similarity, recency",50,17,3
+92,"similarity, uses",120,17,12
+92,"similarity, uses",50,17,7
+92,"similarity, recency, uses",120,17,12
+92,"similarity, recency, uses",50,17,6
+92,"similarity, recency, uses, missed chances",120,17,9
+92,"similarity, recency, uses, missed chances",50,17,6
+92,"similarity, missed chances",120,17,8
+92,"similarity, missed chances",50,17,3
+93,"similarity",120,8,2
+93,"similarity",50,8,0
+93,"similarity, recency",120,8,2
+93,"similarity, recency",50,8,0
+93,"similarity, uses",120,8,2
+93,"similarity, uses",50,8,0
+93,"similarity, recency, uses",120,8,2
+93,"similarity, recency, uses",50,8,0
+93,"similarity, recency, uses, missed chances",120,8,4
+93,"similarity, recency, uses, missed chances",50,8,1
+93,"similarity, missed chances",120,8,4
+93,"similarity, missed chances",50,8,0
+94,"similarity",120,7,4
+94,"similarity",50,7,2
+94,"similarity, recency",120,7,6
+94,"similarity, recency",50,7,3
+94,"similarity, uses",120,7,5
+94,"similarity, uses",50,7,2
+94,"similarity, recency, uses",120,7,6
+94,"similarity, recency, uses",50,7,3
+94,"similarity, recency, uses, missed chances",120,7,4
+94,"similarity, recency, uses, missed chances",50,7,0
+94,"similarity, missed chances",120,7,4
+94,"similarity, missed chances",50,7,2
+95,"similarity",120,29,15
+95,"similarity",50,29,8
+95,"similarity, recency",120,29,16
+95,"similarity, recency",50,29,8
+95,"similarity, uses",120,29,22
+95,"similarity, uses",50,29,14
+95,"similarity, recency, uses",120,29,20
+95,"similarity, recency, uses",50,29,14
+95,"similarity, recency, uses, missed chances",120,29,21
+95,"similarity, recency, uses, missed chances",50,29,14
+95,"similarity, missed chances",120,29,15
+95,"similarity, missed chances",50,29,8
+96,"similarity",120,26,16
+96,"similarity",50,26,11
+96,"similarity, recency",120,26,18
+96,"similarity, recency",50,26,13
+96,"similarity, uses",120,26,19
+96,"similarity, uses",50,26,14
+96,"similarity, recency, uses",120,26,19
+96,"similarity, recency, uses",50,26,12
+96,"similarity, recency, uses, missed chances",120,26,18
+96,"similarity, recency, uses, missed chances",50,26,10
+96,"similarity, missed chances",120,26,18
+96,"similarity, missed chances",50,26,13
+97,"similarity",120,1,0
+97,"similarity",50,1,1
+97,"similarity, recency",120,1,0
+97,"similarity, recency",50,1,1
+97,"similarity, uses",120,1,0
+97,"similarity, uses",50,1,1
+97,"similarity, recency, uses",120,1,0
+97,"similarity, recency, uses",50,1,1
+97,"similarity, recency, uses, missed chances",120,1,0
+97,"similarity, recency, uses, missed chances",50,1,0
+97,"similarity, missed chances",120,1,0
+97,"similarity, missed chances",50,1,0
+98,"similarity",120,25,12
+98,"similarity",50,25,8
+98,"similarity, recency",120,25,12
+98,"similarity, recency",50,25,8
+98,"similarity, uses",120,25,17
+98,"similarity, uses",50,25,16
+98,"similarity, recency, uses",120,25,17
+98,"similarity, recency, uses",50,25,16
+98,"similarity, recency, uses, missed chances",120,25,18
+98,"similarity, recency, uses, missed chances",50,25,15
+98,"similarity, missed chances",120,25,14
+98,"similarity, missed chances",50,25,8
+99,"similarity",120,4,1
+99,"similarity",50,4,1
+99,"similarity, recency",120,4,1
+99,"similarity, recency",50,4,1
+99,"similarity, uses",120,4,1
+99,"similarity, uses",50,4,1
+99,"similarity, recency, uses",120,4,1
+99,"similarity, recency, uses",50,4,0
+99,"similarity, recency, uses, missed chances",120,4,0
+99,"similarity, recency, uses, missed chances",50,4,0
+99,"similarity, missed chances",120,4,0
+99,"similarity, missed chances",50,4,0
+100,"similarity",120,10,8
+100,"similarity",50,10,7
+100,"similarity, recency",120,10,9
+100,"similarity, recency",50,10,7
+100,"similarity, uses",120,10,9
+100,"similarity, uses",50,10,7
+100,"similarity, recency, uses",120,10,9
+100,"similarity, recency, uses",50,10,7
+100,"similarity, recency, uses, missed chances",120,10,10
+100,"similarity, recency, uses, missed chances",50,10,9
+100,"similarity, missed chances",120,10,9
+100,"similarity, missed chances",50,10,7
+101,"similarity",120,53,14
+101,"similarity",50,53,8
+101,"similarity, recency",120,53,15
+101,"similarity, recency",50,53,8
+101,"similarity, uses",120,53,31
+101,"similarity, uses",50,53,18
+101,"similarity, recency, uses",120,53,31
+101,"similarity, recency, uses",50,53,17
+101,"similarity, recency, uses, missed chances",120,53,30
+101,"similarity, recency, uses, missed chances",50,53,18
+101,"similarity, missed chances",120,53,17
+101,"similarity, missed chances",50,53,9
+102,"similarity",120,74,37
+102,"similarity",50,74,22
+102,"similarity, recency",120,74,40
+102,"similarity, recency",50,74,25
+102,"similarity, uses",120,74,47
+102,"similarity, uses",50,74,31
+102,"similarity, recency, uses",120,74,47
+102,"similarity, recency, uses",50,74,30
+102,"similarity, recency, uses, missed chances",120,74,43
+102,"similarity, recency, uses, missed chances",50,74,26
+102,"similarity, missed chances",120,74,36
+102,"similarity, missed chances",50,74,17
+103,"similarity",120,8,1
+103,"similarity",50,8,1
+103,"similarity, recency",120,8,1
+103,"similarity, recency",50,8,1
+103,"similarity, uses",120,8,1
+103,"similarity, uses",50,8,1
+103,"similarity, recency, uses",120,8,1
+103,"similarity, recency, uses",50,8,1
+103,"similarity, recency, uses, missed chances",120,8,2
+103,"similarity, recency, uses, missed chances",50,8,1
+103,"similarity, missed chances",120,8,1
+103,"similarity, missed chances",50,8,1
+104,"similarity",120,0,0
+104,"similarity",50,0,0
+104,"similarity, recency",120,0,0
+104,"similarity, recency",50,0,0
+104,"similarity, uses",120,0,0
+104,"similarity, uses",50,0,0
+104,"similarity, recency, uses",120,0,0
+104,"similarity, recency, uses",50,0,0
+104,"similarity, recency, uses, missed chances",120,0,0
+104,"similarity, recency, uses, missed chances",50,0,0
+104,"similarity, missed chances",120,0,0
+104,"similarity, missed chances",50,0,0
+105,"similarity",120,22,5
+105,"similarity",50,22,1
+105,"similarity, recency",120,22,4
+105,"similarity, recency",50,22,1
+105,"similarity, uses",120,22,10
+105,"similarity, uses",50,22,4
+105,"similarity, recency, uses",120,22,8
+105,"similarity, recency, uses",50,22,4
+105,"similarity, recency, uses, missed chances",120,22,9
+105,"similarity, recency, uses, missed chances",50,22,4
+105,"similarity, missed chances",120,22,4
+105,"similarity, missed chances",50,22,2
+106,"similarity",120,3,3
+106,"similarity",50,3,2
+106,"similarity, recency",120,3,3
+106,"similarity, recency",50,3,1
+106,"similarity, uses",120,3,3
+106,"similarity, uses",50,3,2
+106,"similarity, recency, uses",120,3,2
+106,"similarity, recency, uses",50,3,1
+106,"similarity, recency, uses, missed chances",120,3,2
+106,"similarity, recency, uses, missed chances",50,3,1
+106,"similarity, missed chances",120,3,2
+106,"similarity, missed chances",50,3,1
+107,"similarity",120,16,7
+107,"similarity",50,16,3
+107,"similarity, recency",120,16,6
+107,"similarity, recency",50,16,2
+107,"similarity, uses",120,16,9
+107,"similarity, uses",50,16,6
+107,"similarity, recency, uses",120,16,8
+107,"similarity, recency, uses",50,16,6
+107,"similarity, recency, uses, missed chances",120,16,9
+107,"similarity, recency, uses, missed chances",50,16,6
+107,"similarity, missed chances",120,16,6
+107,"similarity, missed chances",50,16,3
+108,"similarity",120,114,36
+108,"similarity",50,114,19
+108,"similarity, recency",120,114,50
+108,"similarity, recency",50,114,26
+108,"similarity, uses",120,114,63
+108,"similarity, uses",50,114,42
+108,"similarity, recency, uses",120,114,66
+108,"similarity, recency, uses",50,114,44
+108,"similarity, recency, uses, missed chances",120,114,66
+108,"similarity, recency, uses, missed chances",50,114,44
+108,"similarity, missed chances",120,114,49
+108,"similarity, missed chances",50,114,28
+109,"similarity",120,40,12
+109,"similarity",50,40,3
+109,"similarity, recency",120,40,12
+109,"similarity, recency",50,40,6
+109,"similarity, uses",120,40,17
+109,"similarity, uses",50,40,7
+109,"similarity, recency, uses",120,40,16
+109,"similarity, recency, uses",50,40,7
+109,"similarity, recency, uses, missed chances",120,40,17
+109,"similarity, recency, uses, missed chances",50,40,8
+109,"similarity, missed chances",120,40,14
+109,"similarity, missed chances",50,40,6
+110,"similarity",120,373,47
+110,"similarity",50,373,27
+110,"similarity, recency",120,373,44
+110,"similarity, recency",50,373,21
+110,"similarity, uses",120,373,68
+110,"similarity, uses",50,373,35
+110,"similarity, recency, uses",120,373,64
+110,"similarity, recency, uses",50,373,29
+110,"similarity, recency, uses, missed chances",120,373,61
+110,"similarity, recency, uses, missed chances",50,373,33
+110,"similarity, missed chances",120,373,42
+110,"similarity, missed chances",50,373,22
+111,"similarity",120,13,11
+111,"similarity",50,13,5
+111,"similarity, recency",120,13,8
+111,"similarity, recency",50,13,5
+111,"similarity, uses",120,13,11
+111,"similarity, uses",50,13,4
+111,"similarity, recency, uses",120,13,11
+111,"similarity, recency, uses",50,13,4
+111,"similarity, recency, uses, missed chances",120,13,9
+111,"similarity, recency, uses, missed chances",50,13,3
+111,"similarity, missed chances",120,13,6
+111,"similarity, missed chances",50,13,3
+112,"similarity",120,73,19
+112,"similarity",50,73,10
+112,"similarity, recency",120,73,16
+112,"similarity, recency",50,73,7
+112,"similarity, uses",120,73,19
+112,"similarity, uses",50,73,10
+112,"similarity, recency, uses",120,73,18
+112,"similarity, recency, uses",50,73,7
+112,"similarity, recency, uses, missed chances",120,73,13
+112,"similarity, recency, uses, missed chances",50,73,8
+112,"similarity, missed chances",120,73,15
+112,"similarity, missed chances",50,73,8
+113,"similarity",120,1,1
+113,"similarity",50,1,1
+113,"similarity, recency",120,1,1
+113,"similarity, recency",50,1,1
+113,"similarity, uses",120,1,1
+113,"similarity, uses",50,1,1
+113,"similarity, recency, uses",120,1,1
+113,"similarity, recency, uses",50,1,1
+113,"similarity, recency, uses, missed chances",120,1,1
+113,"similarity, recency, uses, missed chances",50,1,1
+113,"similarity, missed chances",120,1,1
+113,"similarity, missed chances",50,1,1
+114,"similarity",120,2,2
+114,"similarity",50,2,2
+114,"similarity, recency",120,2,2
+114,"similarity, recency",50,2,2
+114,"similarity, uses",120,2,2
+114,"similarity, uses",50,2,2
+114,"similarity, recency, uses",120,2,2
+114,"similarity, recency, uses",50,2,2
+114,"similarity, recency, uses, missed chances",120,2,2
+114,"similarity, recency, uses, missed chances",50,2,2
+114,"similarity, missed chances",120,2,2
+114,"similarity, missed chances",50,2,2
+115,"similarity",120,1257,91
+115,"similarity",50,1257,49
+115,"similarity, recency",120,1257,80
+115,"similarity, recency",50,1257,36
+115,"similarity, uses",120,1257,158
+115,"similarity, uses",50,1257,86
+115,"similarity, recency, uses",120,1257,141
+115,"similarity, recency, uses",50,1257,69
+115,"similarity, recency, uses, missed chances",120,1257,147
+115,"similarity, recency, uses, missed chances",50,1257,81
+115,"similarity, missed chances",120,1257,85
+115,"similarity, missed chances",50,1257,36
+116,"similarity",120,0,0
+116,"similarity",50,0,0
+116,"similarity, recency",120,0,0
+116,"similarity, recency",50,0,0
+116,"similarity, uses",120,0,0
+116,"similarity, uses",50,0,0
+116,"similarity, recency, uses",120,0,0
+116,"similarity, recency, uses",50,0,0
+116,"similarity, recency, uses, missed chances",120,0,0
+116,"similarity, recency, uses, missed chances",50,0,0
+116,"similarity, missed chances",120,0,0
+116,"similarity, missed chances",50,0,0
+117,"similarity",120,3,2
+117,"similarity",50,3,2
+117,"similarity, recency",120,3,2
+117,"similarity, recency",50,3,1
+117,"similarity, uses",120,3,2
+117,"similarity, uses",50,3,2
+117,"similarity, recency, uses",120,3,2
+117,"similarity, recency, uses",50,3,2
+117,"similarity, recency, uses, missed chances",120,3,1
+117,"similarity, recency, uses, missed chances",50,3,0
+117,"similarity, missed chances",120,3,2
+117,"similarity, missed chances",50,3,0
+118,"similarity",120,19,9
+118,"similarity",50,19,8
+118,"similarity, recency",120,19,10
+118,"similarity, recency",50,19,7
+118,"similarity, uses",120,19,10
+118,"similarity, uses",50,19,8
+118,"similarity, recency, uses",120,19,10
+118,"similarity, recency, uses",50,19,5
+118,"similarity, recency, uses, missed chances",120,19,6
+118,"similarity, recency, uses, missed chances",50,19,3
+118,"similarity, missed chances",120,19,7
+118,"similarity, missed chances",50,19,3
+119,"similarity",120,19,6
+119,"similarity",50,19,1
+119,"similarity, recency",120,19,8
+119,"similarity, recency",50,19,3
+119,"similarity, uses",120,19,11
+119,"similarity, uses",50,19,5
+119,"similarity, recency, uses",120,19,12
+119,"similarity, recency, uses",50,19,7
+119,"similarity, recency, uses, missed chances",120,19,10
+119,"similarity, recency, uses, missed chances",50,19,5
+119,"similarity, missed chances",120,19,6
+119,"similarity, missed chances",50,19,2
+120,"similarity",120,14,4
+120,"similarity",50,14,2
+120,"similarity, recency",120,14,4
+120,"similarity, recency",50,14,2
+120,"similarity, uses",120,14,6
+120,"similarity, uses",50,14,4
+120,"similarity, recency, uses",120,14,5
+120,"similarity, recency, uses",50,14,3
+120,"similarity, recency, uses, missed chances",120,14,6
+120,"similarity, recency, uses, missed chances",50,14,4
+120,"similarity, missed chances",120,14,3
+120,"similarity, missed chances",50,14,2
+121,"similarity",120,9,6
+121,"similarity",50,9,4
+121,"similarity, recency",120,9,7
+121,"similarity, recency",50,9,4
+121,"similarity, uses",120,9,6
+121,"similarity, uses",50,9,4
+121,"similarity, recency, uses",120,9,5
+121,"similarity, recency, uses",50,9,5
+121,"similarity, recency, uses, missed chances",120,9,6
+121,"similarity, recency, uses, missed chances",50,9,4
+121,"similarity, missed chances",120,9,7
+121,"similarity, missed chances",50,9,5
+122,"similarity",120,18,4
+122,"similarity",50,18,1
+122,"similarity, recency",120,18,4
+122,"similarity, recency",50,18,1
+122,"similarity, uses",120,18,4
+122,"similarity, uses",50,18,1
+122,"similarity, recency, uses",120,18,4
+122,"similarity, recency, uses",50,18,1
+122,"similarity, recency, uses, missed chances",120,18,6
+122,"similarity, recency, uses, missed chances",50,18,1
+122,"similarity, missed chances",120,18,5
+122,"similarity, missed chances",50,18,1
+123,"similarity",120,16,5
+123,"similarity",50,16,3
+123,"similarity, recency",120,16,4
+123,"similarity, recency",50,16,3
+123,"similarity, uses",120,16,6
+123,"similarity, uses",50,16,5
+123,"similarity, recency, uses",120,16,6
+123,"similarity, recency, uses",50,16,5
+123,"similarity, recency, uses, missed chances",120,16,7
+123,"similarity, recency, uses, missed chances",50,16,6
+123,"similarity, missed chances",120,16,5
+123,"similarity, missed chances",50,16,3
+124,"similarity",120,10,4
+124,"similarity",50,10,3
+124,"similarity, recency",120,10,4
+124,"similarity, recency",50,10,2
+124,"similarity, uses",120,10,4
+124,"similarity, uses",50,10,3
+124,"similarity, recency, uses",120,10,4
+124,"similarity, recency, uses",50,10,3
+124,"similarity, recency, uses, missed chances",120,10,4
+124,"similarity, recency, uses, missed chances",50,10,2
+124,"similarity, missed chances",120,10,5
+124,"similarity, missed chances",50,10,2
+125,"similarity",120,5,2
+125,"similarity",50,5,1
+125,"similarity, recency",120,5,1
+125,"similarity, recency",50,5,0
+125,"similarity, uses",120,5,2
+125,"similarity, uses",50,5,1
+125,"similarity, recency, uses",120,5,1
+125,"similarity, recency, uses",50,5,0
+125,"similarity, recency, uses, missed chances",120,5,1
+125,"similarity, recency, uses, missed chances",50,5,0
+125,"similarity, missed chances",120,5,0
+125,"similarity, missed chances",50,5,0
+126,"similarity",120,38,3
+126,"similarity",50,38,0
+126,"similarity, recency",120,38,3
+126,"similarity, recency",50,38,0
+126,"similarity, uses",120,38,7
+126,"similarity, uses",50,38,2
+126,"similarity, recency, uses",120,38,4
+126,"similarity, recency, uses",50,38,1
+126,"similarity, recency, uses, missed chances",120,38,2
+126,"similarity, recency, uses, missed chances",50,38,1
+126,"similarity, missed chances",120,38,2
+126,"similarity, missed chances",50,38,0
+127,"similarity",120,0,0
+127,"similarity",50,0,0
+127,"similarity, recency",120,0,0
+127,"similarity, recency",50,0,0
+127,"similarity, uses",120,0,0
+127,"similarity, uses",50,0,0
+127,"similarity, recency, uses",120,0,0
+127,"similarity, recency, uses",50,0,0
+127,"similarity, recency, uses, missed chances",120,0,0
+127,"similarity, recency, uses, missed chances",50,0,0
+127,"similarity, missed chances",120,0,0
+127,"similarity, missed chances",50,0,0
+128,"similarity",120,8,2
+128,"similarity",50,8,1
+128,"similarity, recency",120,8,2
+128,"similarity, recency",50,8,1
+128,"similarity, uses",120,8,2
+128,"similarity, uses",50,8,1
+128,"similarity, recency, uses",120,8,2
+128,"similarity, recency, uses",50,8,1
+128,"similarity, recency, uses, missed chances",120,8,2
+128,"similarity, recency, uses, missed chances",50,8,2
+128,"similarity, missed chances",120,8,2
+128,"similarity, missed chances",50,8,1
+129,"similarity",120,27,15
+129,"similarity",50,27,6
+129,"similarity, recency",120,27,15
+129,"similarity, recency",50,27,9
+129,"similarity, uses",120,27,16
+129,"similarity, uses",50,27,11
+129,"similarity, recency, uses",120,27,17
+129,"similarity, recency, uses",50,27,13
+129,"similarity, recency, uses, missed chances",120,27,17
+129,"similarity, recency, uses, missed chances",50,27,10
+129,"similarity, missed chances",120,27,15
+129,"similarity, missed chances",50,27,7
+130,"similarity",120,102,31
+130,"similarity",50,102,20
+130,"similarity, recency",120,102,32
+130,"similarity, recency",50,102,15
+130,"similarity, uses",120,102,37
+130,"similarity, uses",50,102,16
+130,"similarity, recency, uses",120,102,33
+130,"similarity, recency, uses",50,102,14
+130,"similarity, recency, uses, missed chances",120,102,33
+130,"similarity, recency, uses, missed chances",50,102,20
+130,"similarity, missed chances",120,102,28
+130,"similarity, missed chances",50,102,17
+131,"similarity",120,2,2
+131,"similarity",50,2,2
+131,"similarity, recency",120,2,2
+131,"similarity, recency",50,2,2
+131,"similarity, uses",120,2,2
+131,"similarity, uses",50,2,2
+131,"similarity, recency, uses",120,2,2
+131,"similarity, recency, uses",50,2,1
+131,"similarity, recency, uses, missed chances",120,2,1
+131,"similarity, recency, uses, missed chances",50,2,0
+131,"similarity, missed chances",120,2,2
+131,"similarity, missed chances",50,2,1
+132,"similarity",120,52,23
+132,"similarity",50,52,19
+132,"similarity, recency",120,52,21
+132,"similarity, recency",50,52,11
+132,"similarity, uses",120,52,24
+132,"similarity, uses",50,52,15
+132,"similarity, recency, uses",120,52,21
+132,"similarity, recency, uses",50,52,15
+132,"similarity, recency, uses, missed chances",120,52,24
+132,"similarity, recency, uses, missed chances",50,52,16
+132,"similarity, missed chances",120,52,23
+132,"similarity, missed chances",50,52,13
+133,"similarity",120,6,2
+133,"similarity",50,6,1
+133,"similarity, recency",120,6,2
+133,"similarity, recency",50,6,0
+133,"similarity, uses",120,6,4
+133,"similarity, uses",50,6,2
+133,"similarity, recency, uses",120,6,4
+133,"similarity, recency, uses",50,6,1
+133,"similarity, recency, uses, missed chances",120,6,2
+133,"similarity, recency, uses, missed chances",50,6,1
+133,"similarity, missed chances",120,6,2
+133,"similarity, missed chances",50,6,1
+134,"similarity",120,36,11
+134,"similarity",50,36,5
+134,"similarity, recency",120,36,7
+134,"similarity, recency",50,36,5
+134,"similarity, uses",120,36,12
+134,"similarity, uses",50,36,8
+134,"similarity, recency, uses",120,36,15
+134,"similarity, recency, uses",50,36,7
+134,"similarity, recency, uses, missed chances",120,36,14
+134,"similarity, recency, uses, missed chances",50,36,6
+134,"similarity, missed chances",120,36,9
+134,"similarity, missed chances",50,36,5
+135,"similarity",120,148,16
+135,"similarity",50,148,8
+135,"similarity, recency",120,148,16
+135,"similarity, recency",50,148,7
+135,"similarity, uses",120,148,27
+135,"similarity, uses",50,148,12
+135,"similarity, recency, uses",120,148,28
+135,"similarity, recency, uses",50,148,11
+135,"similarity, recency, uses, missed chances",120,148,25
+135,"similarity, recency, uses, missed chances",50,148,11
+135,"similarity, missed chances",120,148,17
+135,"similarity, missed chances",50,148,7
+136,"similarity",120,0,0
+136,"similarity",50,0,0
+136,"similarity, recency",120,0,0
+136,"similarity, recency",50,0,0
+136,"similarity, uses",120,0,0
+136,"similarity, uses",50,0,0
+136,"similarity, recency, uses",120,0,0
+136,"similarity, recency, uses",50,0,0
+136,"similarity, recency, uses, missed chances",120,0,0
+136,"similarity, recency, uses, missed chances",50,0,0
+136,"similarity, missed chances",120,0,0
+136,"similarity, missed chances",50,0,0
+137,"similarity",120,24,13
+137,"similarity",50,24,11
+137,"similarity, recency",120,24,13
+137,"similarity, recency",50,24,9
+137,"similarity, uses",120,24,18
+137,"similarity, uses",50,24,11
+137,"similarity, recency, uses",120,24,17
+137,"similarity, recency, uses",50,24,12
+137,"similarity, recency, uses, missed chances",120,24,14
+137,"similarity, recency, uses, missed chances",50,24,10
+137,"similarity, missed chances",120,24,13
+137,"similarity, missed chances",50,24,8
+138,"similarity",120,3,2
+138,"similarity",50,3,1
+138,"similarity, recency",120,3,2
+138,"similarity, recency",50,3,1
+138,"similarity, uses",120,3,2
+138,"similarity, uses",50,3,2
+138,"similarity, recency, uses",120,3,2
+138,"similarity, recency, uses",50,3,2
+138,"similarity, recency, uses, missed chances",120,3,2
+138,"similarity, recency, uses, missed chances",50,3,2
+138,"similarity, missed chances",120,3,3
+138,"similarity, missed chances",50,3,1
+139,"similarity",120,0,0
+139,"similarity",50,0,0
+139,"similarity, recency",120,0,0
+139,"similarity, recency",50,0,0
+139,"similarity, uses",120,0,0
+139,"similarity, uses",50,0,0
+139,"similarity, recency, uses",120,0,0
+139,"similarity, recency, uses",50,0,0
+139,"similarity, recency, uses, missed chances",120,0,0
+139,"similarity, recency, uses, missed chances",50,0,0
+139,"similarity, missed chances",120,0,0
+139,"similarity, missed chances",50,0,0
+140,"similarity",120,7,2
+140,"similarity",50,7,0
+140,"similarity, recency",120,7,2
+140,"similarity, recency",50,7,0
+140,"similarity, uses",120,7,2
+140,"similarity, uses",50,7,1
+140,"similarity, recency, uses",120,7,2
+140,"similarity, recency, uses",50,7,1
+140,"similarity, recency, uses, missed chances",120,7,3
+140,"similarity, recency, uses, missed chances",50,7,1
+140,"similarity, missed chances",120,7,3
+140,"similarity, missed chances",50,7,1
+141,"similarity",120,41,8
+141,"similarity",50,41,6
+141,"similarity, recency",120,41,10
+141,"similarity, recency",50,41,6
+141,"similarity, uses",120,41,12
+141,"similarity, uses",50,41,8
+141,"similarity, recency, uses",120,41,12
+141,"similarity, recency, uses",50,41,11
+141,"similarity, recency, uses, missed chances",120,41,12
+141,"similarity, recency, uses, missed chances",50,41,8
+141,"similarity, missed chances",120,41,8
+141,"similarity, missed chances",50,41,5
+142,"similarity",120,5,5
+142,"similarity",50,5,3
+142,"similarity, recency",120,5,5
+142,"similarity, recency",50,5,4
+142,"similarity, uses",120,5,5
+142,"similarity, uses",50,5,4
+142,"similarity, recency, uses",120,5,5
+142,"similarity, recency, uses",50,5,4
+142,"similarity, recency, uses, missed chances",120,5,5
+142,"similarity, recency, uses, missed chances",50,5,4
+142,"similarity, missed chances",120,5,5
+142,"similarity, missed chances",50,5,4
+143,"similarity",120,53,22
+143,"similarity",50,53,11
+143,"similarity, recency",120,53,23
+143,"similarity, recency",50,53,9
+143,"similarity, uses",120,53,22
+143,"similarity, uses",50,53,14
+143,"similarity, recency, uses",120,53,20
+143,"similarity, recency, uses",50,53,14
+143,"similarity, recency, uses, missed chances",120,53,24
+143,"similarity, recency, uses, missed chances",50,53,14
+143,"similarity, missed chances",120,53,25
+143,"similarity, missed chances",50,53,10
+144,"similarity",120,18,2
+144,"similarity",50,18,1
+144,"similarity, recency",120,18,1
+144,"similarity, recency",50,18,1
+144,"similarity, uses",120,18,1
+144,"similarity, uses",50,18,1
+144,"similarity, recency, uses",120,18,2
+144,"similarity, recency, uses",50,18,1
+144,"similarity, recency, uses, missed chances",120,18,1
+144,"similarity, recency, uses, missed chances",50,18,1
+144,"similarity, missed chances",120,18,1
+144,"similarity, missed chances",50,18,1
+145,"similarity",120,0,0
+145,"similarity",50,0,0
+145,"similarity, recency",120,0,0
+145,"similarity, recency",50,0,0
+145,"similarity, uses",120,0,0
+145,"similarity, uses",50,0,0
+145,"similarity, recency, uses",120,0,0
+145,"similarity, recency, uses",50,0,0
+145,"similarity, recency, uses, missed chances",120,0,0
+145,"similarity, recency, uses, missed chances",50,0,0
+145,"similarity, missed chances",120,0,0
+145,"similarity, missed chances",50,0,0
+146,"similarity",120,86,18
+146,"similarity",50,86,12
+146,"similarity, recency",120,86,20
+146,"similarity, recency",50,86,14
+146,"similarity, uses",120,86,21
+146,"similarity, uses",50,86,13
+146,"similarity, recency, uses",120,86,21
+146,"similarity, recency, uses",50,86,13
+146,"similarity, recency, uses, missed chances",120,86,23
+146,"similarity, recency, uses, missed chances",50,86,13
+146,"similarity, missed chances",120,86,25
+146,"similarity, missed chances",50,86,13
+147,"similarity",120,57,12
+147,"similarity",50,57,5
+147,"similarity, recency",120,57,11
+147,"similarity, recency",50,57,6
+147,"similarity, uses",120,57,11
+147,"similarity, uses",50,57,5
+147,"similarity, recency, uses",120,57,13
+147,"similarity, recency, uses",50,57,5
+147,"similarity, recency, uses, missed chances",120,57,13
+147,"similarity, recency, uses, missed chances",50,57,6
+147,"similarity, missed chances",120,57,10
+147,"similarity, missed chances",50,57,7
+148,"similarity",120,9,2
+148,"similarity",50,9,0
+148,"similarity, recency",120,9,4
+148,"similarity, recency",50,9,0
+148,"similarity, uses",120,9,4
+148,"similarity, uses",50,9,3
+148,"similarity, recency, uses",120,9,5
+148,"similarity, recency, uses",50,9,3
+148,"similarity, recency, uses, missed chances",120,9,5
+148,"similarity, recency, uses, missed chances",50,9,2
+148,"similarity, missed chances",120,9,4
+148,"similarity, missed chances",50,9,0
+149,"similarity",120,0,0
+149,"similarity",50,0,0
+149,"similarity, recency",120,0,0
+149,"similarity, recency",50,0,0
+149,"similarity, uses",120,0,0
+149,"similarity, uses",50,0,0
+149,"similarity, recency, uses",120,0,0
+149,"similarity, recency, uses",50,0,0
+149,"similarity, recency, uses, missed chances",120,0,0
+149,"similarity, recency, uses, missed chances",50,0,0
+149,"similarity, missed chances",120,0,0
+149,"similarity, missed chances",50,0,0
+150,"similarity",120,42,15
+150,"similarity",50,42,7
+150,"similarity, recency",120,42,12
+150,"similarity, recency",50,42,6
+150,"similarity, uses",120,42,16
+150,"similarity, uses",50,42,5
+150,"similarity, recency, uses",120,42,15
+150,"similarity, recency, uses",50,42,3
+150,"similarity, recency, uses, missed chances",120,42,12
+150,"similarity, recency, uses, missed chances",50,42,5
+150,"similarity, missed chances",120,42,12
+150,"similarity, missed chances",50,42,6
+151,"similarity",120,11,5
+151,"similarity",50,11,4
+151,"similarity, recency",120,11,8
+151,"similarity, recency",50,11,4
+151,"similarity, uses",120,11,6
+151,"similarity, uses",50,11,5
+151,"similarity, recency, uses",120,11,7
+151,"similarity, recency, uses",50,11,5
+151,"similarity, recency, uses, missed chances",120,11,6
+151,"similarity, recency, uses, missed chances",50,11,3
+151,"similarity, missed chances",120,11,7
+151,"similarity, missed chances",50,11,4
+152,"similarity",120,88,33
+152,"similarity",50,88,18
+152,"similarity, recency",120,88,34
+152,"similarity, recency",50,88,18
+152,"similarity, uses",120,88,41
+152,"similarity, uses",50,88,17
+152,"similarity, recency, uses",120,88,38
+152,"similarity, recency, uses",50,88,18
+152,"similarity, recency, uses, missed chances",120,88,36
+152,"similarity, recency, uses, missed chances",50,88,15
+152,"similarity, missed chances",120,88,32
+152,"similarity, missed chances",50,88,14
+153,"similarity",120,61,27
+153,"similarity",50,61,9
+153,"similarity, recency",120,61,26
+153,"similarity, recency",50,61,8
+153,"similarity, uses",120,61,28
+153,"similarity, uses",50,61,7
+153,"similarity, recency, uses",120,61,25
+153,"similarity, recency, uses",50,61,8
+153,"similarity, recency, uses, missed chances",120,61,28
+153,"similarity, recency, uses, missed chances",50,61,6
+153,"similarity, missed chances",120,61,27
+153,"similarity, missed chances",50,61,9
+154,"similarity",120,1,1
+154,"similarity",50,1,0
+154,"similarity, recency",120,1,1
+154,"similarity, recency",50,1,0
+154,"similarity, uses",120,1,1
+154,"similarity, uses",50,1,0
+154,"similarity, recency, uses",120,1,1
+154,"similarity, recency, uses",50,1,0
+154,"similarity, recency, uses, missed chances",120,1,1
+154,"similarity, recency, uses, missed chances",50,1,0
+154,"similarity, missed chances",120,1,1
+154,"similarity, missed chances",50,1,0
+155,"similarity",120,5,3
+155,"similarity",50,5,2
+155,"similarity, recency",120,5,2
+155,"similarity, recency",50,5,2
+155,"similarity, uses",120,5,3
+155,"similarity, uses",50,5,2
+155,"similarity, recency, uses",120,5,3
+155,"similarity, recency, uses",50,5,2
+155,"similarity, recency, uses, missed chances",120,5,3
+155,"similarity, recency, uses, missed chances",50,5,2
+155,"similarity, missed chances",120,5,2
+155,"similarity, missed chances",50,5,2
+156,"similarity",120,0,0
+156,"similarity",50,0,0
+156,"similarity, recency",120,0,0
+156,"similarity, recency",50,0,0
+156,"similarity, uses",120,0,0
+156,"similarity, uses",50,0,0
+156,"similarity, recency, uses",120,0,0
+156,"similarity, recency, uses",50,0,0
+156,"similarity, recency, uses, missed chances",120,0,0
+156,"similarity, recency, uses, missed chances",50,0,0
+156,"similarity, missed chances",120,0,0
+156,"similarity, missed chances",50,0,0
+157,"similarity",120,10,7
+157,"similarity",50,10,6
+157,"similarity, recency",120,10,8
+157,"similarity, recency",50,10,5
+157,"similarity, uses",120,10,9
+157,"similarity, uses",50,10,8
+157,"similarity, recency, uses",120,10,10
+157,"similarity, recency, uses",50,10,8
+157,"similarity, recency, uses, missed chances",120,10,8
+157,"similarity, recency, uses, missed chances",50,10,7
+157,"similarity, missed chances",120,10,6
+157,"similarity, missed chances",50,10,5
+158,"similarity",120,4,4
+158,"similarity",50,4,3
+158,"similarity, recency",120,4,3
+158,"similarity, recency",50,4,3
+158,"similarity, uses",120,4,4
+158,"similarity, uses",50,4,4
+158,"similarity, recency, uses",120,4,4
+158,"similarity, recency, uses",50,4,4
+158,"similarity, recency, uses, missed chances",120,4,4
+158,"similarity, recency, uses, missed chances",50,4,4
+158,"similarity, missed chances",120,4,4
+158,"similarity, missed chances",50,4,3
+159,"similarity",120,41,3
+159,"similarity",50,41,3
+159,"similarity, recency",120,41,5
+159,"similarity, recency",50,41,3
+159,"similarity, uses",120,41,16
+159,"similarity, uses",50,41,10
+159,"similarity, recency, uses",120,41,16
+159,"similarity, recency, uses",50,41,10
+159,"similarity, recency, uses, missed chances",120,41,14
+159,"similarity, recency, uses, missed chances",50,41,8
+159,"similarity, missed chances",120,41,6
+159,"similarity, missed chances",50,41,4
+160,"similarity",120,22,12
+160,"similarity",50,22,9
+160,"similarity, recency",120,22,10
+160,"similarity, recency",50,22,8
+160,"similarity, uses",120,22,11
+160,"similarity, uses",50,22,9
+160,"similarity, recency, uses",120,22,11
+160,"similarity, recency, uses",50,22,8
+160,"similarity, recency, uses, missed chances",120,22,9
+160,"similarity, recency, uses, missed chances",50,22,9
+160,"similarity, missed chances",120,22,9
+160,"similarity, missed chances",50,22,8
+161,"similarity",120,24,3
+161,"similarity",50,24,1
+161,"similarity, recency",120,24,3
+161,"similarity, recency",50,24,1
+161,"similarity, uses",120,24,5
+161,"similarity, uses",50,24,3
+161,"similarity, recency, uses",120,24,6
+161,"similarity, recency, uses",50,24,3
+161,"similarity, recency, uses, missed chances",120,24,6
+161,"similarity, recency, uses, missed chances",50,24,3
+161,"similarity, missed chances",120,24,3
+161,"similarity, missed chances",50,24,1
+162,"similarity",120,6,3
+162,"similarity",50,6,2
+162,"similarity, recency",120,6,4
+162,"similarity, recency",50,6,2
+162,"similarity, uses",120,6,5
+162,"similarity, uses",50,6,4
+162,"similarity, recency, uses",120,6,4
+162,"similarity, recency, uses",50,6,4
+162,"similarity, recency, uses, missed chances",120,6,5
+162,"similarity, recency, uses, missed chances",50,6,3
+162,"similarity, missed chances",120,6,4
+162,"similarity, missed chances",50,6,2
+163,"similarity",120,66,24
+163,"similarity",50,66,14
+163,"similarity, recency",120,66,25
+163,"similarity, recency",50,66,15
+163,"similarity, uses",120,66,26
+163,"similarity, uses",50,66,12
+163,"similarity, recency, uses",120,66,26
+163,"similarity, recency, uses",50,66,12
+163,"similarity, recency, uses, missed chances",120,66,25
+163,"similarity, recency, uses, missed chances",50,66,14
+163,"similarity, missed chances",120,66,23
+163,"similarity, missed chances",50,66,11
+164,"similarity",120,1,0
+164,"similarity",50,1,0
+164,"similarity, recency",120,1,0
+164,"similarity, recency",50,1,0
+164,"similarity, uses",120,1,0
+164,"similarity, uses",50,1,0
+164,"similarity, recency, uses",120,1,0
+164,"similarity, recency, uses",50,1,0
+164,"similarity, recency, uses, missed chances",120,1,1
+164,"similarity, recency, uses, missed chances",50,1,0
+164,"similarity, missed chances",120,1,1
+164,"similarity, missed chances",50,1,0
+165,"similarity",120,3,1
+165,"similarity",50,3,0
+165,"similarity, recency",120,3,3
+165,"similarity, recency",50,3,0
+165,"similarity, uses",120,3,1
+165,"similarity, uses",50,3,0
+165,"similarity, recency, uses",120,3,3
+165,"similarity, recency, uses",50,3,0
+165,"similarity, recency, uses, missed chances",120,3,2
+165,"similarity, recency, uses, missed chances",50,3,0
+165,"similarity, missed chances",120,3,3
+165,"similarity, missed chances",50,3,0
+166,"similarity",120,15,11
+166,"similarity",50,15,6
+166,"similarity, recency",120,15,10
+166,"similarity, recency",50,15,7
+166,"similarity, uses",120,15,12
+166,"similarity, uses",50,15,5
+166,"similarity, recency, uses",120,15,11
+166,"similarity, recency, uses",50,15,5
+166,"similarity, recency, uses, missed chances",120,15,11
+166,"similarity, recency, uses, missed chances",50,15,5
+166,"similarity, missed chances",120,15,9
+166,"similarity, missed chances",50,15,5
+167,"similarity",120,21,8
+167,"similarity",50,21,6
+167,"similarity, recency",120,21,7
+167,"similarity, recency",50,21,5
+167,"similarity, uses",120,21,7
+167,"similarity, uses",50,21,5
+167,"similarity, recency, uses",120,21,6
+167,"similarity, recency, uses",50,21,4
+167,"similarity, recency, uses, missed chances",120,21,8
+167,"similarity, recency, uses, missed chances",50,21,4
+167,"similarity, missed chances",120,21,6
+167,"similarity, missed chances",50,21,5
+168,"similarity",120,65,14
+168,"similarity",50,65,8
+168,"similarity, recency",120,65,12
+168,"similarity, recency",50,65,8
+168,"similarity, uses",120,65,18
+168,"similarity, uses",50,65,7
+168,"similarity, recency, uses",120,65,16
+168,"similarity, recency, uses",50,65,5
+168,"similarity, recency, uses, missed chances",120,65,14
+168,"similarity, recency, uses, missed chances",50,65,3
+168,"similarity, missed chances",120,65,12
+168,"similarity, missed chances",50,65,7
+169,"similarity",120,1,1
+169,"similarity",50,1,1
+169,"similarity, recency",120,1,1
+169,"similarity, recency",50,1,1
+169,"similarity, uses",120,1,1
+169,"similarity, uses",50,1,1
+169,"similarity, recency, uses",120,1,1
+169,"similarity, recency, uses",50,1,1
+169,"similarity, recency, uses, missed chances",120,1,1
+169,"similarity, recency, uses, missed chances",50,1,1
+169,"similarity, missed chances",120,1,1
+169,"similarity, missed chances",50,1,1
+170,"similarity",120,0,0
+170,"similarity",50,0,0
+170,"similarity, recency",120,0,0
+170,"similarity, recency",50,0,0
+170,"similarity, uses",120,0,0
+170,"similarity, uses",50,0,0
+170,"similarity, recency, uses",120,0,0
+170,"similarity, recency, uses",50,0,0
+170,"similarity, recency, uses, missed chances",120,0,0
+170,"similarity, recency, uses, missed chances",50,0,0
+170,"similarity, missed chances",120,0,0
+170,"similarity, missed chances",50,0,0
+171,"similarity",120,358,58
+171,"similarity",50,358,35
+171,"similarity, recency",120,358,64
+171,"similarity, recency",50,358,36
+171,"similarity, uses",120,358,81
+171,"similarity, uses",50,358,48
+171,"similarity, recency, uses",120,358,84
+171,"similarity, recency, uses",50,358,50
+171,"similarity, recency, uses, missed chances",120,358,85
+171,"similarity, recency, uses, missed chances",50,358,48
+171,"similarity, missed chances",120,358,59
+171,"similarity, missed chances",50,358,34
+172,"similarity",120,1,1
+172,"similarity",50,1,1
+172,"similarity, recency",120,1,1
+172,"similarity, recency",50,1,1
+172,"similarity, uses",120,1,1
+172,"similarity, uses",50,1,1
+172,"similarity, recency, uses",120,1,1
+172,"similarity, recency, uses",50,1,1
+172,"similarity, recency, uses, missed chances",120,1,1
+172,"similarity, recency, uses, missed chances",50,1,0
+172,"similarity, missed chances",120,1,1
+172,"similarity, missed chances",50,1,0
+173,"similarity",120,119,24
+173,"similarity",50,119,13
+173,"similarity, recency",120,119,22
+173,"similarity, recency",50,119,10
+173,"similarity, uses",120,119,28
+173,"similarity, uses",50,119,16
+173,"similarity, recency, uses",120,119,26
+173,"similarity, recency, uses",50,119,12
+173,"similarity, recency, uses, missed chances",120,119,25
+173,"similarity, recency, uses, missed chances",50,119,11
+173,"similarity, missed chances",120,119,18
+173,"similarity, missed chances",50,119,6
+174,"similarity",120,42,18
+174,"similarity",50,42,8
+174,"similarity, recency",120,42,18
+174,"similarity, recency",50,42,9
+174,"similarity, uses",120,42,23
+174,"similarity, uses",50,42,7
+174,"similarity, recency, uses",120,42,25
+174,"similarity, recency, uses",50,42,7
+174,"similarity, recency, uses, missed chances",120,42,24
+174,"similarity, recency, uses, missed chances",50,42,7
+174,"similarity, missed chances",120,42,18
+174,"similarity, missed chances",50,42,9
+175,"similarity",120,0,0
+175,"similarity",50,0,0
+175,"similarity, recency",120,0,0
+175,"similarity, recency",50,0,0
+175,"similarity, uses",120,0,0
+175,"similarity, uses",50,0,0
+175,"similarity, recency, uses",120,0,0
+175,"similarity, recency, uses",50,0,0
+175,"similarity, recency, uses, missed chances",120,0,0
+175,"similarity, recency, uses, missed chances",50,0,0
+175,"similarity, missed chances",120,0,0
+175,"similarity, missed chances",50,0,0
+176,"similarity",120,11,5
+176,"similarity",50,11,2
+176,"similarity, recency",120,11,5
+176,"similarity, recency",50,11,1
+176,"similarity, uses",120,11,5
+176,"similarity, uses",50,11,1
+176,"similarity, recency, uses",120,11,3
+176,"similarity, recency, uses",50,11,1
+176,"similarity, recency, uses, missed chances",120,11,4
+176,"similarity, recency, uses, missed chances",50,11,1
+176,"similarity, missed chances",120,11,5
+176,"similarity, missed chances",50,11,1
+177,"similarity",120,20,7
+177,"similarity",50,20,6
+177,"similarity, recency",120,20,8
+177,"similarity, recency",50,20,5
+177,"similarity, uses",120,20,13
+177,"similarity, uses",50,20,6
+177,"similarity, recency, uses",120,20,12
+177,"similarity, recency, uses",50,20,8
+177,"similarity, recency, uses, missed chances",120,20,9
+177,"similarity, recency, uses, missed chances",50,20,6
+177,"similarity, missed chances",120,20,8
+177,"similarity, missed chances",50,20,3
+178,"similarity",120,20,17
+178,"similarity",50,20,12
+178,"similarity, recency",120,20,19
+178,"similarity, recency",50,20,12
+178,"similarity, uses",120,20,17
+178,"similarity, uses",50,20,12
+178,"similarity, recency, uses",120,20,17
+178,"similarity, recency, uses",50,20,12
+178,"similarity, recency, uses, missed chances",120,20,18
+178,"similarity, recency, uses, missed chances",50,20,12
+178,"similarity, missed chances",120,20,18
+178,"similarity, missed chances",50,20,12
+179,"similarity",120,8,7
+179,"similarity",50,8,2
+179,"similarity, recency",120,8,6
+179,"similarity, recency",50,8,2
+179,"similarity, uses",120,8,6
+179,"similarity, uses",50,8,2
+179,"similarity, recency, uses",120,8,6
+179,"similarity, recency, uses",50,8,2
+179,"similarity, recency, uses, missed chances",120,8,6
+179,"similarity, recency, uses, missed chances",50,8,3
+179,"similarity, missed chances",120,8,6
+179,"similarity, missed chances",50,8,2
+180,"similarity",120,2,1
+180,"similarity",50,2,1
+180,"similarity, recency",120,2,1
+180,"similarity, recency",50,2,1
+180,"similarity, uses",120,2,1
+180,"similarity, uses",50,2,1
+180,"similarity, recency, uses",120,2,1
+180,"similarity, recency, uses",50,2,1
+180,"similarity, recency, uses, missed chances",120,2,1
+180,"similarity, recency, uses, missed chances",50,2,0
+180,"similarity, missed chances",120,2,1
+180,"similarity, missed chances",50,2,0
+181,"similarity",120,4,3
+181,"similarity",50,4,2
+181,"similarity, recency",120,4,3
+181,"similarity, recency",50,4,2
+181,"similarity, uses",120,4,3
+181,"similarity, uses",50,4,2
+181,"similarity, recency, uses",120,4,3
+181,"similarity, recency, uses",50,4,2
+181,"similarity, recency, uses, missed chances",120,4,2
+181,"similarity, recency, uses, missed chances",50,4,2
+181,"similarity, missed chances",120,4,2
+181,"similarity, missed chances",50,4,2
+182,"similarity",120,24,5
+182,"similarity",50,24,0
+182,"similarity, recency",120,24,4
+182,"similarity, recency",50,24,0
+182,"similarity, uses",120,24,4
+182,"similarity, uses",50,24,1
+182,"similarity, recency, uses",120,24,4
+182,"similarity, recency, uses",50,24,2
+182,"similarity, recency, uses, missed chances",120,24,6
+182,"similarity, recency, uses, missed chances",50,24,2
+182,"similarity, missed chances",120,24,8
+182,"similarity, missed chances",50,24,0
+183,"similarity",120,26,14
+183,"similarity",50,26,6
+183,"similarity, recency",120,26,13
+183,"similarity, recency",50,26,7
+183,"similarity, uses",120,26,14
+183,"similarity, uses",50,26,9
+183,"similarity, recency, uses",120,26,13
+183,"similarity, recency, uses",50,26,8
+183,"similarity, recency, uses, missed chances",120,26,12
+183,"similarity, recency, uses, missed chances",50,26,5
+183,"similarity, missed chances",120,26,13
+183,"similarity, missed chances",50,26,6
+184,"similarity",120,118,26
+184,"similarity",50,118,12
+184,"similarity, recency",120,118,23
+184,"similarity, recency",50,118,11
+184,"similarity, uses",120,118,30
+184,"similarity, uses",50,118,14
+184,"similarity, recency, uses",120,118,22
+184,"similarity, recency, uses",50,118,10
+184,"similarity, recency, uses, missed chances",120,118,22
+184,"similarity, recency, uses, missed chances",50,118,12
+184,"similarity, missed chances",120,118,22
+184,"similarity, missed chances",50,118,12
+185,"similarity",120,126,42
+185,"similarity",50,126,22
+185,"similarity, recency",120,126,36
+185,"similarity, recency",50,126,20
+185,"similarity, uses",120,126,45
+185,"similarity, uses",50,126,23
+185,"similarity, recency, uses",120,126,40
+185,"similarity, recency, uses",50,126,17
+185,"similarity, recency, uses, missed chances",120,126,36
+185,"similarity, recency, uses, missed chances",50,126,17
+185,"similarity, missed chances",120,126,36
+185,"similarity, missed chances",50,126,17
+186,"similarity",120,75,19
+186,"similarity",50,75,11
+186,"similarity, recency",120,75,21
+186,"similarity, recency",50,75,11
+186,"similarity, uses",120,75,24
+186,"similarity, uses",50,75,7
+186,"similarity, recency, uses",120,75,24
+186,"similarity, recency, uses",50,75,9
+186,"similarity, recency, uses, missed chances",120,75,24
+186,"similarity, recency, uses, missed chances",50,75,8
+186,"similarity, missed chances",120,75,25
+186,"similarity, missed chances",50,75,10
+187,"similarity",120,10,3
+187,"similarity",50,10,2
+187,"similarity, recency",120,10,3
+187,"similarity, recency",50,10,2
+187,"similarity, uses",120,10,4
+187,"similarity, uses",50,10,2
+187,"similarity, recency, uses",120,10,4
+187,"similarity, recency, uses",50,10,2
+187,"similarity, recency, uses, missed chances",120,10,3
+187,"similarity, recency, uses, missed chances",50,10,1
+187,"similarity, missed chances",120,10,3
+187,"similarity, missed chances",50,10,1
+188,"similarity",120,71,15
+188,"similarity",50,71,7
+188,"similarity, recency",120,71,21
+188,"similarity, recency",50,71,7
+188,"similarity, uses",120,71,28
+188,"similarity, uses",50,71,10
+188,"similarity, recency, uses",120,71,31
+188,"similarity, recency, uses",50,71,9
+188,"similarity, recency, uses, missed chances",120,71,30
+188,"similarity, recency, uses, missed chances",50,71,10
+188,"similarity, missed chances",120,71,23
+188,"similarity, missed chances",50,71,7
+189,"similarity",120,23,6
+189,"similarity",50,23,2
+189,"similarity, recency",120,23,7
+189,"similarity, recency",50,23,1
+189,"similarity, uses",120,23,8
+189,"similarity, uses",50,23,4
+189,"similarity, recency, uses",120,23,9
+189,"similarity, recency, uses",50,23,3
+189,"similarity, recency, uses, missed chances",120,23,8
+189,"similarity, recency, uses, missed chances",50,23,4
+189,"similarity, missed chances",120,23,6
+189,"similarity, missed chances",50,23,1
+190,"similarity",120,79,30
+190,"similarity",50,79,13
+190,"similarity, recency",120,79,20
+190,"similarity, recency",50,79,12
+190,"similarity, uses",120,79,27
+190,"similarity, uses",50,79,13
+190,"similarity, recency, uses",120,79,22
+190,"similarity, recency, uses",50,79,8
+190,"similarity, recency, uses, missed chances",120,79,22
+190,"similarity, recency, uses, missed chances",50,79,10
+190,"similarity, missed chances",120,79,18
+190,"similarity, missed chances",50,79,7
+191,"similarity",120,31,8
+191,"similarity",50,31,5
+191,"similarity, recency",120,31,7
+191,"similarity, recency",50,31,5
+191,"similarity, uses",120,31,10
+191,"similarity, uses",50,31,5
+191,"similarity, recency, uses",120,31,9
+191,"similarity, recency, uses",50,31,4
+191,"similarity, recency, uses, missed chances",120,31,11
+191,"similarity, recency, uses, missed chances",50,31,4
+191,"similarity, missed chances",120,31,8
+191,"similarity, missed chances",50,31,5
+192,"similarity",120,20,5
+192,"similarity",50,20,4
+192,"similarity, recency",120,20,6
+192,"similarity, recency",50,20,4
+192,"similarity, uses",120,20,9
+192,"similarity, uses",50,20,9
+192,"similarity, recency, uses",120,20,9
+192,"similarity, recency, uses",50,20,8
+192,"similarity, recency, uses, missed chances",120,20,11
+192,"similarity, recency, uses, missed chances",50,20,8
+192,"similarity, missed chances",120,20,7
+192,"similarity, missed chances",50,20,5
+193,"similarity",120,24,1
+193,"similarity",50,24,0
+193,"similarity, recency",120,24,2
+193,"similarity, recency",50,24,0
+193,"similarity, uses",120,24,6
+193,"similarity, uses",50,24,1
+193,"similarity, recency, uses",120,24,3
+193,"similarity, recency, uses",50,24,0
+193,"similarity, recency, uses, missed chances",120,24,2
+193,"similarity, recency, uses, missed chances",50,24,1
+193,"similarity, missed chances",120,24,1
+193,"similarity, missed chances",50,24,0
+194,"similarity",120,19,4
+194,"similarity",50,19,1
+194,"similarity, recency",120,19,3
+194,"similarity, recency",50,19,2
+194,"similarity, uses",120,19,5
+194,"similarity, uses",50,19,2
+194,"similarity, recency, uses",120,19,6
+194,"similarity, recency, uses",50,19,3
+194,"similarity, recency, uses, missed chances",120,19,6
+194,"similarity, recency, uses, missed chances",50,19,4
+194,"similarity, missed chances",120,19,3
+194,"similarity, missed chances",50,19,3
+195,"similarity",120,3,2
+195,"similarity",50,3,1
+195,"similarity, recency",120,3,2
+195,"similarity, recency",50,3,1
+195,"similarity, uses",120,3,2
+195,"similarity, uses",50,3,0
+195,"similarity, recency, uses",120,3,2
+195,"similarity, recency, uses",50,3,0
+195,"similarity, recency, uses, missed chances",120,3,3
+195,"similarity, recency, uses, missed chances",50,3,0
+195,"similarity, missed chances",120,3,3
+195,"similarity, missed chances",50,3,0
+196,"similarity",120,6,2
+196,"similarity",50,6,1
+196,"similarity, recency",120,6,3
+196,"similarity, recency",50,6,2
+196,"similarity, uses",120,6,2
+196,"similarity, uses",50,6,0
+196,"similarity, recency, uses",120,6,2
+196,"similarity, recency, uses",50,6,2
+196,"similarity, recency, uses, missed chances",120,6,2
+196,"similarity, recency, uses, missed chances",50,6,1
+196,"similarity, missed chances",120,6,2
+196,"similarity, missed chances",50,6,2
+197,"similarity",120,3,3
+197,"similarity",50,3,1
+197,"similarity, recency",120,3,3
+197,"similarity, recency",50,3,1
+197,"similarity, uses",120,3,3
+197,"similarity, uses",50,3,1
+197,"similarity, recency, uses",120,3,3
+197,"similarity, recency, uses",50,3,1
+197,"similarity, recency, uses, missed chances",120,3,3
+197,"similarity, recency, uses, missed chances",50,3,1
+197,"similarity, missed chances",120,3,3
+197,"similarity, missed chances",50,3,1
+198,"similarity",120,0,0
+198,"similarity",50,0,0
+198,"similarity, recency",120,0,0
+198,"similarity, recency",50,0,0
+198,"similarity, uses",120,0,0
+198,"similarity, uses",50,0,0
+198,"similarity, recency, uses",120,0,0
+198,"similarity, recency, uses",50,0,0
+198,"similarity, recency, uses, missed chances",120,0,0
+198,"similarity, recency, uses, missed chances",50,0,0
+198,"similarity, missed chances",120,0,0
+198,"similarity, missed chances",50,0,0
+199,"similarity",120,2,2
+199,"similarity",50,2,1
+199,"similarity, recency",120,2,2
+199,"similarity, recency",50,2,2
+199,"similarity, uses",120,2,2
+199,"similarity, uses",50,2,1
+199,"similarity, recency, uses",120,2,2
+199,"similarity, recency, uses",50,2,2
+199,"similarity, recency, uses, missed chances",120,2,2
+199,"similarity, recency, uses, missed chances",50,2,2
+199,"similarity, missed chances",120,2,2
+199,"similarity, missed chances",50,2,2
+200,"similarity",120,6,6
+200,"similarity",50,6,5
+200,"similarity, recency",120,6,6
+200,"similarity, recency",50,6,5
+200,"similarity, uses",120,6,6
+200,"similarity, uses",50,6,5
+200,"similarity, recency, uses",120,6,6
+200,"similarity, recency, uses",50,6,5
+200,"similarity, recency, uses, missed chances",120,6,6
+200,"similarity, recency, uses, missed chances",50,6,4
+200,"similarity, missed chances",120,6,6
+200,"similarity, missed chances",50,6,4
+201,"similarity",120,211,19
+201,"similarity",50,211,10
+201,"similarity, recency",120,211,17
+201,"similarity, recency",50,211,8
+201,"similarity, uses",120,211,26
+201,"similarity, uses",50,211,11
+201,"similarity, recency, uses",120,211,21
+201,"similarity, recency, uses",50,211,10
+201,"similarity, recency, uses, missed chances",120,211,23
+201,"similarity, recency, uses, missed chances",50,211,13
+201,"similarity, missed chances",120,211,16
+201,"similarity, missed chances",50,211,7
+202,"similarity",120,37,14
+202,"similarity",50,37,7
+202,"similarity, recency",120,37,17
+202,"similarity, recency",50,37,8
+202,"similarity, uses",120,37,24
+202,"similarity, uses",50,37,21
+202,"similarity, recency, uses",120,37,25
+202,"similarity, recency, uses",50,37,18
+202,"similarity, recency, uses, missed chances",120,37,23
+202,"similarity, recency, uses, missed chances",50,37,19
+202,"similarity, missed chances",120,37,15
+202,"similarity, missed chances",50,37,7
+203,"similarity",120,15,4
+203,"similarity",50,15,1
+203,"similarity, recency",120,15,5
+203,"similarity, recency",50,15,1
+203,"similarity, uses",120,15,6
+203,"similarity, uses",50,15,1
+203,"similarity, recency, uses",120,15,7
+203,"similarity, recency, uses",50,15,1
+203,"similarity, recency, uses, missed chances",120,15,5
+203,"similarity, recency, uses, missed chances",50,15,1
+203,"similarity, missed chances",120,15,5
+203,"similarity, missed chances",50,15,2
+204,"similarity",120,472,41
+204,"similarity",50,472,18
+204,"similarity, recency",120,472,64
+204,"similarity, recency",50,472,27
+204,"similarity, uses",120,472,127
+204,"similarity, uses",50,472,74
+204,"similarity, recency, uses",120,472,118
+204,"similarity, recency, uses",50,472,69
+204,"similarity, recency, uses, missed chances",120,472,116
+204,"similarity, recency, uses, missed chances",50,472,66
+204,"similarity, missed chances",120,472,61
+204,"similarity, missed chances",50,472,27
+205,"similarity",120,24,20
+205,"similarity",50,24,12
+205,"similarity, recency",120,24,24
+205,"similarity, recency",50,24,14
+205,"similarity, uses",120,24,24
+205,"similarity, uses",50,24,17
+205,"similarity, recency, uses",120,24,24
+205,"similarity, recency, uses",50,24,17
+205,"similarity, recency, uses, missed chances",120,24,24
+205,"similarity, recency, uses, missed chances",50,24,16
+205,"similarity, missed chances",120,24,23
+205,"similarity, missed chances",50,24,13
+206,"similarity",120,22,6
+206,"similarity",50,22,4
+206,"similarity, recency",120,22,7
+206,"similarity, recency",50,22,3
+206,"similarity, uses",120,22,7
+206,"similarity, uses",50,22,6
+206,"similarity, recency, uses",120,22,7
+206,"similarity, recency, uses",50,22,5
+206,"similarity, recency, uses, missed chances",120,22,5
+206,"similarity, recency, uses, missed chances",50,22,5
+206,"similarity, missed chances",120,22,6
+206,"similarity, missed chances",50,22,3
+207,"similarity",120,46,29
+207,"similarity",50,46,16
+207,"similarity, recency",120,46,27
+207,"similarity, recency",50,46,16
+207,"similarity, uses",120,46,32
+207,"similarity, uses",50,46,21
+207,"similarity, recency, uses",120,46,30
+207,"similarity, recency, uses",50,46,22
+207,"similarity, recency, uses, missed chances",120,46,28
+207,"similarity, recency, uses, missed chances",50,46,19
+207,"similarity, missed chances",120,46,27
+207,"similarity, missed chances",50,46,16
+208,"similarity",120,408,54
+208,"similarity",50,408,26
+208,"similarity, recency",120,408,56
+208,"similarity, recency",50,408,26
+208,"similarity, uses",120,408,79
+208,"similarity, uses",50,408,32
+208,"similarity, recency, uses",120,408,74
+208,"similarity, recency, uses",50,408,33
+208,"similarity, recency, uses, missed chances",120,408,77
+208,"similarity, recency, uses, missed chances",50,408,32
+208,"similarity, missed chances",120,408,59
+208,"similarity, missed chances",50,408,30
+209,"similarity",120,5,2
+209,"similarity",50,5,0
+209,"similarity, recency",120,5,0
+209,"similarity, recency",50,5,0
+209,"similarity, uses",120,5,2
+209,"similarity, uses",50,5,0
+209,"similarity, recency, uses",120,5,2
+209,"similarity, recency, uses",50,5,0
+209,"similarity, recency, uses, missed chances",120,5,3
+209,"similarity, recency, uses, missed chances",50,5,0
+209,"similarity, missed chances",120,5,1
+209,"similarity, missed chances",50,5,0
+210,"similarity",120,109,12
+210,"similarity",50,109,4
+210,"similarity, recency",120,109,10
+210,"similarity, recency",50,109,3
+210,"similarity, uses",120,109,24
+210,"similarity, uses",50,109,9
+210,"similarity, recency, uses",120,109,18
+210,"similarity, recency, uses",50,109,9
+210,"similarity, recency, uses, missed chances",120,109,17
+210,"similarity, recency, uses, missed chances",50,109,10
+210,"similarity, missed chances",120,109,12
+210,"similarity, missed chances",50,109,5
+211,"similarity",120,41,12
+211,"similarity",50,41,5
+211,"similarity, recency",120,41,15
+211,"similarity, recency",50,41,7
+211,"similarity, uses",120,41,18
+211,"similarity, uses",50,41,6
+211,"similarity, recency, uses",120,41,17
+211,"similarity, recency, uses",50,41,5
+211,"similarity, recency, uses, missed chances",120,41,15
+211,"similarity, recency, uses, missed chances",50,41,5
+211,"similarity, missed chances",120,41,14
+211,"similarity, missed chances",50,41,7
+212,"similarity",120,0,0
+212,"similarity",50,0,0
+212,"similarity, recency",120,0,0
+212,"similarity, recency",50,0,0
+212,"similarity, uses",120,0,0
+212,"similarity, uses",50,0,0
+212,"similarity, recency, uses",120,0,0
+212,"similarity, recency, uses",50,0,0
+212,"similarity, recency, uses, missed chances",120,0,0
+212,"similarity, recency, uses, missed chances",50,0,0
+212,"similarity, missed chances",120,0,0
+212,"similarity, missed chances",50,0,0
+213,"similarity",120,11,10
+213,"similarity",50,11,7
+213,"similarity, recency",120,11,10
+213,"similarity, recency",50,11,6
+213,"similarity, uses",120,11,10
+213,"similarity, uses",50,11,6
+213,"similarity, recency, uses",120,11,11
+213,"similarity, recency, uses",50,11,6
+213,"similarity, recency, uses, missed chances",120,11,10
+213,"similarity, recency, uses, missed chances",50,11,4
+213,"similarity, missed chances",120,11,10
+213,"similarity, missed chances",50,11,6
+214,"similarity",120,27,11
+214,"similarity",50,27,4
+214,"similarity, recency",120,27,11
+214,"similarity, recency",50,27,4
+214,"similarity, uses",120,27,6
+214,"similarity, uses",50,27,3
+214,"similarity, recency, uses",120,27,8
+214,"similarity, recency, uses",50,27,4
+214,"similarity, recency, uses, missed chances",120,27,10
+214,"similarity, recency, uses, missed chances",50,27,4
+214,"similarity, missed chances",120,27,11
+214,"similarity, missed chances",50,27,6
+215,"similarity",120,5,3
+215,"similarity",50,5,3
+215,"similarity, recency",120,5,4
+215,"similarity, recency",50,5,3
+215,"similarity, uses",120,5,4
+215,"similarity, uses",50,5,3
+215,"similarity, recency, uses",120,5,4
+215,"similarity, recency, uses",50,5,3
+215,"similarity, recency, uses, missed chances",120,5,3
+215,"similarity, recency, uses, missed chances",50,5,2
+215,"similarity, missed chances",120,5,3
+215,"similarity, missed chances",50,5,2
+216,"similarity",120,26,15
+216,"similarity",50,26,9
+216,"similarity, recency",120,26,17
+216,"similarity, recency",50,26,8
+216,"similarity, uses",120,26,14
+216,"similarity, uses",50,26,7
+216,"similarity, recency, uses",120,26,14
+216,"similarity, recency, uses",50,26,7
+216,"similarity, recency, uses, missed chances",120,26,16
+216,"similarity, recency, uses, missed chances",50,26,9
+216,"similarity, missed chances",120,26,14
+216,"similarity, missed chances",50,26,11
+217,"similarity",120,24,3
+217,"similarity",50,24,1
+217,"similarity, recency",120,24,4
+217,"similarity, recency",50,24,2
+217,"similarity, uses",120,24,4
+217,"similarity, uses",50,24,3
+217,"similarity, recency, uses",120,24,5
+217,"similarity, recency, uses",50,24,4
+217,"similarity, recency, uses, missed chances",120,24,5
+217,"similarity, recency, uses, missed chances",50,24,3
+217,"similarity, missed chances",120,24,4
+217,"similarity, missed chances",50,24,2
+218,"similarity",120,0,0
+218,"similarity",50,0,0
+218,"similarity, recency",120,0,0
+218,"similarity, recency",50,0,0
+218,"similarity, uses",120,0,0
+218,"similarity, uses",50,0,0
+218,"similarity, recency, uses",120,0,0
+218,"similarity, recency, uses",50,0,0
+218,"similarity, recency, uses, missed chances",120,0,0
+218,"similarity, recency, uses, missed chances",50,0,0
+218,"similarity, missed chances",120,0,0
+218,"similarity, missed chances",50,0,0
+219,"similarity",120,0,0
+219,"similarity",50,0,0
+219,"similarity, recency",120,0,0
+219,"similarity, recency",50,0,0
+219,"similarity, uses",120,0,0
+219,"similarity, uses",50,0,0
+219,"similarity, recency, uses",120,0,0
+219,"similarity, recency, uses",50,0,0
+219,"similarity, recency, uses, missed chances",120,0,0
+219,"similarity, recency, uses, missed chances",50,0,0
+219,"similarity, missed chances",120,0,0
+219,"similarity, missed chances",50,0,0
+220,"similarity",120,46,12
+220,"similarity",50,46,5
+220,"similarity, recency",120,46,10
+220,"similarity, recency",50,46,7
+220,"similarity, uses",120,46,21
+220,"similarity, uses",50,46,14
+220,"similarity, recency, uses",120,46,18
+220,"similarity, recency, uses",50,46,13
+220,"similarity, recency, uses, missed chances",120,46,22
+220,"similarity, recency, uses, missed chances",50,46,15
+220,"similarity, missed chances",120,46,12
+220,"similarity, missed chances",50,46,7
+221,"similarity",120,13,3
+221,"similarity",50,13,3
+221,"similarity, recency",120,13,4
+221,"similarity, recency",50,13,3
+221,"similarity, uses",120,13,5
+221,"similarity, uses",50,13,5
+221,"similarity, recency, uses",120,13,5
+221,"similarity, recency, uses",50,13,3
+221,"similarity, recency, uses, missed chances",120,13,5
+221,"similarity, recency, uses, missed chances",50,13,3
+221,"similarity, missed chances",120,13,4
+221,"similarity, missed chances",50,13,3
+222,"similarity",120,1835,118
+222,"similarity",50,1835,61
+222,"similarity, recency",120,1835,144
+222,"similarity, recency",50,1835,75
+222,"similarity, uses",120,1835,360
+222,"similarity, uses",50,1835,229
+222,"similarity, recency, uses",120,1835,354
+222,"similarity, recency, uses",50,1835,224
+222,"similarity, recency, uses, missed chances",120,1835,363
+222,"similarity, recency, uses, missed chances",50,1835,222
+222,"similarity, missed chances",120,1835,136
+222,"similarity, missed chances",50,1835,66
+223,"similarity",120,5,4
+223,"similarity",50,5,1
+223,"similarity, recency",120,5,4
+223,"similarity, recency",50,5,0
+223,"similarity, uses",120,5,4
+223,"similarity, uses",50,5,2
+223,"similarity, recency, uses",120,5,3
+223,"similarity, recency, uses",50,5,1
+223,"similarity, recency, uses, missed chances",120,5,2
+223,"similarity, recency, uses, missed chances",50,5,1
+223,"similarity, missed chances",120,5,2
+223,"similarity, missed chances",50,5,0
+224,"similarity",120,652,40
+224,"similarity",50,652,22
+224,"similarity, recency",120,652,53
+224,"similarity, recency",50,652,22
+224,"similarity, uses",120,652,93
+224,"similarity, uses",50,652,42
+224,"similarity, recency, uses",120,652,87
+224,"similarity, recency, uses",50,652,40
+224,"similarity, recency, uses, missed chances",120,652,72
+224,"similarity, recency, uses, missed chances",50,652,37
+224,"similarity, missed chances",120,652,47
+224,"similarity, missed chances",50,652,21
+225,"similarity",120,126,36
+225,"similarity",50,126,16
+225,"similarity, recency",120,126,47
+225,"similarity, recency",50,126,22
+225,"similarity, uses",120,126,56
+225,"similarity, uses",50,126,27
+225,"similarity, recency, uses",120,126,60
+225,"similarity, recency, uses",50,126,26
+225,"similarity, recency, uses, missed chances",120,126,57
+225,"similarity, recency, uses, missed chances",50,126,26
+225,"similarity, missed chances",120,126,46
+225,"similarity, missed chances",50,126,20
+226,"similarity",120,3,0
+226,"similarity",50,3,0
+226,"similarity, recency",120,3,0
+226,"similarity, recency",50,3,0
+226,"similarity, uses",120,3,1
+226,"similarity, uses",50,3,0
+226,"similarity, recency, uses",120,3,1
+226,"similarity, recency, uses",50,3,1
+226,"similarity, recency, uses, missed chances",120,3,1
+226,"similarity, recency, uses, missed chances",50,3,0
+226,"similarity, missed chances",120,3,0
+226,"similarity, missed chances",50,3,0
+227,"similarity",120,6,4
+227,"similarity",50,6,2
+227,"similarity, recency",120,6,5
+227,"similarity, recency",50,6,3
+227,"similarity, uses",120,6,4
+227,"similarity, uses",50,6,2
+227,"similarity, recency, uses",120,6,4
+227,"similarity, recency, uses",50,6,3
+227,"similarity, recency, uses, missed chances",120,6,5
+227,"similarity, recency, uses, missed chances",50,6,3
+227,"similarity, missed chances",120,6,5
+227,"similarity, missed chances",50,6,3
+228,"similarity",120,35,17
+228,"similarity",50,35,13
+228,"similarity, recency",120,35,18
+228,"similarity, recency",50,35,14
+228,"similarity, uses",120,35,19
+228,"similarity, uses",50,35,16
+228,"similarity, recency, uses",120,35,19
+228,"similarity, recency, uses",50,35,16
+228,"similarity, recency, uses, missed chances",120,35,20
+228,"similarity, recency, uses, missed chances",50,35,16
+228,"similarity, missed chances",120,35,19
+228,"similarity, missed chances",50,35,14
+229,"similarity",120,5,5
+229,"similarity",50,5,3
+229,"similarity, recency",120,5,4
+229,"similarity, recency",50,5,3
+229,"similarity, uses",120,5,5
+229,"similarity, uses",50,5,4
+229,"similarity, recency, uses",120,5,5
+229,"similarity, recency, uses",50,5,5
+229,"similarity, recency, uses, missed chances",120,5,5
+229,"similarity, recency, uses, missed chances",50,5,4
+229,"similarity, missed chances",120,5,5
+229,"similarity, missed chances",50,5,3
+230,"similarity",120,3,2
+230,"similarity",50,3,1
+230,"similarity, recency",120,3,2
+230,"similarity, recency",50,3,1
+230,"similarity, uses",120,3,3
+230,"similarity, uses",50,3,3
+230,"similarity, recency, uses",120,3,3
+230,"similarity, recency, uses",50,3,3
+230,"similarity, recency, uses, missed chances",120,3,3
+230,"similarity, recency, uses, missed chances",50,3,3
+230,"similarity, missed chances",120,3,1
+230,"similarity, missed chances",50,3,1
+231,"similarity",120,80,15
+231,"similarity",50,80,7
+231,"similarity, recency",120,80,18
+231,"similarity, recency",50,80,7
+231,"similarity, uses",120,80,22
+231,"similarity, uses",50,80,7
+231,"similarity, recency, uses",120,80,27
+231,"similarity, recency, uses",50,80,9
+231,"similarity, recency, uses, missed chances",120,80,25
+231,"similarity, recency, uses, missed chances",50,80,9
+231,"similarity, missed chances",120,80,18
+231,"similarity, missed chances",50,80,7
+232,"similarity",120,82,23
+232,"similarity",50,82,11
+232,"similarity, recency",120,82,21
+232,"similarity, recency",50,82,8
+232,"similarity, uses",120,82,32
+232,"similarity, uses",50,82,16
+232,"similarity, recency, uses",120,82,33
+232,"similarity, recency, uses",50,82,14
+232,"similarity, recency, uses, missed chances",120,82,31
+232,"similarity, recency, uses, missed chances",50,82,15
+232,"similarity, missed chances",120,82,22
+232,"similarity, missed chances",50,82,11
+233,"similarity",120,25,6
+233,"similarity",50,25,2
+233,"similarity, recency",120,25,7
+233,"similarity, recency",50,25,2
+233,"similarity, uses",120,25,12
+233,"similarity, uses",50,25,3
+233,"similarity, recency, uses",120,25,11
+233,"similarity, recency, uses",50,25,4
+233,"similarity, recency, uses, missed chances",120,25,9
+233,"similarity, recency, uses, missed chances",50,25,3
+233,"similarity, missed chances",120,25,4
+233,"similarity, missed chances",50,25,2
+234,"similarity",120,65,14
+234,"similarity",50,65,8
+234,"similarity, recency",120,65,16
+234,"similarity, recency",50,65,7
+234,"similarity, uses",120,65,31
+234,"similarity, uses",50,65,19
+234,"similarity, recency, uses",120,65,29
+234,"similarity, recency, uses",50,65,18
+234,"similarity, recency, uses, missed chances",120,65,30
+234,"similarity, recency, uses, missed chances",50,65,15
+234,"similarity, missed chances",120,65,13
+234,"similarity, missed chances",50,65,7
+235,"similarity",120,9,4
+235,"similarity",50,9,2
+235,"similarity, recency",120,9,4
+235,"similarity, recency",50,9,2
+235,"similarity, uses",120,9,5
+235,"similarity, uses",50,9,3
+235,"similarity, recency, uses",120,9,5
+235,"similarity, recency, uses",50,9,3
+235,"similarity, recency, uses, missed chances",120,9,5
+235,"similarity, recency, uses, missed chances",50,9,2
+235,"similarity, missed chances",120,9,3
+235,"similarity, missed chances",50,9,1
+236,"similarity",120,1,1
+236,"similarity",50,1,1
+236,"similarity, recency",120,1,1
+236,"similarity, recency",50,1,1
+236,"similarity, uses",120,1,1
+236,"similarity, uses",50,1,1
+236,"similarity, recency, uses",120,1,1
+236,"similarity, recency, uses",50,1,1
+236,"similarity, recency, uses, missed chances",120,1,1
+236,"similarity, recency, uses, missed chances",50,1,1
+236,"similarity, missed chances",120,1,1
+236,"similarity, missed chances",50,1,1
+237,"similarity",120,22,14
+237,"similarity",50,22,7
+237,"similarity, recency",120,22,13
+237,"similarity, recency",50,22,7
+237,"similarity, uses",120,22,13
+237,"similarity, uses",50,22,8
+237,"similarity, recency, uses",120,22,13
+237,"similarity, recency, uses",50,22,8
+237,"similarity, recency, uses, missed chances",120,22,14
+237,"similarity, recency, uses, missed chances",50,22,8
+237,"similarity, missed chances",120,22,12
+237,"similarity, missed chances",50,22,7
+238,"similarity",120,33,11
+238,"similarity",50,33,6
+238,"similarity, recency",120,33,13
+238,"similarity, recency",50,33,7
+238,"similarity, uses",120,33,16
+238,"similarity, uses",50,33,8
+238,"similarity, recency, uses",120,33,17
+238,"similarity, recency, uses",50,33,8
+238,"similarity, recency, uses, missed chances",120,33,18
+238,"similarity, recency, uses, missed chances",50,33,9
+238,"similarity, missed chances",120,33,15
+238,"similarity, missed chances",50,33,6
+239,"similarity",120,63,22
+239,"similarity",50,63,9
+239,"similarity, recency",120,63,22
+239,"similarity, recency",50,63,15
+239,"similarity, uses",120,63,32
+239,"similarity, uses",50,63,22
+239,"similarity, recency, uses",120,63,28
+239,"similarity, recency, uses",50,63,22
+239,"similarity, recency, uses, missed chances",120,63,33
+239,"similarity, recency, uses, missed chances",50,63,23
+239,"similarity, missed chances",120,63,22
+239,"similarity, missed chances",50,63,11
+240,"similarity",120,2,0
+240,"similarity",50,2,0
+240,"similarity, recency",120,2,1
+240,"similarity, recency",50,2,0
+240,"similarity, uses",120,2,0
+240,"similarity, uses",50,2,0
+240,"similarity, recency, uses",120,2,1
+240,"similarity, recency, uses",50,2,0
+240,"similarity, recency, uses, missed chances",120,2,0
+240,"similarity, recency, uses, missed chances",50,2,0
+240,"similarity, missed chances",120,2,0
+240,"similarity, missed chances",50,2,0
+241,"similarity",120,6,1
+241,"similarity",50,6,0
+241,"similarity, recency",120,6,1
+241,"similarity, recency",50,6,0
+241,"similarity, uses",120,6,1
+241,"similarity, uses",50,6,0
+241,"similarity, recency, uses",120,6,1
+241,"similarity, recency, uses",50,6,0
+241,"similarity, recency, uses, missed chances",120,6,2
+241,"similarity, recency, uses, missed chances",50,6,0
+241,"similarity, missed chances",120,6,1
+241,"similarity, missed chances",50,6,0
+242,"similarity",120,4,2
+242,"similarity",50,4,2
+242,"similarity, recency",120,4,2
+242,"similarity, recency",50,4,2
+242,"similarity, uses",120,4,2
+242,"similarity, uses",50,4,2
+242,"similarity, recency, uses",120,4,2
+242,"similarity, recency, uses",50,4,2
+242,"similarity, recency, uses, missed chances",120,4,2
+242,"similarity, recency, uses, missed chances",50,4,2
+242,"similarity, missed chances",120,4,2
+242,"similarity, missed chances",50,4,2
+243,"similarity",120,214,24
+243,"similarity",50,214,12
+243,"similarity, recency",120,214,30
+243,"similarity, recency",50,214,10
+243,"similarity, uses",120,214,59
+243,"similarity, uses",50,214,19
+243,"similarity, recency, uses",120,214,61
+243,"similarity, recency, uses",50,214,24
+243,"similarity, recency, uses, missed chances",120,214,47
+243,"similarity, recency, uses, missed chances",50,214,19
+243,"similarity, missed chances",120,214,24
+243,"similarity, missed chances",50,214,3
+244,"similarity",120,1,1
+244,"similarity",50,1,1
+244,"similarity, recency",120,1,1
+244,"similarity, recency",50,1,1
+244,"similarity, uses",120,1,1
+244,"similarity, uses",50,1,1
+244,"similarity, recency, uses",120,1,1
+244,"similarity, recency, uses",50,1,1
+244,"similarity, recency, uses, missed chances",120,1,1
+244,"similarity, recency, uses, missed chances",50,1,1
+244,"similarity, missed chances",120,1,1
+244,"similarity, missed chances",50,1,1
+245,"similarity",120,3,1
+245,"similarity",50,3,1
+245,"similarity, recency",120,3,1
+245,"similarity, recency",50,3,0
+245,"similarity, uses",120,3,1
+245,"similarity, uses",50,3,1
+245,"similarity, recency, uses",120,3,1
+245,"similarity, recency, uses",50,3,0
+245,"similarity, recency, uses, missed chances",120,3,1
+245,"similarity, recency, uses, missed chances",50,3,1
+245,"similarity, missed chances",120,3,1
+245,"similarity, missed chances",50,3,0
+246,"similarity",120,9,7
+246,"similarity",50,9,6
+246,"similarity, recency",120,9,7
+246,"similarity, recency",50,9,5
+246,"similarity, uses",120,9,8
+246,"similarity, uses",50,9,6
+246,"similarity, recency, uses",120,9,8
+246,"similarity, recency, uses",50,9,5
+246,"similarity, recency, uses, missed chances",120,9,9
+246,"similarity, recency, uses, missed chances",50,9,6
+246,"similarity, missed chances",120,9,7
+246,"similarity, missed chances",50,9,5
+247,"similarity",120,82,14
+247,"similarity",50,82,8
+247,"similarity, recency",120,82,12
+247,"similarity, recency",50,82,6
+247,"similarity, uses",120,82,11
+247,"similarity, uses",50,82,5
+247,"similarity, recency, uses",120,82,8
+247,"similarity, recency, uses",50,82,5
+247,"similarity, recency, uses, missed chances",120,82,11
+247,"similarity, recency, uses, missed chances",50,82,4
+247,"similarity, missed chances",120,82,9
+247,"similarity, missed chances",50,82,4
+248,"similarity",120,114,23
+248,"similarity",50,114,15
+248,"similarity, recency",120,114,25
+248,"similarity, recency",50,114,15
+248,"similarity, uses",120,114,51
+248,"similarity, uses",50,114,26
+248,"similarity, recency, uses",120,114,52
+248,"similarity, recency, uses",50,114,26
+248,"similarity, recency, uses, missed chances",120,114,47
+248,"similarity, recency, uses, missed chances",50,114,26
+248,"similarity, missed chances",120,114,28
+248,"similarity, missed chances",50,114,16
+249,"similarity",120,46,20
+249,"similarity",50,46,15
+249,"similarity, recency",120,46,24
+249,"similarity, recency",50,46,13
+249,"similarity, uses",120,46,24
+249,"similarity, uses",50,46,18
+249,"similarity, recency, uses",120,46,25
+249,"similarity, recency, uses",50,46,19
+249,"similarity, recency, uses, missed chances",120,46,20
+249,"similarity, recency, uses, missed chances",50,46,16
+249,"similarity, missed chances",120,46,21
+249,"similarity, missed chances",50,46,12
+250,"similarity",120,9,4
+250,"similarity",50,9,2
+250,"similarity, recency",120,9,3
+250,"similarity, recency",50,9,2
+250,"similarity, uses",120,9,6
+250,"similarity, uses",50,9,4
+250,"similarity, recency, uses",120,9,6
+250,"similarity, recency, uses",50,9,4
+250,"similarity, recency, uses, missed chances",120,9,7
+250,"similarity, recency, uses, missed chances",50,9,4
+250,"similarity, missed chances",120,9,4
+250,"similarity, missed chances",50,9,1
+251,"similarity",120,2,1
+251,"similarity",50,2,1
+251,"similarity, recency",120,2,2
+251,"similarity, recency",50,2,1
+251,"similarity, uses",120,2,1
+251,"similarity, uses",50,2,1
+251,"similarity, recency, uses",120,2,2
+251,"similarity, recency, uses",50,2,1
+251,"similarity, recency, uses, missed chances",120,2,1
+251,"similarity, recency, uses, missed chances",50,2,1
+251,"similarity, missed chances",120,2,1
+251,"similarity, missed chances",50,2,1
+252,"similarity",120,106,20
+252,"similarity",50,106,14
+252,"similarity, recency",120,106,22
+252,"similarity, recency",50,106,13
+252,"similarity, uses",120,106,22
+252,"similarity, uses",50,106,11
+252,"similarity, recency, uses",120,106,20
+252,"similarity, recency, uses",50,106,10
+252,"similarity, recency, uses, missed chances",120,106,25
+252,"similarity, recency, uses, missed chances",50,106,9
+252,"similarity, missed chances",120,106,27
+252,"similarity, missed chances",50,106,11
+253,"similarity",120,79,12
+253,"similarity",50,79,4
+253,"similarity, recency",120,79,13
+253,"similarity, recency",50,79,7
+253,"similarity, uses",120,79,24
+253,"similarity, uses",50,79,8
+253,"similarity, recency, uses",120,79,23
+253,"similarity, recency, uses",50,79,10
+253,"similarity, recency, uses, missed chances",120,79,15
+253,"similarity, recency, uses, missed chances",50,79,9
+253,"similarity, missed chances",120,79,12
+253,"similarity, missed chances",50,79,6
+254,"similarity",120,1010,93
+254,"similarity",50,1010,41
+254,"similarity, recency",120,1010,108
+254,"similarity, recency",50,1010,41
+254,"similarity, uses",120,1010,177
+254,"similarity, uses",50,1010,69
+254,"similarity, recency, uses",120,1010,165
+254,"similarity, recency, uses",50,1010,65
+254,"similarity, recency, uses, missed chances",120,1010,167
+254,"similarity, recency, uses, missed chances",50,1010,70
+254,"similarity, missed chances",120,1010,111
+254,"similarity, missed chances",50,1010,43
+255,"similarity",120,12,5
+255,"similarity",50,12,3
+255,"similarity, recency",120,12,6
+255,"similarity, recency",50,12,2
+255,"similarity, uses",120,12,7
+255,"similarity, uses",50,12,6
+255,"similarity, recency, uses",120,12,7
+255,"similarity, recency, uses",50,12,6
+255,"similarity, recency, uses, missed chances",120,12,6
+255,"similarity, recency, uses, missed chances",50,12,6
+255,"similarity, missed chances",120,12,5
+255,"similarity, missed chances",50,12,3
+256,"similarity",120,24,13
+256,"similarity",50,24,5
+256,"similarity, recency",120,24,11
+256,"similarity, recency",50,24,5
+256,"similarity, uses",120,24,10
+256,"similarity, uses",50,24,6
+256,"similarity, recency, uses",120,24,12
+256,"similarity, recency, uses",50,24,5
+256,"similarity, recency, uses, missed chances",120,24,11
+256,"similarity, recency, uses, missed chances",50,24,4
+256,"similarity, missed chances",120,24,8
+256,"similarity, missed chances",50,24,5
+257,"similarity",120,31,6
+257,"similarity",50,31,2
+257,"similarity, recency",120,31,6
+257,"similarity, recency",50,31,5
+257,"similarity, uses",120,31,7
+257,"similarity, uses",50,31,4
+257,"similarity, recency, uses",120,31,7
+257,"similarity, recency, uses",50,31,3
+257,"similarity, recency, uses, missed chances",120,31,8
+257,"similarity, recency, uses, missed chances",50,31,2
+257,"similarity, missed chances",120,31,6
+257,"similarity, missed chances",50,31,5
+258,"similarity",120,23,9
+258,"similarity",50,23,7
+258,"similarity, recency",120,23,10
+258,"similarity, recency",50,23,7
+258,"similarity, uses",120,23,11
+258,"similarity, uses",50,23,4
+258,"similarity, recency, uses",120,23,13
+258,"similarity, recency, uses",50,23,4
+258,"similarity, recency, uses, missed chances",120,23,11
+258,"similarity, recency, uses, missed chances",50,23,2
+258,"similarity, missed chances",120,23,8
+258,"similarity, missed chances",50,23,5
+259,"similarity",120,46,16
+259,"similarity",50,46,9
+259,"similarity, recency",120,46,16
+259,"similarity, recency",50,46,9
+259,"similarity, uses",120,46,17
+259,"similarity, uses",50,46,11
+259,"similarity, recency, uses",120,46,18
+259,"similarity, recency, uses",50,46,10
+259,"similarity, recency, uses, missed chances",120,46,17
+259,"similarity, recency, uses, missed chances",50,46,11
+259,"similarity, missed chances",120,46,17
+259,"similarity, missed chances",50,46,9
+260,"similarity",120,13,11
+260,"similarity",50,13,7
+260,"similarity, recency",120,13,10
+260,"similarity, recency",50,13,7
+260,"similarity, uses",120,13,10
+260,"similarity, uses",50,13,7
+260,"similarity, recency, uses",120,13,9
+260,"similarity, recency, uses",50,13,6
+260,"similarity, recency, uses, missed chances",120,13,10
+260,"similarity, recency, uses, missed chances",50,13,8
+260,"similarity, missed chances",120,13,10
+260,"similarity, missed chances",50,13,8
+261,"similarity",120,595,76
+261,"similarity",50,595,27
+261,"similarity, recency",120,595,69
+261,"similarity, recency",50,595,31
+261,"similarity, uses",120,595,119
+261,"similarity, uses",50,595,49
+261,"similarity, recency, uses",120,595,115
+261,"similarity, recency, uses",50,595,53
+261,"similarity, recency, uses, missed chances",120,595,111
+261,"similarity, recency, uses, missed chances",50,595,47
+261,"similarity, missed chances",120,595,68
+261,"similarity, missed chances",50,595,24
+262,"similarity",120,25,12
+262,"similarity",50,25,7
+262,"similarity, recency",120,25,12
+262,"similarity, recency",50,25,8
+262,"similarity, uses",120,25,10
+262,"similarity, uses",50,25,7
+262,"similarity, recency, uses",120,25,13
+262,"similarity, recency, uses",50,25,8
+262,"similarity, recency, uses, missed chances",120,25,10
+262,"similarity, recency, uses, missed chances",50,25,6
+262,"similarity, missed chances",120,25,11
+262,"similarity, missed chances",50,25,5
+263,"similarity",120,3,3
+263,"similarity",50,3,2
+263,"similarity, recency",120,3,3
+263,"similarity, recency",50,3,2
+263,"similarity, uses",120,3,3
+263,"similarity, uses",50,3,2
+263,"similarity, recency, uses",120,3,3
+263,"similarity, recency, uses",50,3,2
+263,"similarity, recency, uses, missed chances",120,3,3
+263,"similarity, recency, uses, missed chances",50,3,1
+263,"similarity, missed chances",120,3,3
+263,"similarity, missed chances",50,3,2
+264,"similarity",120,17,3
+264,"similarity",50,17,1
+264,"similarity, recency",120,17,3
+264,"similarity, recency",50,17,0
+264,"similarity, uses",120,17,6
+264,"similarity, uses",50,17,1
+264,"similarity, recency, uses",120,17,7
+264,"similarity, recency, uses",50,17,3
+264,"similarity, recency, uses, missed chances",120,17,6
+264,"similarity, recency, uses, missed chances",50,17,4
+264,"similarity, missed chances",120,17,4
+264,"similarity, missed chances",50,17,2
+265,"similarity",120,50,19
+265,"similarity",50,50,11
+265,"similarity, recency",120,50,20
+265,"similarity, recency",50,50,10
+265,"similarity, uses",120,50,31
+265,"similarity, uses",50,50,19
+265,"similarity, recency, uses",120,50,30
+265,"similarity, recency, uses",50,50,17
+265,"similarity, recency, uses, missed chances",120,50,31
+265,"similarity, recency, uses, missed chances",50,50,15
+265,"similarity, missed chances",120,50,19
+265,"similarity, missed chances",50,50,8
+266,"similarity",120,11,7
+266,"similarity",50,11,3
+266,"similarity, recency",120,11,7
+266,"similarity, recency",50,11,2
+266,"similarity, uses",120,11,7
+266,"similarity, uses",50,11,3
+266,"similarity, recency, uses",120,11,5
+266,"similarity, recency, uses",50,11,4
+266,"similarity, recency, uses, missed chances",120,11,6
+266,"similarity, recency, uses, missed chances",50,11,4
+266,"similarity, missed chances",120,11,5
+266,"similarity, missed chances",50,11,2
+267,"similarity",120,2,2
+267,"similarity",50,2,1
+267,"similarity, recency",120,2,2
+267,"similarity, recency",50,2,1
+267,"similarity, uses",120,2,2
+267,"similarity, uses",50,2,1
+267,"similarity, recency, uses",120,2,2
+267,"similarity, recency, uses",50,2,1
+267,"similarity, recency, uses, missed chances",120,2,2
+267,"similarity, recency, uses, missed chances",50,2,1
+267,"similarity, missed chances",120,2,2
+267,"similarity, missed chances",50,2,1
+268,"similarity",120,85,21
+268,"similarity",50,85,8
+268,"similarity, recency",120,85,13
+268,"similarity, recency",50,85,8
+268,"similarity, uses",120,85,25
+268,"similarity, uses",50,85,12
+268,"similarity, recency, uses",120,85,20
+268,"similarity, recency, uses",50,85,12
+268,"similarity, recency, uses, missed chances",120,85,17
+268,"similarity, recency, uses, missed chances",50,85,10
+268,"similarity, missed chances",120,85,16
+268,"similarity, missed chances",50,85,8
+269,"similarity",120,454,70
+269,"similarity",50,454,35
+269,"similarity, recency",120,454,54
+269,"similarity, recency",50,454,23
+269,"similarity, uses",120,454,82
+269,"similarity, uses",50,454,42
+269,"similarity, recency, uses",120,454,63
+269,"similarity, recency, uses",50,454,28
+269,"similarity, recency, uses, missed chances",120,454,63
+269,"similarity, recency, uses, missed chances",50,454,28
+269,"similarity, missed chances",120,454,47
+269,"similarity, missed chances",50,454,22
+270,"similarity",120,5,4
+270,"similarity",50,5,3
+270,"similarity, recency",120,5,3
+270,"similarity, recency",50,5,2
+270,"similarity, uses",120,5,4
+270,"similarity, uses",50,5,3
+270,"similarity, recency, uses",120,5,3
+270,"similarity, recency, uses",50,5,3
+270,"similarity, recency, uses, missed chances",120,5,2
+270,"similarity, recency, uses, missed chances",50,5,2
+270,"similarity, missed chances",120,5,2
+270,"similarity, missed chances",50,5,2
+271,"similarity",120,4,4
+271,"similarity",50,4,2
+271,"similarity, recency",120,4,3
+271,"similarity, recency",50,4,2
+271,"similarity, uses",120,4,3
+271,"similarity, uses",50,4,2
+271,"similarity, recency, uses",120,4,3
+271,"similarity, recency, uses",50,4,2
+271,"similarity, recency, uses, missed chances",120,4,4
+271,"similarity, recency, uses, missed chances",50,4,4
+271,"similarity, missed chances",120,4,4
+271,"similarity, missed chances",50,4,3
+272,"similarity",120,14,9
+272,"similarity",50,14,3
+272,"similarity, recency",120,14,8
+272,"similarity, recency",50,14,2
+272,"similarity, uses",120,14,7
+272,"similarity, uses",50,14,2
+272,"similarity, recency, uses",120,14,6
+272,"similarity, recency, uses",50,14,2
+272,"similarity, recency, uses, missed chances",120,14,10
+272,"similarity, recency, uses, missed chances",50,14,5
+272,"similarity, missed chances",120,14,8
+272,"similarity, missed chances",50,14,2
+273,"similarity",120,50,9
+273,"similarity",50,50,3
+273,"similarity, recency",120,50,11
+273,"similarity, recency",50,50,4
+273,"similarity, uses",120,50,11
+273,"similarity, uses",50,50,4
+273,"similarity, recency, uses",120,50,10
+273,"similarity, recency, uses",50,50,6
+273,"similarity, recency, uses, missed chances",120,50,11
+273,"similarity, recency, uses, missed chances",50,50,4
+273,"similarity, missed chances",120,50,11
+273,"similarity, missed chances",50,50,4
+274,"similarity",120,3,3
+274,"similarity",50,3,2
+274,"similarity, recency",120,3,3
+274,"similarity, recency",50,3,2
+274,"similarity, uses",120,3,3
+274,"similarity, uses",50,3,2
+274,"similarity, recency, uses",120,3,3
+274,"similarity, recency, uses",50,3,2
+274,"similarity, recency, uses, missed chances",120,3,3
+274,"similarity, recency, uses, missed chances",50,3,2
+274,"similarity, missed chances",120,3,3
+274,"similarity, missed chances",50,3,2
+275,"similarity",120,7,6
+275,"similarity",50,7,6
+275,"similarity, recency",120,7,6
+275,"similarity, recency",50,7,6
+275,"similarity, uses",120,7,6
+275,"similarity, uses",50,7,6
+275,"similarity, recency, uses",120,7,6
+275,"similarity, recency, uses",50,7,6
+275,"similarity, recency, uses, missed chances",120,7,6
+275,"similarity, recency, uses, missed chances",50,7,6
+275,"similarity, missed chances",120,7,6
+275,"similarity, missed chances",50,7,6
+276,"similarity",120,1,1
+276,"similarity",50,1,0
+276,"similarity, recency",120,1,1
+276,"similarity, recency",50,1,0
+276,"similarity, uses",120,1,1
+276,"similarity, uses",50,1,0
+276,"similarity, recency, uses",120,1,1
+276,"similarity, recency, uses",50,1,0
+276,"similarity, recency, uses, missed chances",120,1,1
+276,"similarity, recency, uses, missed chances",50,1,0
+276,"similarity, missed chances",120,1,1
+276,"similarity, missed chances",50,1,0
+277,"similarity",120,1050,94
+277,"similarity",50,1050,35
+277,"similarity, recency",120,1050,83
+277,"similarity, recency",50,1050,27
+277,"similarity, uses",120,1050,113
+277,"similarity, uses",50,1050,59
+277,"similarity, recency, uses",120,1050,83
+277,"similarity, recency, uses",50,1050,38
+277,"similarity, recency, uses, missed chances",120,1050,91
+277,"similarity, recency, uses, missed chances",50,1050,45
+277,"similarity, missed chances",120,1050,76
+277,"similarity, missed chances",50,1050,30
+278,"similarity",120,8,6
+278,"similarity",50,8,2
+278,"similarity, recency",120,8,6
+278,"similarity, recency",50,8,3
+278,"similarity, uses",120,8,6
+278,"similarity, uses",50,8,2
+278,"similarity, recency, uses",120,8,6
+278,"similarity, recency, uses",50,8,3
+278,"similarity, recency, uses, missed chances",120,8,6
+278,"similarity, recency, uses, missed chances",50,8,3
+278,"similarity, missed chances",120,8,6
+278,"similarity, missed chances",50,8,3
+279,"similarity",120,28,12
+279,"similarity",50,28,6
+279,"similarity, recency",120,28,14
+279,"similarity, recency",50,28,8
+279,"similarity, uses",120,28,12
+279,"similarity, uses",50,28,7
+279,"similarity, recency, uses",120,28,15
+279,"similarity, recency, uses",50,28,11
+279,"similarity, recency, uses, missed chances",120,28,15
+279,"similarity, recency, uses, missed chances",50,28,10
+279,"similarity, missed chances",120,28,14
+279,"similarity, missed chances",50,28,9
+280,"similarity",120,6,1
+280,"similarity",50,6,1
+280,"similarity, recency",120,6,1
+280,"similarity, recency",50,6,1
+280,"similarity, uses",120,6,2
+280,"similarity, uses",50,6,2
+280,"similarity, recency, uses",120,6,2
+280,"similarity, recency, uses",50,6,2
+280,"similarity, recency, uses, missed chances",120,6,3
+280,"similarity, recency, uses, missed chances",50,6,1
+280,"similarity, missed chances",120,6,1
+280,"similarity, missed chances",50,6,0
+281,"similarity",120,0,0
+281,"similarity",50,0,0
+281,"similarity, recency",120,0,0
+281,"similarity, recency",50,0,0
+281,"similarity, uses",120,0,0
+281,"similarity, uses",50,0,0
+281,"similarity, recency, uses",120,0,0
+281,"similarity, recency, uses",50,0,0
+281,"similarity, recency, uses, missed chances",120,0,0
+281,"similarity, recency, uses, missed chances",50,0,0
+281,"similarity, missed chances",120,0,0
+281,"similarity, missed chances",50,0,0
+282,"similarity",120,1,1
+282,"similarity",50,1,1
+282,"similarity, recency",120,1,1
+282,"similarity, recency",50,1,1
+282,"similarity, uses",120,1,1
+282,"similarity, uses",50,1,1
+282,"similarity, recency, uses",120,1,1
+282,"similarity, recency, uses",50,1,1
+282,"similarity, recency, uses, missed chances",120,1,1
+282,"similarity, recency, uses, missed chances",50,1,1
+282,"similarity, missed chances",120,1,1
+282,"similarity, missed chances",50,1,1
+283,"similarity",120,9,7
+283,"similarity",50,9,3
+283,"similarity, recency",120,9,7
+283,"similarity, recency",50,9,3
+283,"similarity, uses",120,9,7
+283,"similarity, uses",50,9,2
+283,"similarity, recency, uses",120,9,7
+283,"similarity, recency, uses",50,9,2
+283,"similarity, recency, uses, missed chances",120,9,7
+283,"similarity, recency, uses, missed chances",50,9,3
+283,"similarity, missed chances",120,9,7
+283,"similarity, missed chances",50,9,3
+284,"similarity",120,5,2
+284,"similarity",50,5,2
+284,"similarity, recency",120,5,2
+284,"similarity, recency",50,5,2
+284,"similarity, uses",120,5,2
+284,"similarity, uses",50,5,2
+284,"similarity, recency, uses",120,5,2
+284,"similarity, recency, uses",50,5,2
+284,"similarity, recency, uses, missed chances",120,5,2
+284,"similarity, recency, uses, missed chances",50,5,2
+284,"similarity, missed chances",120,5,2
+284,"similarity, missed chances",50,5,2
+285,"similarity",120,13,13
+285,"similarity",50,13,11
+285,"similarity, recency",120,13,12
+285,"similarity, recency",50,13,11
+285,"similarity, uses",120,13,13
+285,"similarity, uses",50,13,11
+285,"similarity, recency, uses",120,13,12
+285,"similarity, recency, uses",50,13,11
+285,"similarity, recency, uses, missed chances",120,13,12
+285,"similarity, recency, uses, missed chances",50,13,9
+285,"similarity, missed chances",120,13,12
+285,"similarity, missed chances",50,13,10
+286,"similarity",120,22,15
+286,"similarity",50,22,9
+286,"similarity, recency",120,22,14
+286,"similarity, recency",50,22,8
+286,"similarity, uses",120,22,11
+286,"similarity, uses",50,22,8
+286,"similarity, recency, uses",120,22,12
+286,"similarity, recency, uses",50,22,6
+286,"similarity, recency, uses, missed chances",120,22,13
+286,"similarity, recency, uses, missed chances",50,22,6
+286,"similarity, missed chances",120,22,13
+286,"similarity, missed chances",50,22,6
+287,"similarity",120,34,10
+287,"similarity",50,34,7
+287,"similarity, recency",120,34,11
+287,"similarity, recency",50,34,8
+287,"similarity, uses",120,34,13
+287,"similarity, uses",50,34,5
+287,"similarity, recency, uses",120,34,12
+287,"similarity, recency, uses",50,34,5
+287,"similarity, recency, uses, missed chances",120,34,13
+287,"similarity, recency, uses, missed chances",50,34,8
+287,"similarity, missed chances",120,34,11
+287,"similarity, missed chances",50,34,10
+288,"similarity",120,22,13
+288,"similarity",50,22,6
+288,"similarity, recency",120,22,13
+288,"similarity, recency",50,22,5
+288,"similarity, uses",120,22,16
+288,"similarity, uses",50,22,6
+288,"similarity, recency, uses",120,22,15
+288,"similarity, recency, uses",50,22,6
+288,"similarity, recency, uses, missed chances",120,22,13
+288,"similarity, recency, uses, missed chances",50,22,6
+288,"similarity, missed chances",120,22,12
+288,"similarity, missed chances",50,22,7
+289,"similarity",120,11,4
+289,"similarity",50,11,2
+289,"similarity, recency",120,11,4
+289,"similarity, recency",50,11,2
+289,"similarity, uses",120,11,6
+289,"similarity, uses",50,11,4
+289,"similarity, recency, uses",120,11,6
+289,"similarity, recency, uses",50,11,4
+289,"similarity, recency, uses, missed chances",120,11,6
+289,"similarity, recency, uses, missed chances",50,11,3
+289,"similarity, missed chances",120,11,3
+289,"similarity, missed chances",50,11,1
+290,"similarity",120,50,11
+290,"similarity",50,50,5
+290,"similarity, recency",120,50,11
+290,"similarity, recency",50,50,4
+290,"similarity, uses",120,50,15
+290,"similarity, uses",50,50,11
+290,"similarity, recency, uses",120,50,15
+290,"similarity, recency, uses",50,50,9
+290,"similarity, recency, uses, missed chances",120,50,15
+290,"similarity, recency, uses, missed chances",50,50,9
+290,"similarity, missed chances",120,50,9
+290,"similarity, missed chances",50,50,6
+291,"similarity",120,24,9
+291,"similarity",50,24,4
+291,"similarity, recency",120,24,8
+291,"similarity, recency",50,24,4
+291,"similarity, uses",120,24,9
+291,"similarity, uses",50,24,4
+291,"similarity, recency, uses",120,24,8
+291,"similarity, recency, uses",50,24,3
+291,"similarity, recency, uses, missed chances",120,24,7
+291,"similarity, recency, uses, missed chances",50,24,2
+291,"similarity, missed chances",120,24,7
+291,"similarity, missed chances",50,24,4
+292,"similarity",120,17,6
+292,"similarity",50,17,3
+292,"similarity, recency",120,17,5
+292,"similarity, recency",50,17,2
+292,"similarity, uses",120,17,6
+292,"similarity, uses",50,17,3
+292,"similarity, recency, uses",120,17,5
+292,"similarity, recency, uses",50,17,2
+292,"similarity, recency, uses, missed chances",120,17,5
+292,"similarity, recency, uses, missed chances",50,17,4
+292,"similarity, missed chances",120,17,5
+292,"similarity, missed chances",50,17,4
+293,"similarity",120,0,0
+293,"similarity",50,0,0
+293,"similarity, recency",120,0,0
+293,"similarity, recency",50,0,0
+293,"similarity, uses",120,0,0
+293,"similarity, uses",50,0,0
+293,"similarity, recency, uses",120,0,0
+293,"similarity, recency, uses",50,0,0
+293,"similarity, recency, uses, missed chances",120,0,0
+293,"similarity, recency, uses, missed chances",50,0,0
+293,"similarity, missed chances",120,0,0
+293,"similarity, missed chances",50,0,0
+294,"similarity",120,17,8
+294,"similarity",50,17,2
+294,"similarity, recency",120,17,10
+294,"similarity, recency",50,17,1
+294,"similarity, uses",120,17,8
+294,"similarity, uses",50,17,3
+294,"similarity, recency, uses",120,17,9
+294,"similarity, recency, uses",50,17,4
+294,"similarity, recency, uses, missed chances",120,17,8
+294,"similarity, recency, uses, missed chances",50,17,4
+294,"similarity, missed chances",120,17,7
+294,"similarity, missed chances",50,17,2
+295,"similarity",120,19,10
+295,"similarity",50,19,6
+295,"similarity, recency",120,19,12
+295,"similarity, recency",50,19,4
+295,"similarity, uses",120,19,9
+295,"similarity, uses",50,19,7
+295,"similarity, recency, uses",120,19,9
+295,"similarity, recency, uses",50,19,6
+295,"similarity, recency, uses, missed chances",120,19,10
+295,"similarity, recency, uses, missed chances",50,19,5
+295,"similarity, missed chances",120,19,7
+295,"similarity, missed chances",50,19,3
+296,"similarity",120,51,13
+296,"similarity",50,51,6
+296,"similarity, recency",120,51,16
+296,"similarity, recency",50,51,6
+296,"similarity, uses",120,51,21
+296,"similarity, uses",50,51,9
+296,"similarity, recency, uses",120,51,20
+296,"similarity, recency, uses",50,51,8
+296,"similarity, recency, uses, missed chances",120,51,14
+296,"similarity, recency, uses, missed chances",50,51,5
+296,"similarity, missed chances",120,51,11
+296,"similarity, missed chances",50,51,5
+297,"similarity",120,4,2
+297,"similarity",50,4,2
+297,"similarity, recency",120,4,2
+297,"similarity, recency",50,4,1
+297,"similarity, uses",120,4,2
+297,"similarity, uses",50,4,1
+297,"similarity, recency, uses",120,4,2
+297,"similarity, recency, uses",50,4,1
+297,"similarity, recency, uses, missed chances",120,4,2
+297,"similarity, recency, uses, missed chances",50,4,1
+297,"similarity, missed chances",120,4,2
+297,"similarity, missed chances",50,4,1
+298,"similarity",120,2,1
+298,"similarity",50,2,0
+298,"similarity, recency",120,2,1
+298,"similarity, recency",50,2,0
+298,"similarity, uses",120,2,2
+298,"similarity, uses",50,2,0
+298,"similarity, recency, uses",120,2,2
+298,"similarity, recency, uses",50,2,0
+298,"similarity, recency, uses, missed chances",120,2,2
+298,"similarity, recency, uses, missed chances",50,2,0
+298,"similarity, missed chances",120,2,1
+298,"similarity, missed chances",50,2,0
+299,"similarity",120,6,3
+299,"similarity",50,6,2
+299,"similarity, recency",120,6,2
+299,"similarity, recency",50,6,2
+299,"similarity, uses",120,6,3
+299,"similarity, uses",50,6,2
+299,"similarity, recency, uses",120,6,2
+299,"similarity, recency, uses",50,6,2
+299,"similarity, recency, uses, missed chances",120,6,3
+299,"similarity, recency, uses, missed chances",50,6,2
+299,"similarity, missed chances",120,6,3
+299,"similarity, missed chances",50,6,2
+300,"similarity",120,11,9
+300,"similarity",50,11,10
+300,"similarity, recency",120,11,9
+300,"similarity, recency",50,11,9
+300,"similarity, uses",120,11,10
+300,"similarity, uses",50,11,10
+300,"similarity, recency, uses",120,11,8
+300,"similarity, recency, uses",50,11,8
+300,"similarity, recency, uses, missed chances",120,11,8
+300,"similarity, recency, uses, missed chances",50,11,7
+300,"similarity, missed chances",120,11,9
+300,"similarity, missed chances",50,11,8
+301,"similarity",120,1,0
+301,"similarity",50,1,0
+301,"similarity, recency",120,1,0
+301,"similarity, recency",50,1,0
+301,"similarity, uses",120,1,0
+301,"similarity, uses",50,1,0
+301,"similarity, recency, uses",120,1,0
+301,"similarity, recency, uses",50,1,0
+301,"similarity, recency, uses, missed chances",120,1,0
+301,"similarity, recency, uses, missed chances",50,1,0
+301,"similarity, missed chances",120,1,0
+301,"similarity, missed chances",50,1,0
+302,"similarity",120,3,0
+302,"similarity",50,3,0
+302,"similarity, recency",120,3,1
+302,"similarity, recency",50,3,0
+302,"similarity, uses",120,3,0
+302,"similarity, uses",50,3,0
+302,"similarity, recency, uses",120,3,0
+302,"similarity, recency, uses",50,3,0
+302,"similarity, recency, uses, missed chances",120,3,0
+302,"similarity, recency, uses, missed chances",50,3,0
+302,"similarity, missed chances",120,3,1
+302,"similarity, missed chances",50,3,0
+303,"similarity",120,41,10
+303,"similarity",50,41,5
+303,"similarity, recency",120,41,10
+303,"similarity, recency",50,41,4
+303,"similarity, uses",120,41,14
+303,"similarity, uses",50,41,7
+303,"similarity, recency, uses",120,41,12
+303,"similarity, recency, uses",50,41,7
+303,"similarity, recency, uses, missed chances",120,41,16
+303,"similarity, recency, uses, missed chances",50,41,9
+303,"similarity, missed chances",120,41,11
+303,"similarity, missed chances",50,41,6
+304,"similarity",120,12,2
+304,"similarity",50,12,2
+304,"similarity, recency",120,12,2
+304,"similarity, recency",50,12,1
+304,"similarity, uses",120,12,2
+304,"similarity, uses",50,12,1
+304,"similarity, recency, uses",120,12,2
+304,"similarity, recency, uses",50,12,1
+304,"similarity, recency, uses, missed chances",120,12,2
+304,"similarity, recency, uses, missed chances",50,12,1
+304,"similarity, missed chances",120,12,2
+304,"similarity, missed chances",50,12,1
+305,"similarity",120,48,15
+305,"similarity",50,48,10
+305,"similarity, recency",120,48,19
+305,"similarity, recency",50,48,13
+305,"similarity, uses",120,48,21
+305,"similarity, uses",50,48,17
+305,"similarity, recency, uses",120,48,22
+305,"similarity, recency, uses",50,48,18
+305,"similarity, recency, uses, missed chances",120,48,21
+305,"similarity, recency, uses, missed chances",50,48,16
+305,"similarity, missed chances",120,48,23
+305,"similarity, missed chances",50,48,14
+306,"similarity",120,75,18
+306,"similarity",50,75,7
+306,"similarity, recency",120,75,20
+306,"similarity, recency",50,75,8
+306,"similarity, uses",120,75,29
+306,"similarity, uses",50,75,11
+306,"similarity, recency, uses",120,75,29
+306,"similarity, recency, uses",50,75,12
+306,"similarity, recency, uses, missed chances",120,75,27
+306,"similarity, recency, uses, missed chances",50,75,11
+306,"similarity, missed chances",120,75,20
+306,"similarity, missed chances",50,75,11
+307,"similarity",120,10,7
+307,"similarity",50,10,5
+307,"similarity, recency",120,10,9
+307,"similarity, recency",50,10,4
+307,"similarity, uses",120,10,8
+307,"similarity, uses",50,10,5
+307,"similarity, recency, uses",120,10,8
+307,"similarity, recency, uses",50,10,6
+307,"similarity, recency, uses, missed chances",120,10,8
+307,"similarity, recency, uses, missed chances",50,10,6
+307,"similarity, missed chances",120,10,9
+307,"similarity, missed chances",50,10,4
+308,"similarity",120,67,19
+308,"similarity",50,67,10
+308,"similarity, recency",120,67,18
+308,"similarity, recency",50,67,11
+308,"similarity, uses",120,67,32
+308,"similarity, uses",50,67,19
+308,"similarity, recency, uses",120,67,32
+308,"similarity, recency, uses",50,67,20
+308,"similarity, recency, uses, missed chances",120,67,24
+308,"similarity, recency, uses, missed chances",50,67,14
+308,"similarity, missed chances",120,67,18
+308,"similarity, missed chances",50,67,10
+309,"similarity",120,3,3
+309,"similarity",50,3,2
+309,"similarity, recency",120,3,3
+309,"similarity, recency",50,3,2
+309,"similarity, uses",120,3,3
+309,"similarity, uses",50,3,3
+309,"similarity, recency, uses",120,3,3
+309,"similarity, recency, uses",50,3,2
+309,"similarity, recency, uses, missed chances",120,3,2
+309,"similarity, recency, uses, missed chances",50,3,2
+309,"similarity, missed chances",120,3,2
+309,"similarity, missed chances",50,3,2
+310,"similarity",120,1,1
+310,"similarity",50,1,1
+310,"similarity, recency",120,1,1
+310,"similarity, recency",50,1,1
+310,"similarity, uses",120,1,1
+310,"similarity, uses",50,1,1
+310,"similarity, recency, uses",120,1,1
+310,"similarity, recency, uses",50,1,1
+310,"similarity, recency, uses, missed chances",120,1,1
+310,"similarity, recency, uses, missed chances",50,1,1
+310,"similarity, missed chances",120,1,1
+310,"similarity, missed chances",50,1,1
+311,"similarity",120,38,6
+311,"similarity",50,38,2
+311,"similarity, recency",120,38,8
+311,"similarity, recency",50,38,3
+311,"similarity, uses",120,38,22
+311,"similarity, uses",50,38,9
+311,"similarity, recency, uses",120,38,23
+311,"similarity, recency, uses",50,38,10
+311,"similarity, recency, uses, missed chances",120,38,22
+311,"similarity, recency, uses, missed chances",50,38,9
+311,"similarity, missed chances",120,38,7
+311,"similarity, missed chances",50,38,2
+312,"similarity",120,57,11
+312,"similarity",50,57,7
+312,"similarity, recency",120,57,8
+312,"similarity, recency",50,57,6
+312,"similarity, uses",120,57,16
+312,"similarity, uses",50,57,9
+312,"similarity, recency, uses",120,57,16
+312,"similarity, recency, uses",50,57,9
+312,"similarity, recency, uses, missed chances",120,57,15
+312,"similarity, recency, uses, missed chances",50,57,7
+312,"similarity, missed chances",120,57,9
+312,"similarity, missed chances",50,57,3
+313,"similarity",120,38,21
+313,"similarity",50,38,11
+313,"similarity, recency",120,38,21
+313,"similarity, recency",50,38,10
+313,"similarity, uses",120,38,28
+313,"similarity, uses",50,38,16
+313,"similarity, recency, uses",120,38,29
+313,"similarity, recency, uses",50,38,16
+313,"similarity, recency, uses, missed chances",120,38,26
+313,"similarity, recency, uses, missed chances",50,38,15
+313,"similarity, missed chances",120,38,20
+313,"similarity, missed chances",50,38,11
+314,"similarity",120,67,8
+314,"similarity",50,67,4
+314,"similarity, recency",120,67,7
+314,"similarity, recency",50,67,4
+314,"similarity, uses",120,67,16
+314,"similarity, uses",50,67,9
+314,"similarity, recency, uses",120,67,21
+314,"similarity, recency, uses",50,67,10
+314,"similarity, recency, uses, missed chances",120,67,18
+314,"similarity, recency, uses, missed chances",50,67,6
+314,"similarity, missed chances",120,67,7
+314,"similarity, missed chances",50,67,3
+315,"similarity",120,36,15
+315,"similarity",50,36,13
+315,"similarity, recency",120,36,18
+315,"similarity, recency",50,36,12
+315,"similarity, uses",120,36,21
+315,"similarity, uses",50,36,17
+315,"similarity, recency, uses",120,36,22
+315,"similarity, recency, uses",50,36,14
+315,"similarity, recency, uses, missed chances",120,36,16
+315,"similarity, recency, uses, missed chances",50,36,12
+315,"similarity, missed chances",120,36,14
+315,"similarity, missed chances",50,36,6
+316,"similarity",120,15,6
+316,"similarity",50,15,2
+316,"similarity, recency",120,15,6
+316,"similarity, recency",50,15,2
+316,"similarity, uses",120,15,7
+316,"similarity, uses",50,15,3
+316,"similarity, recency, uses",120,15,7
+316,"similarity, recency, uses",50,15,3
+316,"similarity, recency, uses, missed chances",120,15,5
+316,"similarity, recency, uses, missed chances",50,15,2
+316,"similarity, missed chances",120,15,5
+316,"similarity, missed chances",50,15,2
+317,"similarity",120,12,8
+317,"similarity",50,12,5
+317,"similarity, recency",120,12,8
+317,"similarity, recency",50,12,4
+317,"similarity, uses",120,12,8
+317,"similarity, uses",50,12,4
+317,"similarity, recency, uses",120,12,8
+317,"similarity, recency, uses",50,12,4
+317,"similarity, recency, uses, missed chances",120,12,8
+317,"similarity, recency, uses, missed chances",50,12,4
+317,"similarity, missed chances",120,12,8
+317,"similarity, missed chances",50,12,4
+318,"similarity",120,0,0
+318,"similarity",50,0,0
+318,"similarity, recency",120,0,0
+318,"similarity, recency",50,0,0
+318,"similarity, uses",120,0,0
+318,"similarity, uses",50,0,0
+318,"similarity, recency, uses",120,0,0
+318,"similarity, recency, uses",50,0,0
+318,"similarity, recency, uses, missed chances",120,0,0
+318,"similarity, recency, uses, missed chances",50,0,0
+318,"similarity, missed chances",120,0,0
+318,"similarity, missed chances",50,0,0
+319,"similarity",120,33,9
+319,"similarity",50,33,4
+319,"similarity, recency",120,33,8
+319,"similarity, recency",50,33,2
+319,"similarity, uses",120,33,6
+319,"similarity, uses",50,33,2
+319,"similarity, recency, uses",120,33,5
+319,"similarity, recency, uses",50,33,1
+319,"similarity, recency, uses, missed chances",120,33,4
+319,"similarity, recency, uses, missed chances",50,33,1
+319,"similarity, missed chances",120,33,5
+319,"similarity, missed chances",50,33,3
+320,"similarity",120,278,11
+320,"similarity",50,278,9
+320,"similarity, recency",120,278,9
+320,"similarity, recency",50,278,7
+320,"similarity, uses",120,278,31
+320,"similarity, uses",50,278,14
+320,"similarity, recency, uses",120,278,29
+320,"similarity, recency, uses",50,278,14
+320,"similarity, recency, uses, missed chances",120,278,25
+320,"similarity, recency, uses, missed chances",50,278,14
+320,"similarity, missed chances",120,278,8
+320,"similarity, missed chances",50,278,5
+321,"similarity",120,5,1
+321,"similarity",50,5,0
+321,"similarity, recency",120,5,1
+321,"similarity, recency",50,5,1
+321,"similarity, uses",120,5,1
+321,"similarity, uses",50,5,0
+321,"similarity, recency, uses",120,5,1
+321,"similarity, recency, uses",50,5,1
+321,"similarity, recency, uses, missed chances",120,5,1
+321,"similarity, recency, uses, missed chances",50,5,1
+321,"similarity, missed chances",120,5,1
+321,"similarity, missed chances",50,5,1
+322,"similarity",120,96,23
+322,"similarity",50,96,13
+322,"similarity, recency",120,96,21
+322,"similarity, recency",50,96,10
+322,"similarity, uses",120,96,28
+322,"similarity, uses",50,96,13
+322,"similarity, recency, uses",120,96,26
+322,"similarity, recency, uses",50,96,15
+322,"similarity, recency, uses, missed chances",120,96,23
+322,"similarity, recency, uses, missed chances",50,96,12
+322,"similarity, missed chances",120,96,16
+322,"similarity, missed chances",50,96,8
+323,"similarity",120,9,5
+323,"similarity",50,9,3
+323,"similarity, recency",120,9,5
+323,"similarity, recency",50,9,3
+323,"similarity, uses",120,9,5
+323,"similarity, uses",50,9,2
+323,"similarity, recency, uses",120,9,6
+323,"similarity, recency, uses",50,9,2
+323,"similarity, recency, uses, missed chances",120,9,5
+323,"similarity, recency, uses, missed chances",50,9,2
+323,"similarity, missed chances",120,9,5
+323,"similarity, missed chances",50,9,3
+324,"similarity",120,7,7
+324,"similarity",50,7,7
+324,"similarity, recency",120,7,7
+324,"similarity, recency",50,7,7
+324,"similarity, uses",120,7,7
+324,"similarity, uses",50,7,7
+324,"similarity, recency, uses",120,7,7
+324,"similarity, recency, uses",50,7,7
+324,"similarity, recency, uses, missed chances",120,7,7
+324,"similarity, recency, uses, missed chances",50,7,7
+324,"similarity, missed chances",120,7,7
+324,"similarity, missed chances",50,7,7
+325,"similarity",120,3,2
+325,"similarity",50,3,1
+325,"similarity, recency",120,3,2
+325,"similarity, recency",50,3,1
+325,"similarity, uses",120,3,2
+325,"similarity, uses",50,3,1
+325,"similarity, recency, uses",120,3,2
+325,"similarity, recency, uses",50,3,1
+325,"similarity, recency, uses, missed chances",120,3,2
+325,"similarity, recency, uses, missed chances",50,3,0
+325,"similarity, missed chances",120,3,2
+325,"similarity, missed chances",50,3,1
+326,"similarity",120,17,5
+326,"similarity",50,17,3
+326,"similarity, recency",120,17,9
+326,"similarity, recency",50,17,3
+326,"similarity, uses",120,17,6
+326,"similarity, uses",50,17,3
+326,"similarity, recency, uses",120,17,7
+326,"similarity, recency, uses",50,17,3
+326,"similarity, recency, uses, missed chances",120,17,7
+326,"similarity, recency, uses, missed chances",50,17,3
+326,"similarity, missed chances",120,17,6
+326,"similarity, missed chances",50,17,3
+327,"similarity",120,41,21
+327,"similarity",50,41,12
+327,"similarity, recency",120,41,20
+327,"similarity, recency",50,41,13
+327,"similarity, uses",120,41,21
+327,"similarity, uses",50,41,13
+327,"similarity, recency, uses",120,41,21
+327,"similarity, recency, uses",50,41,13
+327,"similarity, recency, uses, missed chances",120,41,18
+327,"similarity, recency, uses, missed chances",50,41,12
+327,"similarity, missed chances",120,41,19
+327,"similarity, missed chances",50,41,13
+328,"similarity",120,157,20
+328,"similarity",50,157,10
+328,"similarity, recency",120,157,18
+328,"similarity, recency",50,157,7
+328,"similarity, uses",120,157,26
+328,"similarity, uses",50,157,15
+328,"similarity, recency, uses",120,157,27
+328,"similarity, recency, uses",50,157,14
+328,"similarity, recency, uses, missed chances",120,157,26
+328,"similarity, recency, uses, missed chances",50,157,14
+328,"similarity, missed chances",120,157,14
+328,"similarity, missed chances",50,157,5
+329,"similarity",120,36,12
+329,"similarity",50,36,5
+329,"similarity, recency",120,36,15
+329,"similarity, recency",50,36,6
+329,"similarity, uses",120,36,20
+329,"similarity, uses",50,36,17
+329,"similarity, recency, uses",120,36,21
+329,"similarity, recency, uses",50,36,17
+329,"similarity, recency, uses, missed chances",120,36,18
+329,"similarity, recency, uses, missed chances",50,36,17
+329,"similarity, missed chances",120,36,15
+329,"similarity, missed chances",50,36,7
+330,"similarity",120,12,5
+330,"similarity",50,12,2
+330,"similarity, recency",120,12,4
+330,"similarity, recency",50,12,3
+330,"similarity, uses",120,12,6
+330,"similarity, uses",50,12,1
+330,"similarity, recency, uses",120,12,5
+330,"similarity, recency, uses",50,12,2
+330,"similarity, recency, uses, missed chances",120,12,7
+330,"similarity, recency, uses, missed chances",50,12,2
+330,"similarity, missed chances",120,12,6
+330,"similarity, missed chances",50,12,3
+331,"similarity",120,6,5
+331,"similarity",50,6,2
+331,"similarity, recency",120,6,5
+331,"similarity, recency",50,6,2
+331,"similarity, uses",120,6,5
+331,"similarity, uses",50,6,3
+331,"similarity, recency, uses",120,6,5
+331,"similarity, recency, uses",50,6,3
+331,"similarity, recency, uses, missed chances",120,6,5
+331,"similarity, recency, uses, missed chances",50,6,3
+331,"similarity, missed chances",120,6,4
+331,"similarity, missed chances",50,6,2
+332,"similarity",120,5,3
+332,"similarity",50,5,3
+332,"similarity, recency",120,5,3
+332,"similarity, recency",50,5,3
+332,"similarity, uses",120,5,4
+332,"similarity, uses",50,5,3
+332,"similarity, recency, uses",120,5,4
+332,"similarity, recency, uses",50,5,3
+332,"similarity, recency, uses, missed chances",120,5,4
+332,"similarity, recency, uses, missed chances",50,5,4
+332,"similarity, missed chances",120,5,4
+332,"similarity, missed chances",50,5,3
+333,"similarity",120,245,20
+333,"similarity",50,245,7
+333,"similarity, recency",120,245,18
+333,"similarity, recency",50,245,8
+333,"similarity, uses",120,245,19
+333,"similarity, uses",50,245,7
+333,"similarity, recency, uses",120,245,22
+333,"similarity, recency, uses",50,245,10
+333,"similarity, recency, uses, missed chances",120,245,21
+333,"similarity, recency, uses, missed chances",50,245,10
+333,"similarity, missed chances",120,245,19
+333,"similarity, missed chances",50,245,11
+334,"similarity",120,103,39
+334,"similarity",50,103,19
+334,"similarity, recency",120,103,38
+334,"similarity, recency",50,103,16
+334,"similarity, uses",120,103,32
+334,"similarity, uses",50,103,14
+334,"similarity, recency, uses",120,103,29
+334,"similarity, recency, uses",50,103,12
+334,"similarity, recency, uses, missed chances",120,103,22
+334,"similarity, recency, uses, missed chances",50,103,11
+334,"similarity, missed chances",120,103,34
+334,"similarity, missed chances",50,103,16
+335,"similarity",120,34,7
+335,"similarity",50,34,5
+335,"similarity, recency",120,34,8
+335,"similarity, recency",50,34,5
+335,"similarity, uses",120,34,23
+335,"similarity, uses",50,34,11
+335,"similarity, recency, uses",120,34,23
+335,"similarity, recency, uses",50,34,12
+335,"similarity, recency, uses, missed chances",120,34,23
+335,"similarity, recency, uses, missed chances",50,34,14
+335,"similarity, missed chances",120,34,8
+335,"similarity, missed chances",50,34,6
+336,"similarity",120,27,11
+336,"similarity",50,27,7
+336,"similarity, recency",120,27,13
+336,"similarity, recency",50,27,9
+336,"similarity, uses",120,27,13
+336,"similarity, uses",50,27,9
+336,"similarity, recency, uses",120,27,14
+336,"similarity, recency, uses",50,27,9
+336,"similarity, recency, uses, missed chances",120,27,12
+336,"similarity, recency, uses, missed chances",50,27,8
+336,"similarity, missed chances",120,27,15
+336,"similarity, missed chances",50,27,10
+337,"similarity",120,53,21
+337,"similarity",50,53,12
+337,"similarity, recency",120,53,21
+337,"similarity, recency",50,53,12
+337,"similarity, uses",120,53,28
+337,"similarity, uses",50,53,14
+337,"similarity, recency, uses",120,53,28
+337,"similarity, recency, uses",50,53,15
+337,"similarity, recency, uses, missed chances",120,53,26
+337,"similarity, recency, uses, missed chances",50,53,16
+337,"similarity, missed chances",120,53,22
+337,"similarity, missed chances",50,53,12
+338,"similarity",120,153,30
+338,"similarity",50,153,18
+338,"similarity, recency",120,153,20
+338,"similarity, recency",50,153,11
+338,"similarity, uses",120,153,26
+338,"similarity, uses",50,153,9
+338,"similarity, recency, uses",120,153,18
+338,"similarity, recency, uses",50,153,5
+338,"similarity, recency, uses, missed chances",120,153,21
+338,"similarity, recency, uses, missed chances",50,153,9
+338,"similarity, missed chances",120,153,18
+338,"similarity, missed chances",50,153,7
+339,"similarity",120,10,5
+339,"similarity",50,10,1
+339,"similarity, recency",120,10,5
+339,"similarity, recency",50,10,1
+339,"similarity, uses",120,10,6
+339,"similarity, uses",50,10,3
+339,"similarity, recency, uses",120,10,5
+339,"similarity, recency, uses",50,10,4
+339,"similarity, recency, uses, missed chances",120,10,5
+339,"similarity, recency, uses, missed chances",50,10,3
+339,"similarity, missed chances",120,10,4
+339,"similarity, missed chances",50,10,2

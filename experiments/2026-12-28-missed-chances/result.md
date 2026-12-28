@@ -1,5 +1,7 @@
 # Result: missed chances earn their place in made-up conversations
 
+> **Added later on 2026-12-28:** this gain didn't carry over to real conversations. In [the test on real ones](../2026-12-28-real-reuse/result.md), missed chances made recall very slightly worse. The results below stand for the made-up conversations only.
+
 Missed chances passed both rules in the [plan](plan.md), at both budgets. In the same test, fading by conversation tokens alone was no better than never fading.
 
 ## What the plan asked
