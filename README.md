@@ -15,6 +15,7 @@ This is early work.
 | The memory, in [`crates/acton-engram`](crates/acton-engram) | Works, and is checked by tests and simulations. The API will change. |
 | Simulations, in [`crates/engram-sim`](crates/engram-sim) | Check that the memory follows its rules. They don't use a model. |
 | Fading faster what was shown and not needed | Finds more of the needed pieces in most made-up conversations, and fewer in one kind. See [the result](experiments/2026-12-28-missed-chances/result.md). |
+| Choosing an embedding model for recall | Harrier 0.6B found the most needed messages in LoCoMo conversations. Similarity still misses links such as a restaurant booking and a peanut allergy. See [the comparison](experiments/embedding_models/README.md). |
 | Better answers for the same number of tokens | **Not tested yet.** This is the claim that the project exists to test. |
 | Losing words from a passage, the first experiment | Done. See [`experiment_one.md`](experiment_one.md) and [`EXPERIMENT_NOTES.md`](EXPERIMENT_NOTES.md). |
 
