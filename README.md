@@ -19,7 +19,7 @@ This is early work.
 | Better answers for the same number of tokens | **Not tested yet.** This is the claim that the project exists to test. |
 | Losing words from a passage, the first experiment | Done. See [`experiment_one.md`](experiment_one.md) and [`EXPERIMENT_NOTES.md`](EXPERIMENT_NOTES.md), whose dated corrections narrow several early claims. |
 
-Every experiment has a record of its plan, setup, outputs and results in [`experiments/`](experiments/README.md), with the rules each one follows.
+Every experiment has a record of its plan, setup, outputs and results in [`experiments/`](experiments/README.md), with the rules each one follows. The design decisions, where the ideas came from and the prior work are in [`docs/design-decisions.md`](docs/design-decisions.md).
 
 ## How a piece fades
 

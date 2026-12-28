@@ -45,6 +45,8 @@ Run logs can hold local paths and server addresses, because they record the comm
 
 ## The runs so far
 
+Why each run was designed as it was, and the prior work it relates to, are in [`docs/design-decisions.md`](../docs/design-decisions.md).
+
 None of the model runs had a written plan of the kind rule 1 asks for. The design document [`experiment_one.md`](../experiment_one.md) came before the first run and fixed its question, policies and removal levels. Later runs were decided in conversation, so their records were written afterwards, on 2026-12-28, from the code history, the raw files and the notes.
 
 | Record | Date | Model | What it tested | Reported in the notes |
