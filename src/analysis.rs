@@ -18,8 +18,11 @@ pub struct PolicyCurve {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CurvePoint {
     pub compression_ratio: f32,
+    /// Mean F1 as a share of the mean full-text F1, not raw F1.
     pub mean_f1: f64,
+    /// Standard deviation of F1, on the same scale as `mean_f1`.
     pub std_f1: f64,
+    /// Raw exact-match rate, not scaled by the full-text rate.
     pub mean_em: f64,
     pub n: usize,
     /// Share of passages whose whole answer survived removal.
@@ -669,7 +672,7 @@ pub fn write_summary(
         for pt in &curve.points {
             writeln!(
                 f,
-                "  {:.0}% removed: F1={:.4} (std={:.4}), EM={:.4}, n={}, answer survived={:.1}%",
+                "  {:.0}% removed: F1 share of full text={:.4} (std={:.4}), EM={:.4}, n={}, answer survived={:.1}%",
                 pt.compression_ratio * 100.0,
                 pt.mean_f1,
                 pt.std_f1,
