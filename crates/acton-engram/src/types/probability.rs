@@ -1,0 +1,76 @@
+use core::fmt;
+
+/// The chance that a piece is needed to answer a message, from 0 to 1.
+///
+/// Each piece has its own chance. They don't add up to 1, because one answer
+/// can need several pieces or none.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct Probability(f64);
+
+/// The error for a probability outside 0 to 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct InvalidProbability {
+    /// The rejected value.
+    pub value: f64,
+}
+
+impl fmt::Display for InvalidProbability {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "probability {} is out of range; it must be from 0 to 1",
+            self.value
+        )
+    }
+}
+
+impl core::error::Error for InvalidProbability {}
+
+impl Probability {
+    /// Makes a probability.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidProbability`] if the value isn't from 0 to 1.
+    pub fn new(value: f64) -> Result<Self, InvalidProbability> {
+        if (0.0..=1.0).contains(&value) {
+            Ok(Self(value))
+        } else {
+            Err(InvalidProbability { value })
+        }
+    }
+
+    /// Returns the value.
+    #[must_use]
+    pub const fn as_f64(self) -> f64 {
+        self.0
+    }
+}
+
+impl fmt::Display for Probability {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+impl TryFrom<f64> for Probability {
+    type Error = InvalidProbability;
+
+    fn try_from(value: f64) -> Result<Self, Self::Error> {
+        Self::new(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn values_outside_0_to_1_are_rejected() {
+        for value in [-0.001, 1.001, f64::INFINITY, f64::NAN] {
+            assert!(Probability::new(value).is_err(), "{value} was accepted");
+        }
+        assert_eq!(Probability::new(0.0).map(Probability::as_f64), Ok(0.0));
+        assert_eq!(Probability::new(1.0).map(Probability::as_f64), Ok(1.0));
+    }
+}
