@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use acton_engram::{
-    Activity, EmbeddingLength, FadeSettings, MatchSettings, Probability, Rules, Strength, Time,
-    TokenCount, Viscosity,
+    Activity, CreditTotal, Curve, EmbeddingLength, FadeSettings, MatchSettings, Probability, Rules,
+    Strength, Time, TokenCount, Viscosity,
 };
 
 use crate::error::SimError;
@@ -44,8 +44,10 @@ impl Script {
         let day = Duration::from_hours(24);
         let fading = FadeSettings {
             fade_activity: Activity::new(15_000.0)?,
+            curve: Curve::EXPONENTIAL,
             floor: Strength::new(0.05)?,
             boost: Strength::new(0.5)?,
+            boost_halves_at: CreditTotal::new(5.0)?,
             ceiling: Strength::new(1.5)?,
         };
         let matching = MatchSettings {
@@ -67,6 +69,20 @@ impl Script {
             heartbeat: None,
             budget: TokenCount::new(120),
         })
+    }
+
+    /// Changes the curve that pieces fade along.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SimError`] if the rules don't work with it.
+    pub fn with_curve(mut self, curve: Curve) -> Result<Self, SimError> {
+        let fading = FadeSettings {
+            curve,
+            ..self.rules.fading().clone()
+        };
+        self.rules = Rules::new(fading, self.rules.matching().clone())?;
+        Ok(self)
     }
 
     /// Adds a heartbeat.

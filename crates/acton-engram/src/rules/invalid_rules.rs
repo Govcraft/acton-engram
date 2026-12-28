@@ -8,6 +8,9 @@ use crate::types::Strength;
 pub enum InvalidRules {
     /// The fade activity is 0, so everything would be gone at once.
     NoFadeActivity,
+    /// The recent credit that halves the boost is 0, so nothing could ever be
+    /// strengthened.
+    NoHalvingCredit,
     /// The floor isn't between nothing and the strength of a new piece.
     Floor {
         /// The rejected floor.
@@ -34,6 +37,7 @@ impl fmt::Display for InvalidRules {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NoFadeActivity => f.write_str("fade_activity is 0; it must be above 0"),
+            Self::NoHalvingCredit => f.write_str("boost_halves_at is 0; it must be above 0"),
             Self::Floor { floor } => write!(
                 f,
                 "floor {floor} is invalid; it must be above 0 and below {}, or pieces would never fade or never form",
