@@ -22,7 +22,36 @@ pub struct CurvePoint {
     pub std_f1: f64,
     pub mean_em: f64,
     pub n: usize,
+    /// Share of passages whose whole answer survived removal.
+    pub answer_survival: f64,
 }
+
+/// Every policy, in the order results are reported.
+const REPORTED_POLICIES: [DegradationPolicy; 8] = [
+    DegradationPolicy::Salience,
+    DegradationPolicy::Random,
+    DegradationPolicy::InverseSalience,
+    DegradationPolicy::WordSalience,
+    DegradationPolicy::WordMeanSalience,
+    DegradationPolicy::WordRandom,
+    DegradationPolicy::WordCommon,
+    DegradationPolicy::WordShort,
+];
+
+/// Policy pairs tested at each ratio. Pairs absent from a run are skipped.
+const COMPARISONS: [(DegradationPolicy, DegradationPolicy); 11] = [
+    (DegradationPolicy::Salience, DegradationPolicy::Random),
+    (DegradationPolicy::Salience, DegradationPolicy::InverseSalience),
+    (DegradationPolicy::WordSalience, DegradationPolicy::WordRandom),
+    (DegradationPolicy::WordSalience, DegradationPolicy::Salience),
+    (DegradationPolicy::WordSalience, DegradationPolicy::Random),
+    (DegradationPolicy::WordRandom, DegradationPolicy::Random),
+    (DegradationPolicy::WordMeanSalience, DegradationPolicy::WordSalience),
+    (DegradationPolicy::WordSalience, DegradationPolicy::WordCommon),
+    (DegradationPolicy::WordSalience, DegradationPolicy::WordShort),
+    (DegradationPolicy::WordCommon, DegradationPolicy::WordRandom),
+    (DegradationPolicy::WordShort, DegradationPolicy::WordRandom),
+];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PairedTestResult {
@@ -35,6 +64,10 @@ pub struct PairedTestResult {
     pub n: usize,
     pub significant_at_001: bool,
     pub significant_at_005: bool,
+    /// Mean of a - b, in raw F1.
+    pub mean_difference: f64,
+    /// Half-width of the 95% confidence interval on `mean_difference`.
+    pub ci95_half_width: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -116,6 +149,8 @@ pub fn paired_t_test(pairs: &[(f64, f64)]) -> Result<PairedTestResult, AnalysisE
         n,
         significant_at_001: p_value < 0.01,
         significant_at_005: p_value < 0.05,
+        mean_difference: mean_d,
+        ci95_half_width: 1.96 * se,
     })
 }
 
@@ -279,6 +314,7 @@ pub fn aggregate_by_policy_and_ratio(
 ) -> Vec<PolicyCurve> {
     let mut grouped: HashMap<(DegradationPolicy, u32), Vec<f64>> = HashMap::new();
     let mut em_grouped: HashMap<(DegradationPolicy, u32), Vec<f64>> = HashMap::new();
+    let mut survived: HashMap<(DegradationPolicy, u32), usize> = HashMap::new();
 
     for eval in evaluations {
         let Some(ratio) = eval.compression_ratio else {
@@ -289,6 +325,7 @@ pub fn aggregate_by_policy_and_ratio(
         // For now, just collect all F1 values
         let key = (eval.policy, (ratio.as_f32() * 1000.0) as u32);
         grouped.entry(key).or_default().push(eval.f1.as_f64());
+        *survived.entry(key).or_default() += usize::from(eval.answer_tokens_survived);
         em_grouped
             .entry(key)
             .or_default()
@@ -299,13 +336,7 @@ pub fn aggregate_by_policy_and_ratio(
             });
     }
 
-    let policies = [
-        DegradationPolicy::Salience,
-        DegradationPolicy::Random,
-        DegradationPolicy::InverseSalience,
-    ];
-
-    policies
+    REPORTED_POLICIES
         .iter()
         .map(|&policy| {
             let mut points: Vec<CurvePoint> = grouped
@@ -333,6 +364,9 @@ pub fn aggregate_by_policy_and_ratio(
                         },
                         mean_em,
                         n: f1_values.len(),
+                        answer_survival: survived
+                            .get(&(policy, *ratio_key))
+                            .map_or(0.0, |&count| count as f64 / f1_values.len() as f64),
                     }
                 })
                 .collect();
@@ -341,6 +375,7 @@ pub fn aggregate_by_policy_and_ratio(
 
             PolicyCurve { policy, points }
         })
+        .filter(|curve| !curve.points.is_empty())
         .collect()
 }
 
@@ -437,15 +472,10 @@ pub fn run_paired_tests(
     ratio_keys.sort();
     ratio_keys.dedup();
 
-    let comparisons = [
-        (DegradationPolicy::Salience, DegradationPolicy::Random, "Salience", "Random"),
-        (DegradationPolicy::Salience, DegradationPolicy::InverseSalience, "Salience", "InverseSalience"),
-    ];
-
     let mut results = Vec::new();
 
     for &rkey in &ratio_keys {
-        for &(policy_a, policy_b, label_a, label_b) in &comparisons {
+        for (policy_a, policy_b) in COMPARISONS {
             let pairs: Vec<(f64, f64)> = passage_means
                 .iter()
                 .filter(|((_, rk), _)| *rk == rkey)
@@ -462,8 +492,8 @@ pub fn run_paired_tests(
 
             let mut test = paired_t_test(&pairs)?;
             test.compression_ratio = rkey as f32 / 1000.0;
-            test.policy_a = label_a.to_owned();
-            test.policy_b = label_b.to_owned();
+            test.policy_a = format!("{policy_a:?}");
+            test.policy_b = format!("{policy_b:?}");
             results.push(test);
         }
     }
@@ -488,7 +518,7 @@ pub fn write_curves_csv(curves: &[PolicyCurve], path: &Path) -> Result<(), Analy
         message: e.to_string(),
     })?;
 
-    wtr.write_record(["policy", "compression_ratio", "mean_f1", "std_f1", "mean_em", "n"])
+    wtr.write_record(["policy", "compression_ratio", "mean_f1", "std_f1", "mean_em", "n", "answer_survival"])
         .map_err(|e| AnalysisError::Io {
             path: path.to_path_buf(),
             kind: std::io::ErrorKind::Other,
@@ -504,6 +534,7 @@ pub fn write_curves_csv(curves: &[PolicyCurve], path: &Path) -> Result<(), Analy
                 &format!("{:.4}", point.std_f1),
                 &format!("{:.4}", point.mean_em),
                 &point.n.to_string(),
+                &format!("{:.4}", point.answer_survival),
             ])
             .map_err(|e| AnalysisError::Io {
                 path: path.to_path_buf(),
@@ -547,6 +578,8 @@ pub fn write_tests_csv(tests: &[PairedTestResult], path: &Path) -> Result<(), An
         "n",
         "significant_001",
         "significant_005",
+        "mean_difference",
+        "ci95_half_width",
     ])
     .map_err(|e| AnalysisError::Io {
         path: path.to_path_buf(),
@@ -565,6 +598,8 @@ pub fn write_tests_csv(tests: &[PairedTestResult], path: &Path) -> Result<(), An
             &test.n.to_string(),
             &test.significant_at_001.to_string(),
             &test.significant_at_005.to_string(),
+            &format!("{:.4}", test.mean_difference),
+            &format!("{:.4}", test.ci95_half_width),
         ])
         .map_err(|e| AnalysisError::Io {
             path: path.to_path_buf(),
@@ -586,7 +621,7 @@ pub fn write_summary(
     baseline: (f64, f64),
     curves: &[PolicyCurve],
     tests: &[PairedTestResult],
-    convexity: &ConvexityTest,
+    convexity: &[(DegradationPolicy, ConvexityTest)],
     survival: &AnswerSurvivalAnalysis,
     path: &Path,
 ) -> Result<(), AnalysisError> {
@@ -634,12 +669,13 @@ pub fn write_summary(
         for pt in &curve.points {
             writeln!(
                 f,
-                "  {:.0}% removed: F1={:.4} (std={:.4}), EM={:.4}, n={}",
+                "  {:.0}% removed: F1={:.4} (std={:.4}), EM={:.4}, n={}, answer survived={:.1}%",
                 pt.compression_ratio * 100.0,
                 pt.mean_f1,
                 pt.std_f1,
                 pt.mean_em,
-                pt.n
+                pt.n,
+                pt.answer_survival * 100.0
             )
             .map_err(|e| AnalysisError::Io {
                 path: path.to_path_buf(),
@@ -662,10 +698,12 @@ pub fn write_summary(
     for test in tests {
         writeln!(
             f,
-            "  {:.0}% {} vs {}: t={:.3}, p={:.6}, d={:.3} {}",
+            "  {:.0}% {} vs {}: diff={:+.4} ±{:.4}, t={:.3}, p={:.6}, d={:.3} {}",
             test.compression_ratio * 100.0,
             test.policy_a,
             test.policy_b,
+            test.mean_difference,
+            test.ci95_half_width,
             test.t_statistic,
             test.p_value,
             test.cohens_d,
@@ -678,41 +716,27 @@ pub fn write_summary(
         })?;
     }
 
-    writeln!(f, "\nConvexity test:").map_err(|e| AnalysisError::Io {
-        path: path.to_path_buf(),
-        kind: e.kind(),
-        message: e.to_string(),
-    })?;
-    writeln!(
-        f,
-        "  Linear R2={:.4}, AIC={:.2}",
-        convexity.linear_r_squared, convexity.linear_aic
-    )
-    .map_err(|e| AnalysisError::Io {
-        path: path.to_path_buf(),
-        kind: e.kind(),
-        message: e.to_string(),
-    })?;
-    writeln!(
-        f,
-        "  Quadratic R2={:.4}, AIC={:.2}, leading coeff={:.4}",
-        convexity.quadratic_r_squared, convexity.quadratic_aic, convexity.quadratic_leading_coefficient
-    )
-    .map_err(|e| AnalysisError::Io {
-        path: path.to_path_buf(),
-        kind: e.kind(),
-        message: e.to_string(),
-    })?;
-    writeln!(
-        f,
-        "  ΔAIC={:.2}, convex={}",
-        convexity.delta_aic, convexity.is_convex
-    )
-    .map_err(|e| AnalysisError::Io {
-        path: path.to_path_buf(),
-        kind: e.kind(),
-        message: e.to_string(),
-    })?;
+    for (policy, test) in convexity {
+        write!(
+            f,
+            "\nConvexity test ({policy:?}):\n  \
+             Linear R2={:.4}, AIC={:.2}\n  \
+             Quadratic R2={:.4}, AIC={:.2}, leading coeff={:.4}\n  \
+             ΔAIC={:.2}, convex={}\n",
+            test.linear_r_squared,
+            test.linear_aic,
+            test.quadratic_r_squared,
+            test.quadratic_aic,
+            test.quadratic_leading_coefficient,
+            test.delta_aic,
+            test.is_convex
+        )
+        .map_err(|e| AnalysisError::Io {
+            path: path.to_path_buf(),
+            kind: e.kind(),
+            message: e.to_string(),
+        })?;
+    }
 
     writeln!(f, "\nAnswer survival analysis:").map_err(|e| AnalysisError::Io {
         path: path.to_path_buf(),
