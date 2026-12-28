@@ -99,5 +99,5 @@ uv run $E/reuse.py rank --work <folder>           # on tuning users: writes weig
 for step in replay-files pattern rank; do uv run $E/reuse.py $step --work <folder> --users test; done
 cargo run --release -p engram-sim --bin replay -- --events <folder>/test.events \
   --out <folder>/test-outcomes.csv --slope 5.92 --middle 1.265 --arms 1e12:0,40000:0,40000:16
-uv run $E/reuse.py compare --work <folder> --users test --settings 1e12:0 40000:0
+uv run $E/reuse.py compare --work <folder> --users test --settings 1000000000000:0 40000:0
 ```

@@ -1,0 +1,89 @@
+{
+  "users": 3830,
+  "chances": 9156393,
+  "uses": 144834,
+  "percent_needed_by_gap": {
+    "1-1": [
+      245992,
+      17.64
+    ],
+    "2-2": [
+      175518,
+      10.28
+    ],
+    "3-4": [
+      257276,
+      6.87
+    ],
+    "5-8": [
+      311060,
+      4.66
+    ],
+    "9-16": [
+      316392,
+      3.02
+    ],
+    "17-9999": [
+      551825,
+      1.51
+    ]
+  },
+  "percent_needed_by_uses": {
+    "1-1": [
+      1454386,
+      3.92
+    ],
+    "2-3": [
+      299598,
+      10.17
+    ],
+    "4-8": [
+      83143,
+      19.33
+    ],
+    "9-9999": [
+      20936,
+      37.75
+    ]
+  },
+  "fading: gap of 5 or more against 1": {
+    "ratio": 0.523,
+    "low": 0.482,
+    "high": 0.564,
+    "users": 739,
+    "uses": [
+      32338,
+      43395
+    ]
+  },
+  "order: 2 or more missed against 0 or 1, same uses and chances": {
+    "ratio": 0.67,
+    "low": 0.634,
+    "high": 0.707,
+    "users": 459,
+    "uses": [
+      14660,
+      31732
+    ]
+  },
+  "uses: 2 or more against 1, same missed": {
+    "ratio": 3.313,
+    "low": 3.153,
+    "high": 3.479,
+    "users": 1622,
+    "uses": [
+      54430,
+      57028
+    ]
+  },
+  "missed chances: 2 or more against 0 or 1, same gap": {
+    "ratio": 0.968,
+    "low": 0.915,
+    "high": 1.029,
+    "users": 671,
+    "uses": [
+      31927,
+      79531
+    ]
+  }
+}

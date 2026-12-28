@@ -363,7 +363,7 @@ def compare(work, name, first, second):
         with path.open() as file:
             for r in csv.DictReader(file):
                 if int(r["needed"]) >= 5:
-                    setting = r.get("ranker") or f"{float(r['fade_activity']):g}:{r['missed_ages']}"
+                    setting = r.get("ranker") or f"{r['fade_activity']}:{r['missed_ages']}"
                     share = 100 * int(r["found"]) / int(r["needed"])
                     found[int(r["budget"]), setting][int(r["person"])] = (share, int(r["found"]), int(r["needed"]))
     for budget in BUDGETS:
@@ -376,7 +376,7 @@ def compare(work, name, first, second):
         print(json.dumps({
             "budget": budget, "from": first, "to": second, "people": len(gain),
             "found": [round(float(v), 2) for v in both.mean(0)],
-            "gain": round(float(gain.mean()), 2), "low": round(float(low), 2), "high": round(float(high), 2),
+            "gain": round(float(gain.mean()), 2), "low": round(float(low), 3), "high": round(float(high), 3),
             "all needs together": [round(v, 2) for v in pooled],
         }))
 
