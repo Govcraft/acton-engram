@@ -90,13 +90,15 @@ class Replay:
             for stem in stems:
                 ids = (numbers.setdefault(s, len(numbers)) for s in stem)
                 file.write(" ".join(map(str, ids)) + "\n")
-        words = keywords(stems, rarity)
         for share in (0, 0.25, 0.5):
-            joined = vectors
-            if share:
-                joined = np.hstack([vectors * math.sqrt(1 - share), words * math.sqrt(share)])
             name = path.with_name(path.name + (f"-words{share}" if share else ""))
-            joined.astype("<f4").tofile(name.with_suffix(name.suffix + ".vectors"))
+            with name.with_suffix(name.suffix + ".vectors").open("wb") as file:
+                for start in range(0, len(stems), 50_000):  # all at once is too much memory
+                    joined = vectors[start : start + 50_000]
+                    if share:
+                        words = keywords(stems[start : start + 50_000], rarity)
+                        joined = np.hstack([joined * math.sqrt(1 - share), words * math.sqrt(share)])
+                    joined.astype("<f4").tofile(file)
             lines = [f"D {joined.shape[1]}", *self.lines]
             name.with_suffix(name.suffix + ".events").write_text("\n".join(lines) + "\n")
         print(f"{path.name}: {sum(l[0] == 'U' for l in self.lines)} memories, {len(self.texts)} texts")
@@ -128,7 +130,7 @@ def keywords(stems, rarity):
     unseen = max(rarity.values())
     vectors = np.zeros((len(stems), PLACES), "<f4")
     for row, stem in zip(vectors, stems):
-        for s in set(stem):
+        for s in sorted(set(stem)):  # in one order, so sums round alike
             number = zlib.crc32(s.encode())
             row[number % PLACES] += rarity.get(s, unseen) * (1 if number & 0x80000000 else -1)
     lengths = np.linalg.norm(vectors, axis=1, keepdims=True)
