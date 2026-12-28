@@ -1,5 +1,6 @@
 use alloc::string::String;
 use core::fmt;
+use core::str::FromStr;
 
 /// The text of a gist or a piece. It is never blank.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -58,10 +59,10 @@ impl TryFrom<String> for MemoryText {
     }
 }
 
-impl TryFrom<&str> for MemoryText {
-    type Error = InvalidMemoryText;
+impl FromStr for MemoryText {
+    type Err = InvalidMemoryText;
 
-    fn try_from(text: &str) -> Result<Self, Self::Error> {
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         Self::new(text)
     }
 }
