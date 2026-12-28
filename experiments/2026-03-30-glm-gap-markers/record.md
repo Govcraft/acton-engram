@@ -56,12 +56,27 @@ From [`figures-2026-12-28.txt`](../figures-2026-12-28.txt). Salience order, as a
 
 The last row reads the standard salience curve at the same number of context tokens, by straight-line interpolation between the measured levels. At every level, spending the markers' tokens on keeping more of the passage did at least as well as the markers. GLM's tokenizer may split ` _ ` into more than one token, which would make the markers cost more, not less.
 
+**Llama's scores helped more with markers.** Salience over random removal, in points of each condition's own full-text score [bootstrap 95% interval]:
+
+| Removed | 10% | 25% | 50% | 75% | 90% |
+|---|---|---|---|---|---|
+| Standard | -2.9 [-5.2, -0.5] | -1.5 [-4.5, 1.6] | +4.6 [1.5, 7.8] | +2.3 [-0.2, 4.9] | +1.5 [-0.4, 3.4] |
+| Instruction only | -3.5 [-6.0, -1.0] | -0.0 [-3.0, 3.0] | +4.4 [1.1, 7.6] | +2.4 [-0.1, 5.0] | +1.0 [-0.9, 3.0] |
+| Markers | +2.9 [1.0, 4.8] | +9.0 [6.4, 11.6] | +7.8 [4.6, 11.0] | +3.4 [0.7, 6.3] | +1.2 [-0.9, 3.4] |
+| Markers minus standard, same passages | +5.8 [3.4, 8.2] | +10.5 [7.7, 13.4] | +3.2 [0.5, 6.0] | +1.1 [-1.4, 3.6] | -0.3 [-2.2, 1.7] |
+
+With markers, salience order beat random at every level except 90%. The markers widened its lead clearly at 10%, 25% and 50%. The instruction without markers did not change the lead clearly at any level. Extra context does not explain it: random order got slightly more markers, and slightly more context with them, than salience order at every level (for example 29.2 markers against 25.5 at 25% removal).
+
+This comparison was made on 2026-12-28, after the results were known, so it is exploratory.
+
 ## Limits
 
 - The markers and the instruction-only prompt differ in wording, so the gain from markers mixes the markers with the prompt.
 - No condition gave the standard prompt the markers' token budget. The interpolation above is an estimate, not a run.
 - The GLM build is unknown.
+- Why markers help salience order more than random order was not tested.
 
 ## Corrections
 
 - **2026-12-28.** The notes call the markers "minimal" in cost ("one token per contiguous gap") and say they gave the largest effect in the experiment. Per removal level, they did give the largest gain. But at 25% removal the markers added about 22% to the surviving tokens, and at 50% about 47%. Measured at the same context length, keeping more of the passage did as well or better at every level. The notes' table also labels each figure F1; each is a share of that condition's full-text score.
+- **2026-12-28, later the same day.** The first version of this record gave results for salience order only, so it did not show that the lead over random grew with markers. The table is now above.

@@ -65,7 +65,7 @@ From [`figures-2026-12-28.txt`](../figures-2026-12-28.txt). Full-text F1 0.839. 
 | Whole words, least surprising first | 81.0% | 54.4% |
 | Whole words, random | 78.9% | 46.5% |
 | Tokens, least surprising first | 72.6% | 47.5% |
-| Tokens, random | 75.6% | 43.0% |
+| Tokens, random | 75.6% | 43.1% |
 
 | Margin, points [bootstrap 95% interval] | 25% removed | 50% removed |
 |---|---|---|

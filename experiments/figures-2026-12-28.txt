@@ -170,6 +170,44 @@ Flags changed by the fix: 338 of 25000 degraded passages, in 99 distinct passage
      75%                27.8                      72.6%                43.0%        34.1%        44.8%
      90%                12.9                      83.6%                18.4%        22.2%        23.4%
 
+== Gap markers by policy (R3) ==
+  policy            removed  markers per passage  context with markers
+  InverseSalience      10%                12.9                98.4%
+  InverseSalience      25%                28.0                93.1%
+  InverseSalience      50%                36.3                73.4%
+  InverseSalience      75%                26.4                42.1%
+  InverseSalience      90%                13.4                18.7%
+  Random               10%                14.0                99.1%
+  Random               25%                29.2                93.9%
+  Random               50%                38.9                75.1%
+  Random               75%                29.6                44.2%
+  Random               90%                14.8                19.6%
+  Salience             10%                12.4                98.0%
+  Salience             25%                25.5                91.5%
+  Salience             50%                35.8                73.1%
+  Salience             75%                27.8                43.0%
+  Salience             90%                12.9                18.4%
+
+== Change in salience's margin over random, against GLM's standard prompt (R2), points [95% interval] ==
+R3 GLM-4.7-flash, gap markers
+     10%: +5.8 [3.4, 8.2]
+     25%: +10.5 [7.7, 13.4]
+     50%: +3.2 [0.5, 6.0]
+     75%: +1.1 [-1.4, 3.6]
+     90%: -0.3 [-2.2, 1.7]
+R4 GLM-4.7-flash, instruction only
+     10%: -0.6 [-2.1, 0.7]
+     25%: +1.5 [-0.2, 3.3]
+     50%: -0.2 [-2.1, 1.8]
+     75%: +0.2 [-1.6, 1.9]
+     90%: -0.5 [-2.2, 1.2]
+R5 GLM-4.7-flash, reconstruction prompt and markers
+     10%: +7.6 [5.0, 10.3]
+     25%: +9.5 [6.8, 12.5]
+     50%: +1.5 [-1.5, 4.4]
+     75%: +0.8 [-1.7, 3.2]
+     90%: -1.8 [-3.8, 0.3]
+
 == Whole-word runs on Gemma 4 (Phases 5 and 6) ==
   full-text F1 = 0.8387 (n=250)
   policy            removed   mean F1   share of full text
