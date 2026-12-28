@@ -1,0 +1,249 @@
+use std::fs;
+
+use acton_engram::{Activity, Credit, MissedChance, TokenCount, Verdict};
+use acton_reactive::prelude::*;
+use acton_test::prelude::acton_test;
+use engram_actor::{Advance, Forget, Form, JournalError, Refused, Settle, Wake, replay};
+
+use crate::common::{
+    Failure, Place, START, TestResult, cue, dinner, refused, settings, tell, trace,
+};
+
+fn booking() -> Result<Wake, Failure> {
+    Ok(Wake {
+        cue: cue(1.0, 0.0)?,
+        budget: TokenCount::new(100),
+    })
+}
+
+#[acton_test]
+async fn words_of_a_forgotten_engram_leave_the_disk_at_once() -> TestResult {
+    let place = Place::new(settings(8)?)?;
+    let mut app = ActonApp::launch_async().await;
+    let actor = place.start(&mut app).await;
+    let first = tell(&actor, Form::new(dinner()?)?).await?.id;
+    let kept = tell(&actor, Form::new(dinner()?)?).await?.id;
+    assert_eq!(place.journal()?.matches("peanuts").count(), 2);
+
+    tell(&actor, Forget { id: first }).await?;
+    assert_eq!(place.journal()?.matches("peanuts").count(), 1);
+
+    // The rewritten journal still leads to the same memory, and grows on.
+    let awake = tell(&actor, booking()?).await?;
+    let ids: Vec<_> = awake.engrams.iter().map(|engram| &engram.id).collect();
+    assert_eq!(ids, [&kept]);
+    actor.stop().await?;
+    let actor = place.start(&mut app).await;
+    assert_eq!(tell(&actor, booking()?).await?.engrams, awake.engrams);
+    Ok(app.shutdown_all().await?)
+}
+
+#[acton_test]
+async fn words_that_faded_leave_the_disk_when_the_journal_is_next_opened() -> TestResult {
+    let place = Place::new(settings(8)?)?;
+    let mut app = ActonApp::launch_async().await;
+    let actor = place.start(&mut app).await;
+    tell(&actor, Form::new(dinner()?)?).await?;
+    tell(
+        &actor,
+        Advance {
+            by: Activity::new(20.0)?,
+        },
+    )
+    .await?;
+    let before = tell(&actor, booking()?).await?;
+    assert_eq!(before.engrams[0].silent, 1);
+    actor.stop().await?;
+    assert!(place.journal()?.contains("it rained"));
+
+    let actor = place.start(&mut app).await;
+    let after = tell(&actor, booking()?).await?;
+    assert_eq!(after.engrams, before.engrams);
+    assert!(!place.journal()?.contains("it rained"));
+    assert!(place.journal()?.contains("peanuts"));
+    Ok(app.shutdown_all().await?)
+}
+
+#[acton_test]
+async fn journal_can_only_be_open_once() -> TestResult {
+    let place = Place::new(settings(8)?)?;
+    let mut app = ActonApp::launch_async().await;
+    let first = place.start(&mut app).await;
+    let second = place.start(&mut app).await;
+    tell(&first, Form::new(dinner()?)?).await?;
+
+    let in_use = Refused::Journal(JournalError::InUse { path: place.path() });
+    assert_eq!(refused(&second, booking()?).await?, in_use);
+    // Reading alone needs no lock.
+    assert_eq!(replay(place.path())?.traces().count(), 3);
+
+    first.stop().await?;
+    assert_eq!(tell(&second, booking()?).await?.engrams.len(), 1);
+    Ok(app.shutdown_all().await?)
+}
+
+#[acton_test]
+async fn journal_is_not_opened_with_other_settings() -> TestResult {
+    let mut place = Place::new(settings(8)?)?;
+    let mut app = ActonApp::launch_async().await;
+    let actor = place.start(&mut app).await;
+    tell(&actor, Form::new(dinner()?)?).await?;
+    actor.stop().await?;
+
+    let made_with = std::mem::replace(&mut place.settings, settings(9)?);
+    let other = Refused::Journal(JournalError::OtherSettings { path: place.path() });
+    let actor = place.start(&mut app).await;
+    assert_eq!(refused(&actor, booking()?).await?, other);
+    actor.stop().await?;
+
+    place.settings = made_with;
+    let actor = place.start(&mut app).await;
+    assert_eq!(tell(&actor, booking()?).await?.engrams.len(), 1);
+    Ok(app.shutdown_all().await?)
+}
+
+/// Plays every kind of call, with every kind of value in them.
+async fn everything(place: &Place) -> TestResult {
+    let mut app = ActonApp::launch_async().await;
+    let actor = place.start(&mut app).await;
+    let first = tell(&actor, Form::new(dinner()?)?).await?.id;
+    place.clock.set(START + 1_000);
+    tell(
+        &actor,
+        Advance {
+            by: Activity::new(0.1)?,
+        },
+    )
+    .await?;
+
+    let awake = tell(&actor, booking()?).await?;
+    let verdicts = awake.traces().map(|trace| trace.id.clone()).zip([
+        Verdict::Used(Credit::new(0.3)?),
+        Verdict::Unused(MissedChance::new(0.7)?),
+        Verdict::Unchecked,
+    ]);
+    let settle = Settle {
+        ticket: awake.ticket.clone(),
+        verdicts: verdicts.collect(),
+    };
+    tell(&actor, settle).await?;
+
+    let nuts = trace("Ana carries an \"EpiPen\" 💉", cue(0.2, 0.9)?, 3.3)?
+        .also_woken_by(cue(-0.4, 1.0e-7)?);
+    let until = acton_engram::Time::from_unix_millis(START + 9_000)?;
+    let lunch = acton_engram::NewEngram::new(trace("Lunch", cue(0.9, 0.3)?, 2.0)?, nuts)
+        .with(trace("the table is booked", cue(0.8, 0.1)?, 1.0)?.until(until))?
+        .replacing(first);
+    let form = Form::new(lunch)?.alongside(awake.ticket);
+    let second = tell(&actor, form).await?.id;
+
+    place.clock.set(START + 10_000);
+    tell(&actor, Advance { by: Activity::NONE }).await?;
+    let third = tell(&actor, Form::new(dinner()?)?).await?.id;
+    tell(&actor, Forget { id: second }).await?;
+    assert_eq!(tell(&actor, booking()?).await?.engrams[0].id, third);
+    Ok(app.shutdown_all().await?)
+}
+
+/// The recorded file is in the repository. If this test fails on one kind of
+/// machine only, the two would remember different things. If it fails on all of
+/// them, journals from before can't be opened any more: raise the format's
+/// number, and record again by copying the new file over the old one.
+#[acton_test]
+async fn journal_recorded_on_another_machine_is_written_and_read_the_same() -> TestResult {
+    let recorded = include_str!("../recorded/every-call.jsonl");
+    let place = Place::new(settings(8)?)?;
+    everything(&place).await?;
+    let written = format!("{}/every-call.jsonl", env!("CARGO_TARGET_TMPDIR"));
+    fs::write(&written, place.journal()?)?;
+    assert!(place.journal()? == recorded, "compare it with {written}");
+    assert_eq!(replay(&written)?.traces().count(), 3);
+    Ok(())
+}
+
+#[acton_test]
+async fn journal_that_was_changed_by_hand_is_not_believed() -> TestResult {
+    let place = Place::new(settings(8)?)?;
+    everything(&place).await?;
+    let journal = place.journal()?;
+
+    let edited = journal.replace(r#"{"used":0.3}"#, r#"{"used":0.4}"#);
+    assert_ne!(edited, journal);
+    fs::write(place.path(), &edited)?;
+    let settled = journal.lines().position(|line| line.contains("settle"));
+    let line = settled.ok_or("nothing was settled")? + 2;
+    let path = place.path();
+    assert_eq!(
+        replay(&path).err(),
+        Some(JournalError::Diverged {
+            path: path.clone(),
+            line
+        })
+    );
+
+    fs::write(&path, journal.replace("advance", "retreat"))?;
+    assert!(matches!(
+        replay(&path),
+        Err(JournalError::Unreadable { line: 3, .. })
+    ));
+    Ok(())
+}
+
+/// Returns the fingerprint that begins every line but the first.
+fn fingerprint(line: &str) -> Option<&str> {
+    line.strip_prefix(r#"{"after":""#)?.get(..16)
+}
+
+#[acton_test]
+async fn journal_cut_off_at_any_byte_holds_exactly_the_calls_that_were_written() -> TestResult {
+    let place = Place::new(settings(8)?)?;
+    everything(&place).await?;
+    let journal = fs::read(place.path())?;
+    let text = String::from_utf8(journal.clone())?;
+    let settings_end = text.find('\n').ok_or("no settings")? + 1;
+
+    let mut app = ActonApp::launch_async().await;
+    for cut in settings_end..journal.len() {
+        fs::write(place.path(), &journal[..cut])?;
+        let actor = place.start(&mut app).await;
+        tell(&actor, Advance { by: Activity::NONE }).await?;
+        actor.stop().await?;
+
+        // The new call follows the same results as the call that was cut off.
+        let whole = String::from_utf8_lossy(&journal[..cut])
+            .matches('\n')
+            .count();
+        let again = place.journal()?;
+        assert_eq!(again.lines().count(), whole + 1, "cut at byte {cut}");
+        assert_eq!(
+            again.lines().last().and_then(fingerprint),
+            text.lines().nth(whole).and_then(fingerprint),
+            "cut at byte {cut}"
+        );
+    }
+
+    // Without its settings a journal can't be used, and isn't written over.
+    for cut in [0, 1, settings_end - 1] {
+        fs::write(place.path(), &journal[..cut])?;
+        let actor = place.start(&mut app).await;
+        assert!(matches!(
+            refused(&actor, booking()?).await?,
+            Refused::Journal(JournalError::Unreadable { line: 1, .. })
+        ));
+        assert_eq!(fs::read(place.path())?, &journal[..cut]);
+        actor.stop().await?;
+    }
+    Ok(app.shutdown_all().await?)
+}
+
+#[cfg(unix)]
+#[acton_test]
+async fn only_the_owner_can_read_the_journal() -> TestResult {
+    use std::os::unix::fs::PermissionsExt;
+
+    let place = Place::new(settings(8)?)?;
+    everything(&place).await?;
+    let mode = fs::metadata(place.path())?.permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+    Ok(())
+}

@@ -481,3 +481,153 @@ fn read_random(text: &str) -> Result<RandomBytes, BadRecord> {
         .map(RandomBytes::new)
         .map_err(|_| BadRecord("there aren't ten random bytes".to_owned()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::collection::vec;
+    use proptest::option;
+    use proptest::prelude::*;
+
+    fn time() -> impl Strategy<Value = Time> {
+        (0..=Time::MAX.as_unix_millis())
+            .prop_filter_map("a valid time", |millis| Time::from_unix_millis(millis).ok())
+    }
+
+    fn random() -> impl Strategy<Value = RandomBytes> {
+        any::<[u8; RandomBytes::LEN]>().prop_map(RandomBytes::new)
+    }
+
+    fn activity() -> impl Strategy<Value = Activity> {
+        (0.0..=f64::MAX).prop_filter_map("a valid activity", |value| Activity::new(value).ok())
+    }
+
+    fn embedding() -> impl Strategy<Value = Embedding> {
+        vec(proptest::num::f32::ANY, 1..6)
+            .prop_filter_map("a valid embedding", |values| Embedding::new(values).ok())
+    }
+
+    fn engram_id() -> impl Strategy<Value = EngramId> {
+        (time(), random()).prop_filter_map("a valid ID", |(time, random)| {
+            EngramId::new(time, random).ok()
+        })
+    }
+
+    fn ticket() -> impl Strategy<Value = Ticket> {
+        (time(), random()).prop_filter_map("a valid ticket", |(time, random)| {
+            Ticket::new(time, random).ok()
+        })
+    }
+
+    fn trace() -> impl Strategy<Value = NewTrace> {
+        let viscosity = (f64::MIN_POSITIVE..=f64::MAX)
+            .prop_filter_map("a valid viscosity", |value| Viscosity::new(value).ok());
+        let text = any::<String>().prop_filter_map("some words", |text| MemoryText::new(text).ok());
+        let cues = (embedding(), vec(embedding(), 0..3));
+        (text, cues, any::<u32>(), viscosity).prop_map(
+            |(text, (first, more), tokens, viscosity)| {
+                let trace = NewTrace::new(text, first, TokenCount::new(tokens), viscosity);
+                more.into_iter().fold(trace, NewTrace::also_woken_by)
+            },
+        )
+    }
+
+    fn detail() -> impl Strategy<Value = NewDetail> {
+        (trace(), option::of(time())).prop_map(|(trace, ends_at)| match ends_at {
+            Some(ends_at) => trace.until(ends_at),
+            None => trace.into(),
+        })
+    }
+
+    fn engram() -> impl Strategy<Value = NewEngram> {
+        let details = (detail(), vec(detail(), 0..4));
+        (trace(), details, option::of(engram_id())).prop_filter_map(
+            "a valid engram",
+            |(gist, (first, more), replaces)| {
+                let engram = more
+                    .into_iter()
+                    .try_fold(NewEngram::new(gist, first), NewEngram::with)
+                    .ok()?;
+                Some(match replaces {
+                    Some(old) => engram.replacing(old),
+                    None => engram,
+                })
+            },
+        )
+    }
+
+    fn verdict() -> impl Strategy<Value = Verdict> {
+        prop_oneof![
+            Just(Verdict::Unchecked),
+            (0.0..=1.0).prop_filter_map("a valid credit", |value| {
+                Credit::new(value).ok().map(Verdict::Used)
+            }),
+            (0.0..=1.0).prop_filter_map("a valid chance", |value| {
+                MissedChance::new(value).ok().map(Verdict::Unused)
+            }),
+        ]
+    }
+
+    fn command() -> impl Strategy<Value = Command> {
+        let judged = (engram_id(), any::<u16>(), verdict()).prop_map(|(id, number, verdict)| {
+            (TraceId::new(id, TraceNumber::new(number)), verdict)
+        });
+        prop_oneof![
+            (ticket(), embedding(), any::<u32>()).prop_map(|(ticket, cue, budget)| Command::Wake {
+                ticket,
+                cue,
+                budget: TokenCount::new(budget),
+            }),
+            (ticket(), vec(judged, 0..4))
+                .prop_map(|(ticket, verdicts)| Command::Settle(Settle { ticket, verdicts })),
+            (random(), engram(), option::of(ticket())).prop_map(|(random, engram, alongside)| {
+                Command::Form {
+                    random,
+                    engram: Box::new(engram),
+                    alongside,
+                }
+            }),
+            engram_id().prop_map(|id| Command::Forget { id }),
+            Just(Command::Advance),
+        ]
+    }
+
+    proptest! {
+        #[test]
+        fn every_call_reads_back_exactly(
+            digest in any::<u64>(),
+            (time, activity) in (time(), activity()),
+            command in command(),
+        ) {
+            let (digest, now) = (Digest::from_u64(digest), Now::new(time, activity));
+            let line = serde_json::to_string(&EntryRecord::new(digest, now, &command))?;
+            prop_assert!(!line.contains('\n'), "a call has to fit on one line");
+            let read = serde_json::from_str::<EntryRecord>(&line)?.read();
+            prop_assert_eq!(read, Ok((digest, now, command)));
+        }
+
+        #[test]
+        fn embedding_keeps_every_bit(embedding in embedding()) {
+            let bits = |embedding: &Embedding| -> Vec<u32> {
+                embedding.as_slice().iter().map(|value| value.to_bits()).collect()
+            };
+            let read = read_embedding(&write_embedding(&embedding));
+            prop_assert_eq!(read.as_ref().map(bits), Ok(bits(&embedding)));
+        }
+    }
+
+    #[test]
+    fn journal_from_a_newer_version_is_not_guessed_at() -> Result<(), Box<dyn Error>> {
+        let recorded = include_str!("../../tests/recorded/every-call.jsonl");
+        let header = recorded.lines().next().unwrap_or_default();
+        let newer = header.replace("\"format\":1", "\"format\":2");
+        let read = serde_json::from_str::<HeaderRecord>(&newer)?.read();
+        assert_eq!(
+            read.err(),
+            Some(BadRecord(
+                "it has format 2, and this version reads format 1".to_owned()
+            ))
+        );
+        Ok(())
+    }
+}

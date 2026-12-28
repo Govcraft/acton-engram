@@ -1,6 +1,150 @@
 //! An actor that owns one [`acton_engram::Memory`].
 //!
-//! mods below
+//! `acton-engram` is plain Rust with no clock, randomness or files. This crate
+//! adds an owner that has all three, on top of
+//! [`acton_reactive`](https://docs.rs/acton-reactive). One actor runs one
+//! memory, such as that of a person or a project. Memories share nothing, so any
+//! number of them can run side by side.
+//!
+//! # Messages
+//!
+//! | Message | Reply | What it does |
+//! |---|---|---|
+//! | [`Form`] | [`Formed`] | Forms an engram |
+//! | [`Wake`] | [`Awake`] | Wakes what a cue brings back, and gives a [`Ticket`] |
+//! | [`Settle`] | [`Settlement`] | Uses the ticket to credit what helped |
+//! | [`Forget`] | [`Changes`] | Removes an engram, and its words from the disk |
+//! | [`Advance`] | [`Changes`] | Adds activity, and carries out the fading |
+//!
+//! Every reply is a [`Result`], whose error is [`Refused`]. The actor finishes
+//! each message before it takes the next.
+//!
+//! # Tickets
+//!
+//! What woke can't be copied, so that nothing is credited twice. Messages between
+//! actors have to be copied. The actor therefore keeps what woke, sends a copy of
+//! the text, and gives a [`Ticket`] for the rest. The first use of a ticket
+//! counts, and later ones are refused.
+//!
+//! A ticket that is never used leaves the memory as it was. The actor keeps the
+//! newest ones, up to [`Settings::most_tickets`]. Tickets still work after a
+//! restart.
+//!
+//! # The journal
+//!
+//! Everything the memory is told goes into a file before it is carried out: the
+//! settings first, and then each call with its time, activity and random bytes.
+//! After a restart the actor makes the same calls again, which gives the same
+//! memory. A change is on the disk before the caller gets an answer.
+//!
+//! The same file makes an experiment repeatable. [`replay`] turns it into a
+//! memory with no actor involved. Each line also has a fingerprint of all the
+//! results before it, so a version of `acton-engram` that would remember
+//! something else is noticed, and not used.
+//!
+//! What to know before relying on it:
+//!
+//! - **The journal only grows.** Opening it repeats every call, so it takes longer
+//!   the longer the memory has been in use.
+//! - **Cues outlive words.** When an engram is forgotten, its words are removed
+//!   from the journal before the caller gets an answer. The words of traces that
+//!   faded are removed at the next [`Forget`] or when the journal is next opened.
+//!   The embeddings stay in both cases, because earlier results depend on them,
+//!   and part of a text can sometimes be guessed from its embedding. To remove
+//!   everything, delete the file.
+//! - **An answer can be lost.** If [`ask`](acton_reactive::prelude::ActorHandleInterface::ask)
+//!   times out, or the answer is [`Refused::Journal`], the message may still have
+//!   been carried out. Settling again is safe. Forming again can make a second
+//!   engram.
+//!
+//! # Example
+//!
+//! ```
+//! use std::num::NonZeroUsize;
+//!
+//! use acton_engram::{
+//!     Activity, CreditTotal, Curve, Embedding, EmbeddingLength, FadeSettings, Hops, MemoryText,
+//!     NewEngram, NewTrace, Probability, Rules, Strength, TokenCount, Viscosity, WakeSettings,
+//! };
+//! use acton_reactive::prelude::*;
+//! use engram_actor::{Advance, Form, Home, MemoryActor, Settings, Settle, Wake};
+//!
+//! #[acton_actor]
+//! struct Memories;
+//!
+//! # fn rules() -> anyhow::Result<Rules> {
+//! #     let traces = FadeSettings {
+//! #         fade_activity: Activity::new(8_000.0)?,
+//! #         curve: Curve::EXPONENTIAL,
+//! #         formed: Strength::ONE,
+//! #         floor: Strength::new(0.05)?,
+//! #         boost: Strength::new(0.5)?,
+//! #         boost_halves_at: CreditTotal::new(5.0)?,
+//! #         ceiling: Strength::new(1.5)?,
+//! #     };
+//! #     let associations = FadeSettings {
+//! #         formed: Strength::new(0.5)?,
+//! #         ceiling: Strength::ONE,
+//! #         ..traces.clone()
+//! #     };
+//! #     let waking = WakeSettings {
+//! #         slope: 12.0,
+//! #         middle: 0.7,
+//! #         hops: Hops::new(1)?,
+//! #         ease: 0.0,
+//! #         least_probability: Probability::new(0.1)?,
+//! #         missed_chance: Activity::NONE,
+//! #         embedding_length: EmbeddingLength::new(2)?,
+//! #     };
+//! #     Ok(Rules::new(traces, associations, waking)?)
+//! # }
+//! #[acton_main]
+//! async fn main() -> anyhow::Result<()> {
+//!     # let folder = tempfile::tempdir()?;
+//!     # let path = folder.path().join("ana.jsonl");
+//!     // `rules()` is yours to write. The example in acton-engram shows every setting.
+//!     let settings = Settings {
+//!         rules: rules()?,
+//!         most_tickets: NonZeroUsize::new(16).unwrap_or(NonZeroUsize::MIN),
+//!     };
+//!     let ana = MemoryActor::blueprint(Home::new(path, settings));
+//!
+//!     // The supervisor starts the memory again if it ever stops.
+//!     let mut app = ActonApp::launch_async().await;
+//!     let memories = app
+//!         .new_supervisor::<Memories>(SupervisionStrategy::OneForOne)
+//!         .start()
+//!         .await;
+//!     let config = ActorConfig::for_supervised_child("ana", memories.clone(), Some(app.broker()))?;
+//!     let mut child = memories.supervise_with::<MemoryActor, _>(&app, config, ana).await?;
+//!     let memory = child.wait_running().await?;
+//!
+//!     let dinner = NewTrace::new(
+//!         MemoryText::new("Dinner at the Thai place on 5th")?,
+//!         Embedding::new(vec![1.0, 0.1])?,
+//!         TokenCount::new(9),
+//!         Viscosity::new(4.0)?,
+//!     );
+//!     let allergy = NewTrace::new(
+//!         MemoryText::new("Ana is allergic to peanuts")?,
+//!         Embedding::new(vec![0.1, 1.0])?,
+//!         TokenCount::new(6),
+//!         Viscosity::new(16.0)?,
+//!     );
+//!     memory.ask(Form::new(NewEngram::new(dinner, allergy))?).await??;
+//!
+//!     // A message of 350 tokens arrives, about booking a table.
+//!     memory.ask(Advance { by: Activity::new(350.0)? }).await??;
+//!     let cue = Embedding::new(vec![1.0, 0.0])?;
+//!     let awake = memory.ask(Wake { cue, budget: TokenCount::new(100) }).await??;
+//!     assert_eq!(awake.engrams[0].details[0].text.as_str(), "Ana is allergic to peanuts");
+//!
+//!     // Show the text to the model, and then settle what woke.
+//!     memory.ask(Settle::unchecked(awake.ticket)).await??;
+//!     app.shutdown_all().await
+//! }
+//! ```
+
 mod actor;
 mod command;
 mod digest;
