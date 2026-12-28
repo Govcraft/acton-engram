@@ -68,6 +68,10 @@ The unit became a phrase because dropping tokens breaks up names and numbers, wh
 | 2026-12-28 | An association has the viscosity of its more viscous end | A costly detail shouldn't outlive the way to it | [plan](plans/2026-12-28-engram-as-primitive.md) |
 | 2026-12-28 | A gist fades by itself, but stays for as long as any detail does | People remember that something happened after they have lost the details | [plan](plans/2026-12-28-engram-as-primitive.md) |
 | 2026-12-28 | One actor will own each memory, in a separate crate on top of acton-reactive. The primitive stays plain synchronous Rust | Separate memories can then run side by side. Actors inside a memory would let the order of messages change what is remembered, and runs could no longer be repeated | notes |
+| 2026-12-28 | The actor saves what the memory was told, not what it holds, and replays it after a restart | `acton-engram` gives the same memory for the same calls, so nothing in it had to change, and the same file makes a run repeatable. The cost is a file that only grows and a restart that takes longer with use | [plan](plans/2026-12-28-engram-actor.md) |
+| 2026-12-28 | Each line of that file carries a fingerprint of all results before it | A later version of `acton-engram` that remembers something else from the same calls is noticed, and never used by accident | [plan](plans/2026-12-28-engram-actor.md) |
+| 2026-12-28 | The actor keeps what woke and hands out a ticket that counts once. Unused tickets are dropped by number, oldest first | Actor messages have to be cloneable and what woke must not be. A number needs no timer, and replays the same way | [plan](plans/2026-12-28-engram-actor.md) |
+| 2026-12-28 | Words of a forgotten engram are removed from the file at once, and faded words when it is next opened. Embeddings stay | Replay needs the cues and never the words. Part of a text can sometimes be guessed from its embedding, so this isn't full removal | [plan](plans/2026-12-28-engram-actor.md) |
 
 ### Who proposed what
 
@@ -78,7 +82,7 @@ From the notes, for 2026-12-28. "Owner" is the project's owner and "assistant" i
 | Owner | The original idea: memories that are mortal by default, last by being used, and are rebuilt by the model on reading (written down by April 2026) |
 | Owner | Viscosity; partial memories as central to the thesis; credit by the probability of need; vetoes; context tokens as the scarce resource; no clock or randomness in the crate; a native add-on instead of MCP; no pass mark without a basis; obligations as a later step |
 | Owner | What an engram is: "the remembered pattern of associations dormant until triggered back into existence"; that this must be the crate's primitive; that the compiler should enforce it; actors, so that it can scale |
-| Assistant | Spreading by the best route; silent details that keep their cues; the types that enforce the rules; keeping actors outside the primitive |
+| Assistant | Spreading by the best route; silent details that keep their cues; the types that enforce the rules; keeping actors outside the primitive; the journal of calls, its fingerprints and the tickets |
 | Assistant | Basing viscosity on the cost of forgetting; keeping its levels outside the crate; checking credit by removing the piece; the list of vetoes; word commonness as an order for fading, after the Gemma results |
 | Assistant, on the owner's condition that a model's own report is not used | Activity instead of real time, and missed chances |
 | Both | Shrinking credit and the curve setting: the owner pointed to FadeMem and the assistant changed its formula |

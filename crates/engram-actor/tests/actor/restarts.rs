@@ -7,7 +7,8 @@ use acton_engram::{Activity, RandomBytes, TokenCount};
 use acton_reactive::prelude::*;
 use acton_test::prelude::acton_test;
 use engram_actor::{
-    Advance, Form, Home, JournalError, MemoryActor, NoRandomness, Randomness, Refused, Settle, Wake,
+    Advance, Forget, Form, Home, JournalError, MemoryActor, NoRandomness, Randomness, Refused,
+    Settle, Wake,
 };
 
 use crate::common::{
@@ -116,6 +117,34 @@ async fn journal_that_could_not_be_opened_is_tried_again() -> TestResult {
     fs::create_dir(&folder)?;
     tell(&actor, Form::new(dinner()?)?).await?;
     assert_eq!(tell(&actor, booking()?).await?.engrams.len(), 1);
+    Ok(app.shutdown_all().await?)
+}
+
+#[acton_test]
+async fn memory_is_read_again_after_a_write_that_failed() -> TestResult {
+    let place = Place::new(settings(8)?)?;
+    let (here, away) = (
+        place.path().with_file_name("here"),
+        place.path().with_file_name("away"),
+    );
+    fs::create_dir(&here)?;
+    let home = Home::new(here.join("memory.jsonl"), place.settings.clone());
+    let mut app = ActonApp::launch_async().await;
+    let actor = start(&mut app, home).await;
+    let id = tell(&actor, Form::new(dinner()?)?).await?.id;
+
+    // The call is written, and then the words can't be removed.
+    fs::rename(&here, &away)?;
+    let failed = refused(&actor, Forget { id }).await?;
+    assert!(matches!(failed, Refused::Journal(_)), "{failed:?}");
+    // Nothing is answered from a memory whose journal is gone.
+    let failed = refused(&actor, booking()?).await?;
+    assert!(matches!(failed, Refused::Journal(_)), "{failed:?}");
+
+    fs::rename(&away, &here)?;
+    assert_eq!(tell(&actor, booking()?).await?.engrams, []);
+    let journal = fs::read_to_string(here.join("memory.jsonl"))?;
+    assert!(!journal.contains("peanuts"));
     Ok(app.shutdown_all().await?)
 }
 

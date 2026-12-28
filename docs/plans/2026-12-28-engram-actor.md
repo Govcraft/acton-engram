@@ -73,3 +73,16 @@ Cues do have to stay, because the results of earlier wakings depend on them. A c
 - After `Forget`, the words are not in the file.
 - A journal recorded on one machine is kept in the repository and opened on Linux and macOS.
 - Everything recorded reads back exactly, for generated values.
+- The code was broken on purpose in 12 ways, one at a time. The tests caught 11. The other removes the step that closes the journal before a supervisor hears that the actor stopped. It only matters when the next actor starts within that moment, so no test triggers it. The step is there because acton-reactive tells the supervisor before it drops the actor's state.
+
+## What a restart costs
+
+Measured on 2026-12-28 with [`restart_time`](../../crates/engram-actor/examples/restart_time.rs), a release build on a 4-core x86-64 Linux virtual machine, one run each. Every turn adds activity, wakes, settles and forms an engram of five traces, with made-up embeddings of 1,024 numbers.
+
+| Turns | Time for each turn | Journal | Time to come back |
+|---|---|---|---|
+| 250 | 4.9 ms | 8.5 MB | 0.6 s |
+| 1,000 | 10.2 ms | 33.9 MB | 7.4 s |
+| 2,000 | 12.1 ms | 67.9 MB | 16.7 s |
+
+That is fine for experiments and for a memory that is still small. One in daily use needs a saved copy of its state, so that only the calls since then are replayed.

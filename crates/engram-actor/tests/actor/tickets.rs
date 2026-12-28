@@ -102,7 +102,17 @@ async fn oldest_ticket_is_dropped_when_there_are_too_many() -> TestResult {
         refused(&actor, Settle::unchecked(oldest.clone())).await?,
         Refused::NoSuchTicket { ticket: oldest }
     );
-    tell(&actor, Settle::unchecked(second)).await?;
+    // Settling a ticket doesn't change its age.
+    tell(&actor, Settle::unchecked(second.clone())).await?;
+    let third = tell(&actor, booking()?).await?.ticket;
+    let form = Form::new(dinner()?)?;
+    assert_eq!(
+        refused(&actor, form.clone().alongside(second.clone())).await?,
+        Refused::NoSuchTicket { ticket: second }
+    );
+    tell(&actor, Settle::unchecked(third.clone())).await?;
+    tell(&actor, booking()?).await?;
+    tell(&actor, form.alongside(third)).await?;
     Ok(app.shutdown_all().await?)
 }
 
