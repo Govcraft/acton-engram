@@ -24,6 +24,8 @@ Plan: [`plan.md`](plan.md), committed in `<hash>`.
 
 ## What ran
 
+Most of this table can be copied from the run log beside each output (`*.runs.jsonl`, see the [README](README.md#the-run-log)).
+
 | Item | Value |
 |---|---|
 | Code commit | `<hash>`, and whether the tree had uncommitted changes |
