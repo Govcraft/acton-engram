@@ -5,6 +5,7 @@ edition.workspace = true
 repository.workspace = true
 description = "Seeded simulations that check the acton-engram memory"
 publish = false
+default-run = "engram-sim"
 
 [dependencies]
 acton-engram = { path = "../acton-engram", version = "0.1.0" }
