@@ -13,3 +13,4 @@ results/
 # LoCoMo has a non-commercial license, so scripts download it
 data/locomo/
 models/
+__pycache__/

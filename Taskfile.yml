@@ -7,7 +7,7 @@ env:
 
 vars:
   BIN: engram-experiment-1
-  MEMORY: -p acton-engram -p engram-sim
+  MEMORY: -p acton-engram -p engram-sim -p engram-actor
   MODEL: meta-llama/Llama-3.1-8B-Instruct
   QUANTIZATION: q8-0
   SAMPLE_SIZE: "1000"
@@ -80,7 +80,7 @@ tasks:
       - target/release/{{.BIN}}
 
   # ---------------------------------------------------------------------------
-  # Memory crates (acton-engram and its simulations)
+  # Memory crates (acton-engram, its simulations and its actor)
   # ---------------------------------------------------------------------------
 
   memory:qa:
@@ -90,6 +90,7 @@ tasks:
       - cargo clippy {{.MEMORY}} --all-targets -- -D warnings
       - cargo nextest run {{.MEMORY}}
       - cargo test --doc -p acton-engram
+      - cargo test --doc -p engram-actor
 
   memory:simulate:
     desc: Play many seeds through the memory (SEEDS=1000 DAYS=90)
