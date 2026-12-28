@@ -14,6 +14,8 @@ pub struct Tally {
     pub formed: usize,
     /// Pieces that earned credit, counting each time.
     pub reinforced: usize,
+    /// Missed chances that weakened a piece.
+    pub weakened: usize,
     /// Pieces that faded.
     pub faded: usize,
     /// Experiences that were replaced or forgotten.
@@ -44,6 +46,7 @@ impl Tally {
         match change {
             Change::Formed { .. } => tally.formed = 1,
             Change::Reinforced { .. } => tally.reinforced = 1,
+            Change::Weakened { .. } => tally.weakened = 1,
             Change::PieceFaded { .. } => tally.faded = 1,
             Change::Superseded { .. } | Change::Forgotten { .. } => tally.removed = 1,
             _ => {}
@@ -60,6 +63,7 @@ impl Add for Tally {
             messages: self.messages + other.messages,
             formed: self.formed + other.formed,
             reinforced: self.reinforced + other.reinforced,
+            weakened: self.weakened + other.weakened,
             faded: self.faded + other.faded,
             removed: self.removed + other.removed,
             most_tokens: self.most_tokens.max(other.most_tokens),
@@ -72,6 +76,7 @@ impl fmt::Display for Tally {
         writeln!(f, "messages               {}", self.messages)?;
         writeln!(f, "experiences formed     {}", self.formed)?;
         writeln!(f, "pieces strengthened    {}", self.reinforced)?;
+        writeln!(f, "missed chances         {}", self.weakened)?;
         writeln!(f, "pieces faded           {}", self.faded)?;
         writeln!(f, "replaced or forgotten  {}", self.removed)?;
         write!(f, "largest recall         {}", self.most_tokens)

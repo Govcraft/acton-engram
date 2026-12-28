@@ -46,6 +46,8 @@ pub enum DisagreementKind {
     },
     /// The wrong pieces were strengthened.
     WrongPiecesStrengthened,
+    /// The wrong pieces were weakened.
+    WrongPiecesWeakened,
     /// An experience ended with pieces left, or didn't end without any.
     WrongEnding {
         /// The experience.
@@ -99,6 +101,9 @@ impl fmt::Display for Disagreement {
             ),
             DisagreementKind::WrongPiecesStrengthened => {
                 f.write_str("the pieces strengthened aren't the ones that earned credit")
+            }
+            DisagreementKind::WrongPiecesWeakened => {
+                f.write_str("the pieces weakened aren't the ones that missed a chance")
             }
             DisagreementKind::WrongEnding { id } => write!(
                 f,

@@ -48,6 +48,7 @@ impl Script {
             floor: Strength::new(0.05)?,
             boost: Strength::new(0.5)?,
             boost_halves_at: CreditTotal::new(5.0)?,
+            missed_chance: Activity::new(7_500.0)?,
             ceiling: Strength::new(1.5)?,
         };
         let matching = MatchSettings {

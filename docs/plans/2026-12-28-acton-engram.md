@@ -17,10 +17,11 @@ The experiment stays the root package. Its source, dependencies and `task` comma
 2. An experience is a gist and one or more pieces. Each piece fades separately. The gist lasts as long as any piece.
 3. Pieces fade with activity, a running total that the caller keeps. `strength = ceiling × e^(−age^curve)`, where age goes up by `activity ÷ (fade activity × viscosity)`. A curve of 1 is a plain exponential. A piece is gone once its strength reaches the floor. The memory doesn't care what one unit is, so callers can count messages or tokens without a change here.
 4. Credit from 0 to 1 adds `boost × credit × (1 − strength ÷ ceiling) ÷ (1 + recent credit ÷ boost_halves_at)`. Recent credit fades too. Age is always worked out from strength, so credit moves a piece back along the curve and never restarts it. A piece in constant use never fades. Credit never brings a piece's end closer, and zero credit changes nothing.
-5. End dates go by real time and always win. Credit can't move a piece past one. Between two calls, time is taken to pass before activity goes up.
-6. A call that returns an error changes nothing.
-7. Changes carry IDs and moments, never text.
-8. Recall reads. It never strengthens, and it never spends more than its token budget.
+5. A missed chance ages a piece as if extra activity had gone by. A setting says how much, and 0 turns it off.
+6. End dates go by real time and always win. Credit can't move a piece past one. Between two calls, time is taken to pass before activity goes up.
+7. A call that returns an error changes nothing.
+8. Changes carry IDs and moments, never text.
+9. Recall reads. It never strengthens, and it never spends more than its token budget.
 
 ## Types
 
@@ -40,7 +41,7 @@ One newtype per file under `types/`, each checked when it is built, each with it
 | `Strength` | How alive a piece is | Finite and at least 0 |
 | `Curve` | The power on age | From 0.1 to 10 |
 | `CreditTotal` | Credit added up over several uses | Finite and at least 0 |
-| `Probability`, `Credit` | Chance of being needed; share of the boost | From 0 to 1 |
+| `Probability`, `Credit`, `MissedChance` | Chance of being needed; share of the boost; chance to help not taken | From 0 to 1 |
 
 `Rules` checks and joins `FadeSettings` (fade activity, curve, floor, boost, the recent credit that halves it, ceiling) and `MatchSettings` (slope, middle, lowest probability, embedding length). `Now` joins a time and an activity, and neither may go back between calls. Rules have no defaults, because no setting has been measured yet.
 
@@ -52,6 +53,7 @@ impl Engram {
     pub fn remember(&mut self, now: Now, random: RandomBytes, new: NewExperience) -> Result<Vec<Change>, EngramError>;
     pub fn recall(&self, now: Now, cue: &Embedding, budget: TokenCount) -> Result<Vec<Recalled>, EngramError>;
     pub fn reinforce(&mut self, now: Now, credit: &[(PieceId, Credit)]) -> Result<Vec<Change>, EngramError>;
+    pub fn weaken(&mut self, now: Now, missed: &[(PieceId, MissedChance)]) -> Result<Vec<Change>, EngramError>;
     pub fn forget(&mut self, now: Now, id: &ExperienceId) -> Result<Vec<Change>, EngramError>;
     pub fn fade(&mut self, now: Now) -> Result<Vec<Change>, EngramError>;
     pub fn next_end_date(&self) -> Option<Time>;
@@ -79,4 +81,4 @@ Both crates start at 0.1.0. The experiment stays at 0.1.0 because its source doe
 
 ## Not in this plan
 
-Model runs, the acton-ai feature, saving and loading memories, and picking a license. Also aging a piece faster when it was shown and the answer didn't depend on it. That comes after the simulations can show whether it earns its place. `publish = false` stays until the license is chosen.
+Model runs, the acton-ai feature, saving and loading memories, and picking a license. `publish = false` stays until the license is chosen.
