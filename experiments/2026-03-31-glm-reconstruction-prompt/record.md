@@ -1,10 +1,10 @@
 # 2026-03-31: reconstruction prompt with markers, GLM-4.7-flash answering
 
-**Not reported in [`EXPERIMENT_NOTES.md`](../../../EXPERIMENT_NOTES.md) until 2026-12-28.** These runs finished after the notes were written and were never written up. Record written 2026-12-28 from the code history and raw files.
+**Not reported in [`EXPERIMENT_NOTES.md`](../../EXPERIMENT_NOTES.md) until 2026-12-28.** These runs finished after the notes were written and were never written up. Record written 2026-12-28 from the code history and raw files.
 
 ## Plan
 
-No written plan. The notes' open questions 1 and 2 proposed telling the model what decay removes, and turning GLM's thinking back on with a larger budget. Commit `254fe97` (2026-03-31T14:04-05:00) added both, as two conditions on the [markers](2026-03-30-glm-gap-markers.md) passages:
+No written plan. The notes' open questions 1 and 2 proposed telling the model what decay removes, and turning GLM's thinking back on with a larger budget. Commit `254fe97` (2026-03-31T14:04-05:00) added both, as two conditions on the [markers](../2026-03-30-glm-gap-markers/record.md) passages:
 
 1. **Reconstruction prompt:** markers, plus a prompt explaining that decay removed predictable tokens and kept names, numbers and rare words.
 2. **Reconstruction prompt with thinking:** the same, with `think: true`, eight requests at once.

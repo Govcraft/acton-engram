@@ -1,10 +1,10 @@
 # 2026-03-29: token removal, Llama 3.1 8B scoring and answering
 
-Reported as Phase 1 of [`EXPERIMENT_NOTES.md`](../../../EXPERIMENT_NOTES.md). Record written 2026-12-28 from the code history and raw files.
+Reported as Phase 1 of [`EXPERIMENT_NOTES.md`](../../EXPERIMENT_NOTES.md). Record written 2026-12-28 from the code history and raw files.
 
 ## Plan
 
-The plan is the design document [`experiment_one.md`](../../../experiment_one.md), committed in `f8db0b9` at 2026-03-29T02:08-05:00, before the corpus was prepared (02:33-05:00). It fixed:
+The plan is the design document [`experiment_one.md`](../../experiment_one.md), committed in `f8db0b9` at 2026-03-29T02:08-05:00, before the corpus was prepared (02:33-05:00). It fixed:
 
 - **Question:** does removing the least surprising tokens first keep more question-answering performance than random removal?
 - **Comparison:** salience order, random order (three seeds) and inverse salience order, at 10, 25, 50, 75 and 90% of tokens removed, on F1 against the SQuAD answer. Paired t-tests per removal level. A linear and a quadratic fit to the salience curve, compared by AIC, to test for a plateau-then-cliff shape.
@@ -19,7 +19,7 @@ Not fixed in advance: the size of a difference that would matter, and what to do
 |---|---|
 | Code commit | Not recorded. The smoke run (13:02-05:00) and the scoring (finished 13:52-05:00) came after `7f591c6` (12:59-05:00), the last commit before them. Whether the tree had uncommitted changes is unknown. |
 | Binary sha256 | unknown |
-| Commands | `task prepare`, `task salience`, `task degrade`, `task evaluate`, `task analyze` in [`Taskfile.yml`](../../../Taskfile.yml) at that commit |
+| Commands | `task prepare`, `task salience`, `task degrade`, `task evaluate`, `task analyze` in [`Taskfile.yml`](../../Taskfile.yml) at that commit |
 | Times | corpus 2026-03-29T02:33-05:00; scores finished 13:52-05:00; answers finished 19:42-05:00 (file times; start times not recorded) |
 | Hardware | 24-core CPU, 128 GB RAM, NVIDIA RTX PRO 5000 Blackwell laptop GPU with 24 GB, per the design document |
 | Model | `meta-llama/Llama-3.1-8B-Instruct` from the Hugging Face Hub, through candle. Revision not recorded; the weights are no longer on the computer. The tokenizer fetched on 2026-12-28 to rebuild the degraded files came from revision `0e9e39f249a16976918f6564b8830bc894c89659`. |

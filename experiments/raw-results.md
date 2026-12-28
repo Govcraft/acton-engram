@@ -5,7 +5,7 @@ The raw outputs are too large for git (about 300 MB) and are ignored by it. Unti
 | Copy | What it holds | Who can see it |
 |---|---|---|
 | The computer that ran the runs | `results/` and `data/`, as written by the runs, never edited | the owner |
-| Draft release `raw-results-2026-12-28` on this repository | `engram-raw-results-2026-12-28.tar.zst`, 24 MB, sha256 `fe83fa705c8621aaaf9af458bd5f72a95d18c7386c29ac0083d949256dc461eb` | repository maintainers only; a draft stays hidden when the repository becomes public |
+| Draft release `raw-results-2026-12-28` on this repository | `engram-raw-results-2026-12-28.tar.zst`, 24 MB, sha256 `84057b5b612830ae6b16a6de535906db20f9bda5e083948cffa9dfde7091b3e3` | repository maintainers only; a draft stays hidden when the repository becomes public |
 | Proposed: an archive with a DOI, such as Zenodo | the same bundle | everyone, once the owner agrees |
 
 Checksums of every original file are in [`raw-files.sha256`](raw-files.sha256), so any copy can be checked against what the runs wrote.

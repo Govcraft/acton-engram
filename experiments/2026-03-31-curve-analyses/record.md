@@ -1,18 +1,18 @@
 # 2026-03-31: analyses of the curve's shape, no model calls
 
-Reported as Phase 4 of [`EXPERIMENT_NOTES.md`](../../../EXPERIMENT_NOTES.md). Record written 2026-12-28 from the scripts and their outputs.
+Reported as Phase 4 of [`EXPERIMENT_NOTES.md`](../../EXPERIMENT_NOTES.md). Record written 2026-12-28 from the scripts and their outputs.
 
 ## Plan
 
-No written plan. No run had shown the plateau-then-cliff curve the design predicted (the design calls it "convex", meaning concave-down). These four analyses asked why, using only the [Llama run's](2026-03-29-llama-token-removal.md) saved scores and answers. No passage was scored or answered again.
+No written plan. No run had shown the plateau-then-cliff curve the design predicted (the design calls it "convex", meaning concave-down). These four analyses asked why, using only the [Llama run's](../2026-03-29-llama-token-removal/record.md) saved scores and answers. No passage was scored or answered again.
 
 ## What ran
 
 | Analysis | Script | Output, in `results/analysis/` |
 |---|---|---|
-| "Oracle" curve and per-passage shapes | [`scripts/R/oracle_analysis.R`](../../../scripts/R/oracle_analysis.R) | `oracle_analysis.txt`, `oracle_comparison.*`, `curve_shapes.*` |
-| Threshold sweep | [`scripts/R/threshold_sweep.R`](../../../scripts/R/threshold_sweep.R) | `threshold_analysis.txt`, `threshold_*.png/pdf` |
-| Monte Carlo perturbation | [`scripts/R/monte_carlo_salience.R`](../../../scripts/R/monte_carlo_salience.R) | `monte_carlo_analysis.txt`, `monte_carlo_*.png/pdf` |
+| "Oracle" curve and per-passage shapes | [`scripts/R/oracle_analysis.R`](../../scripts/R/oracle_analysis.R) | `oracle_analysis.txt`, `oracle_comparison.*`, `curve_shapes.*` |
+| Threshold sweep | [`scripts/R/threshold_sweep.R`](../../scripts/R/threshold_sweep.R) | `threshold_analysis.txt`, `threshold_*.png/pdf` |
+| Monte Carlo perturbation | [`scripts/R/monte_carlo_salience.R`](../../scripts/R/monte_carlo_salience.R) | `monte_carlo_analysis.txt`, `monte_carlo_*.png/pdf` |
 
 The outputs were written at 13:16 to 13:38-05:00 on 2026-03-31, just before the scripts were committed in `b3e80cf` (13:17-05:00) and `a6a5f34` (13:38-05:00). R and package versions were not recorded. The Monte Carlo script sets no random seed, so its trials cannot be repeated exactly.
 

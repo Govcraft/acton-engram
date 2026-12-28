@@ -1,12 +1,12 @@
 # 2026-03-30: gap markers and a degraded-text instruction, GLM-4.7-flash answering
 
-Reported as Phase 3 of [`EXPERIMENT_NOTES.md`](../../../EXPERIMENT_NOTES.md). Record written 2026-12-28 from the code history and raw files.
+Reported as Phase 3 of [`EXPERIMENT_NOTES.md`](../../EXPERIMENT_NOTES.md). Record written 2026-12-28 from the code history and raw files.
 
 ## Plan
 
-No written plan. The design document had ruled markers out ("Do not insert gap markers"), reasoning that an agent cannot know which parts of a memory have faded. After the [cross-model run](2026-03-29-glm-cross-model.md) the idea was reconsidered as a "tip of the tongue" trace: knowing that something was there without knowing what. Three conditions were compared, all answered by GLM-4.7-flash from Llama's scores:
+No written plan. The design document had ruled markers out ("Do not insert gap markers"), reasoning that an agent cannot know which parts of a memory have faded. After the [cross-model run](../2026-03-29-glm-cross-model/record.md) the idea was reconsidered as a "tip of the tongue" trace: knowing that something was there without knowing what. Three conditions were compared, all answered by GLM-4.7-flash from Llama's scores:
 
-1. **Standard:** the [cross-model run](2026-03-29-glm-cross-model.md), reused.
+1. **Standard:** the [cross-model run](../2026-03-29-glm-cross-model/record.md), reused.
 2. **Markers:** one `_` at each run of removed tokens, and a prompt saying underscores mark lost content.
 3. **Instruction only:** no markers, and a prompt saying the context is degraded.
 

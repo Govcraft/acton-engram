@@ -1,10 +1,10 @@
 # 2026-03-29: Llama's token scores, GLM-4.7-flash answering
 
-Reported as Phase 2 of [`EXPERIMENT_NOTES.md`](../../../EXPERIMENT_NOTES.md). Record written 2026-12-28 from the code history and raw files.
+Reported as Phase 2 of [`EXPERIMENT_NOTES.md`](../../EXPERIMENT_NOTES.md). Record written 2026-12-28 from the code history and raw files.
 
 ## Plan
 
-No written plan. The question came up after the [Llama run](2026-03-29-llama-token-removal.md): if the same model scores and answers, it may favour tokens it already finds informative. The run reused that run's degraded passages unchanged and swapped only the answering model. The comparison and removal levels were the same as the Llama run.
+No written plan. The question came up after the [Llama run](../2026-03-29-llama-token-removal/record.md): if the same model scores and answers, it may favour tokens it already finds informative. The run reused that run's degraded passages unchanged and swapped only the answering model. The comparison and removal levels were the same as the Llama run.
 
 ## What ran
 

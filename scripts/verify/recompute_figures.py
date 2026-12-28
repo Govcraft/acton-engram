@@ -14,7 +14,7 @@ It needs only the Python standard library. Run it from the repository root:
         --regenerated results/degraded/regenerated_2026-12-28
 
 `--regenerated` points at degraded files rebuilt with the fixed answer-survival
-check (see docs/experiments/runs/2026-03-29-llama-token-removal.md for the command).
+check (see experiments/2026-03-29-llama-token-removal/record.md for the command).
 Without it, the corrected survival figures are skipped.
 
 Bootstrap intervals resample passages with replacement (10,000 times for the

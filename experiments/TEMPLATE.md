@@ -1,8 +1,12 @@
-# YYYY-MM-DD: short name of the run
+# Templates for an experiment folder
 
-Copy this file to `runs/YYYY-MM-DD-short-name.md`. Fill in **Plan** and commit it before the run starts. Fill in the rest as the run goes. Write *unknown* for anything not recorded, and never guess.
+Make a folder `experiments/YYYY-MM-DD-short-name/`. Copy the first part to `plan.md`, fill it in and commit it before the run starts. Copy the second part to `result.md` and fill it in as the run goes. Write *unknown* for anything not recorded, and never guess.
 
-## Plan (committed before the run)
+---
+
+# Plan: short name of the run
+
+Written on YYYY-MM-DD, before the run.
 
 - **Question:** one sentence, answerable by the run.
 - **Comparison:** which conditions are compared, on what measure, at which removal levels.
@@ -12,7 +16,11 @@ Copy this file to `runs/YYYY-MM-DD-short-name.md`. Fill in **Plan** and commit i
 - **Analysis:** the script that will produce the figures, and the interval it reports.
 - **Where the idea came from:** earlier runs, prior work or conversation that led here.
 
-Plan commit: `<hash>`
+---
+
+# Result: short name of the run
+
+Plan: [`plan.md`](plan.md), committed in `<hash>`.
 
 ## What ran
 

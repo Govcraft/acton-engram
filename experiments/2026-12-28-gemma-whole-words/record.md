@@ -1,6 +1,6 @@
 # 2026-12-28: whole-word removal, Gemma 4 scoring and answering
 
-Reported as Phase 5 of [`EXPERIMENT_NOTES.md`](../../../EXPERIMENT_NOTES.md). Record written 2026-12-28, the same day, from the run folder, the code history and the conversation that set the run up.
+Reported as Phase 5 of [`EXPERIMENT_NOTES.md`](../../EXPERIMENT_NOTES.md). Record written 2026-12-28, the same day, from the run folder, the code history and the conversation that set the run up.
 
 ## Plan
 
@@ -27,7 +27,7 @@ No plan was committed before the run. In conversation on 2026-12-28, the questio
 | Scoring | For each token, a `/completion` request forced that token with a logit bias and read back its log-probability (`forced_logprob` in `src/llama_server_runtime.rs`). For eight candidate tokens at one position, forced and unforced values matched to four decimals. Four requests at once. The first token keeps the maximum score. |
 | Answering | `/v1/chat/completions`, temperature 0, at most 20 tokens, the standard prompt from `build_prompt` in `src/ollama_runtime.rs`, four requests at once |
 | Dataset | the 2026-03 corpus, sha256 `bdf74b47…` |
-| Sample | `small_250/corpus.json`, redrawn exactly by [`draw_gemma_sample.py`](../../../scripts/verify/draw_gemma_sample.py) with seed 20261228 |
+| Sample | `small_250/corpus.json`, redrawn exactly by [`draw_gemma_sample.py`](../../scripts/verify/draw_gemma_sample.py) with seed 20261228 |
 | Seeds | three random orders per passage, seeded from the passage ID as in the 2026-03 runs |
 
 `run.sh`, full run (stopped during scoring):
@@ -79,4 +79,4 @@ These match the notes to within 0.6 points at each interval end. The last interv
 
 - 250 passages, two removal levels, one model and one framing for scoring.
 - The intervals are not adjusted for several comparisons.
-- Surprise was not compared with simpler cues here; the [next run](2026-12-28-gemma-simple-rules.md) does that.
+- Surprise was not compared with simpler cues here; the [next run](../2026-12-28-gemma-simple-rules/record.md) does that.

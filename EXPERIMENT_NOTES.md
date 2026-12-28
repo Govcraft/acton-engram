@@ -1,6 +1,6 @@
 # Experiment 1: Research Notes
 
-> **Note added 2026-12-28.** These notes were checked against the raw results before any use in a paper. The original text is unchanged. Each claim found wrong or overstated is followed by a dated **Correction** that says what was wrong and how we know. Every run now has a record in [`docs/experiments/`](docs/experiments/README.md), and [`scripts/verify/recompute_figures.py`](scripts/verify/recompute_figures.py) recomputes every figure below from the raw files. Two things apply throughout:
+> **Note added 2026-12-28.** These notes were checked against the raw results before any use in a paper. The original text is unchanged. Each claim found wrong or overstated is followed by a dated **Correction** that says what was wrong and how we know. Every run now has a record in [`experiments/`](experiments/README.md), and [`scripts/verify/recompute_figures.py`](scripts/verify/recompute_figures.py) recomputes every figure below from the raw files. Two things apply throughout:
 >
 > - In the tables of Phases 1 to 4, and in the pipeline's `summary.txt` and `curves.csv`, the figures labelled "F1" are **shares of the full-text score** (mean F1 divided by mean full-text F1), not F1. "EM" in those files is the raw rate.
 > - The runs of 2026-03-31 with a reconstruction prompt finished after these notes were written and were never reported. They are summarised in Phase 7.
@@ -21,7 +21,7 @@ The engram memory model claims that memories can be compressed by differential d
 
 **What we learned:** Salience ordering works but isn't magic. The energy landscape does real work — it's not decorative — but it doesn't produce the dramatic compression characteristics the theory predicted.
 
-**Correction (2026-12-28).** The figures above hold when recomputed from the raw files. With the fixed answer-survival check (see Phase 5), F1 is 0.659 when the whole answer survived (n = 1,248) and 0.296 when it did not (n = 3,752). Salience order did not beat random at 10% removal (-0.8 points, 95% interval -3.0 to 1.5) or at 90%. The model ran in BF16: the run's `q8-0` setting is mapped to BF16 by the code, so it was not quantized. The design document's success criterion of "at least 85% of baseline F1 at 50% removal" had no stated basis and should not be used as a pass mark; salience order kept 51.2% of the full-text score at 50%. Details in the [run record](docs/experiments/runs/2026-03-29-llama-token-removal.md).
+**Correction (2026-12-28).** The figures above hold when recomputed from the raw files. With the fixed answer-survival check (see Phase 5), F1 is 0.659 when the whole answer survived (n = 1,248) and 0.296 when it did not (n = 3,752). Salience order did not beat random at 10% removal (-0.8 points, 95% interval -3.0 to 1.5) or at 90%. The model ran in BF16: the run's `q8-0` setting is mapped to BF16 by the code, so it was not quantized. The design document's success criterion of "at least 85% of baseline F1 at 50% removal" had no stated basis and should not be used as a pass mark; salience order kept 51.2% of the full-text score at 50%. Details in the [run record](experiments/2026-03-29-llama-token-removal/record.md).
 
 ## Phase 2: Cross-model evaluation (GLM-4.7-flash)
 
@@ -36,7 +36,7 @@ The engram memory model claims that memories can be compressed by differential d
 
 **What we learned:** Cross-model transfer is the stronger scientific result. It means token-level surprisal as computed by one model is a generalizable signal about information density that other models can exploit. This supports the engram model's claim that the energy landscape captures genuine linguistic structure.
 
-**Correction (2026-12-28).** "Transfers" is too strong. Llama's order beat random for GLM only at 50% removal (+4.6 points of the full-text score, 95% interval 1.5 to 7.8). At 10% it did worse than random (-2.9, interval -5.2 to -0.5), and at 25%, 75% and 90% the two could not be told apart. One positive level out of five does not show a general signal, and it says nothing about linguistic structure. With the fixed survival check the survival gap is 0.474, not 0.470. The GLM model was an untagged Ollama `glm-4.7-flash` whose digest and quantization were not recorded and can no longer be recovered. Details in the [run record](docs/experiments/runs/2026-03-29-glm-cross-model.md).
+**Correction (2026-12-28).** "Transfers" is too strong. Llama's order beat random for GLM only at 50% removal (+4.6 points of the full-text score, 95% interval 1.5 to 7.8). At 10% it did worse than random (-2.9, interval -5.2 to -0.5), and at 25%, 75% and 90% the two could not be told apart. One positive level out of five does not show a general signal, and it says nothing about linguistic structure. With the fixed survival check the survival gap is 0.474, not 0.470. The GLM model was an untagged Ollama `glm-4.7-flash` whose digest and quantization were not recorded and can no longer be recovered. Details in the [run record](experiments/2026-03-29-glm-cross-model/record.md).
 
 ## Phase 3: Gap marker experiment
 
@@ -68,7 +68,7 @@ We used `_` instead of `[...]` to minimize token overhead — the whole point is
 
 **What we learned:** The structural information about *where* content is missing matters more than what remains. This changes the engram model: the decay mechanism should leave residual traces, not clean deletions. The cost is minimal (one token per contiguous gap) and the benefit is substantial.
 
-**Correction (2026-12-28).** The table's figures are shares of each condition's own full-text score, not F1. The markers are not nearly free. One marker sits at each run of removed tokens, so at 25% removal the markers added at least 22% to the surviving tokens, and at 50% at least 47%. Measured at the same number of context tokens, by reading the standard curve between its measured levels, keeping more of the passage did as well as the markers or better at every level: 88.3% against 86.9% at 25% removal, and 70.0% against 61.4% at 50%. So the runs do not show that markers beat spending the same tokens on text. The gain over the standard prompt at the same removal level is real, but it mixes the markers with a different prompt. "Where content is missing matters more than what remains" does not follow. Details in the [run record](docs/experiments/runs/2026-03-30-glm-gap-markers.md).
+**Correction (2026-12-28).** The table's figures are shares of each condition's own full-text score, not F1. The markers are not nearly free. One marker sits at each run of removed tokens, so at 25% removal the markers added at least 22% to the surviving tokens, and at 50% at least 47%. Measured at the same number of context tokens, by reading the standard curve between its measured levels, keeping more of the passage did as well as the markers or better at every level: 88.3% against 86.9% at 25% removal, and 70.0% against 61.4% at 50%. So the runs do not show that markers beat spending the same tokens on text. The gain over the standard prompt at the same removal level is real, but it mixes the markers with a different prompt. "Where content is missing matters more than what remains" does not follow. Details in the [run record](experiments/2026-03-30-glm-gap-markers/record.md).
 
 ## Phase 4: Statistical analysis of curve shapes
 
@@ -98,7 +98,7 @@ We used `_` instead of `[...]` to minimize token overhead — the whole point is
 
 **However:** The answer survival rate *under threshold decay* IS convex — it drops from 100% to 63% to 19% across 0-50% removal. The right shape exists in the survival dynamics. It just doesn't propagate into the F1 curve because F1-given-survival isn't high enough to preserve it.
 
-**Correction (2026-12-28).** None of these analyses called a model, and they show less than claimed above. Details in the [analysis record](docs/experiments/runs/2026-03-31-curve-analyses.md).
+**Correction (2026-12-28).** None of these analyses called a model, and they show less than claimed above. Details in the [analysis record](experiments/2026-03-31-curve-analyses/record.md).
 
 - **Oracle.** The "oracle" is the mean F1 of the passages whose whole answer happened to survive, divided by the full-text F1. No passage was answered with its answer kept, and no convexity test was run on the result. It assumes that passages whose answers were removed would do as well as the ones whose answers survived, and those are not a random subset. It does not prove that a ceiling or a convex curve exists. Recomputed with the fixed survival check it is 96.2%, 93.2%, 77.3%, 49.2% and 38.4%; at 90% it rests on 35 passages.
 - **Monte Carlo.** A monotonic transformation keeps the order of the scores, so it cannot change the curve, and the analysis never tried one. It multiplied the scores by random noise, which only moves the order towards random, and predicted F1 from fixed means of F1 given survival instead of measuring it. It shows only that noise did not move the predicted curve. Its script sets no random seed.
@@ -153,7 +153,7 @@ F1 as a share of the full-text score (0.839), with bootstrap 95% intervals for t
 
 **Correction to earlier phases:** SQuAD answer positions are character offsets, but the answer-survival check compared them with token byte offsets. In 152 of 1,000 passages, non-ASCII text before the answer makes these differ, so earlier survival figures are probably off for those passages. F1 scores are not affected. The check is now fixed.
 
-**Correction (2026-12-28).** Two facts about this run's design were left out above. The full run was stopped because Roland did not want to wait for it, not for any reason in the data; the cut to 250 passages, two removal levels and four policies (the planned word-mean policy was dropped) was made for time. And the 20 trial passages, whose results had been seen, were passages 1 to 20 of the corpus. The earlier survival figures were since recomputed with the fixed check: 338 of the 25,000 token-run flags changed, in 99 passages, the survival figures of Phases 1 and 2 moved by less than half a point, and the Phase 4 "oracle" by up to two points. Recomputed with a fixed bootstrap seed, the last interval in the margins table is [0.2, 13.6] rather than [-0.1, 13.5], so it should be read as touching zero. Details in the [run record](docs/experiments/runs/2026-12-28-gemma-whole-words.md).
+**Correction (2026-12-28).** Two facts about this run's design were left out above. The full run was stopped because Roland did not want to wait for it, not for any reason in the data; the cut to 250 passages, two removal levels and four policies (the planned word-mean policy was dropped) was made for time. And the 20 trial passages, whose results had been seen, were passages 1 to 20 of the corpus. The earlier survival figures were since recomputed with the fixed check: 338 of the 25,000 token-run flags changed, in 99 passages, the survival figures of Phases 1 and 2 moved by less than half a point, and the Phase 4 "oracle" by up to two points. Recomputed with a fixed bootstrap seed, the last interval in the margins table is [0.2, 13.6] rather than [-0.1, 13.5], so it should be read as touching zero. Details in the [run record](experiments/2026-12-28-gemma-whole-words/record.md).
 
 ## Phase 6: Does surprise beat simple word rules?
 
@@ -188,7 +188,7 @@ F1 as a share of the full-text score (0.839), with bootstrap 95% intervals for t
 - The word counts came from this corpus. They use no questions or answers, but other text would need its own counts or a general word list.
 - Only one scoring model and framing was tested at word level. Combining surprise with commonness was not tested.
 
-**Correction (2026-12-28).** "Both rules were fixed before any results were seen" is true only of these rules' own results. The question, and the two rules, were added after Phase 5's results had been seen and because of them. A paper should report Phase 6 as a follow-up chosen after seeing Phase 5, not as part of a planned design. Details in the [run record](docs/experiments/runs/2026-12-28-gemma-simple-rules.md).
+**Correction (2026-12-28).** "Both rules were fixed before any results were seen" is true only of these rules' own results. The question, and the two rules, were added after Phase 5's results had been seen and because of them. A paper should report Phase 6 as a follow-up chosen after seeing Phase 5, not as part of a planned design. Details in the [run record](experiments/2026-12-28-gemma-simple-rules/record.md).
 
 ## Phase 7 (added 2026-12-28): Reconstruction prompt, never reported
 
@@ -196,7 +196,7 @@ F1 as a share of the full-text score (0.839), with bootstrap 95% intervals for t
 
 **Setup:** On 2026-03-31, after these notes were first written, GLM-4.7-flash answered the Phase 3 markers passages with a longer prompt explaining that decay removed predictable words and kept names, numbers and rare words. A second condition turned thinking on.
 
-**Answer: No.** The reconstruction prompt did worse than the plain markers prompt at every removal level (82.7% against 86.9% of the full-text score at 25% removal, 56.3% against 61.4% at 50%), and lowered the full-text score from 0.821 to 0.787. The thinking condition stopped after 227 full-text answers, with no degraded passage answered, so it says nothing about thinking. Details in the [run record](docs/experiments/runs/2026-03-31-glm-reconstruction-prompt.md).
+**Answer: No.** The reconstruction prompt did worse than the plain markers prompt at every removal level (82.7% against 86.9% of the full-text score at 25% removal, 56.3% against 61.4% at 50%), and lowered the full-text score from 0.821 to 0.787. The thinking condition stopped after 227 full-text answers, with no degraded passage answered, so it says nothing about thinking. Details in the [run record](experiments/2026-03-31-glm-reconstruction-prompt/record.md).
 
 ## Open questions for next experiments
 

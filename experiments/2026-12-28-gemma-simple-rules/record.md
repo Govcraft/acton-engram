@@ -1,10 +1,10 @@
 # 2026-12-28: surprise against simple word rules, Gemma 4 answering
 
-Reported as Phase 6 of [`EXPERIMENT_NOTES.md`](../../../EXPERIMENT_NOTES.md). Record written 2026-12-28, the same day.
+Reported as Phase 6 of [`EXPERIMENT_NOTES.md`](../../EXPERIMENT_NOTES.md). Record written 2026-12-28, the same day.
 
 ## Plan
 
-No plan was committed before the run. **The question was added after the [whole-word run's](2026-12-28-gemma-whole-words.md) results had been seen.** Those results showed that dropping the least surprising words first keeps fewer, longer words, so a rule such as "drop short, common words first" might do as well. Two rules that need no model were added to test that:
+No plan was committed before the run. **The question was added after the [whole-word run's](../2026-12-28-gemma-whole-words/record.md) results had been seen.** Those results showed that dropping the least surprising words first keeps fewer, longer words, so a rule such as "drop short, common words first" might do as well. Two rules that need no model were added to test that:
 
 - **Most common first:** drop words in order of how many of the corpus's distinct passages contain them, ignoring case and surrounding punctuation; ties go shortest first.
 - **Shortest first:** drop words by length alone.
