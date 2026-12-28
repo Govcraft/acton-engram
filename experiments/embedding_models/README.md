@@ -214,6 +214,7 @@ Add `--models harrier-0.6b` to run only one model. The 4B model needs about 3 GB
 - `record.json`: the data, model files, llama.cpp build, options, prompts and hardware, with SHA-256 hashes
 - `ranks.csv`: the rank and score of every needed memory for every row, which is enough to recompute the hit rates and their intervals
 - `scores.json`: every number in the tables, in full
+- `first-run-scores.json`: the same numbers from the first run, which was made before the script saved its settings
 
 The run used the script at commit `3a57089`, and its hash is in the record. Two of the models are marked `uncommitted_changes` because this README was being written at the time. The script's hash is the same for all four.
 
