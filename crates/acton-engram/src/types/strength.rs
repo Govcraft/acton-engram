@@ -49,9 +49,14 @@ impl Strength {
         Self(self.0 * share)
     }
 
+    /// Returns the lower of the two.
+    pub(crate) const fn at_most(self, other: Self) -> Self {
+        Self(self.0.min(other.0))
+    }
+
     /// Adds `more`, stopping at `ceiling`.
     pub(crate) fn raised(self, more: Self, ceiling: Self) -> Self {
-        Self((self.0 + more.0).min(ceiling.0))
+        Self(self.0 + more.0).at_most(ceiling)
     }
 
     /// Returns the value.

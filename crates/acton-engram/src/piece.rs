@@ -3,18 +3,19 @@ use crate::fading;
 use crate::new_piece::NewPiece;
 use crate::now::Now;
 use crate::rules::FadeSettings;
-use crate::types::{Activity, Credit, Strength};
+use crate::types::{Activity, Credit, CreditTotal, Strength};
 
 /// A piece that is still alive.
 ///
 /// Strength isn't updated as activity goes up. The piece keeps the last
-/// strength it was given and when, and works out where it becomes too faint
-/// from those. How often a caller looks at it therefore can't change whether
+/// strength and recent credit it had and when, and works out where it becomes
+/// too faint from those. How often a caller looks at it therefore can't change whether
 /// it is alive.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Piece {
     content: NewPiece,
     strength: Strength,
+    recent_credit: CreditTotal,
     set_at: Activity,
     faint_at: Activity,
 }
@@ -33,6 +34,7 @@ impl Piece {
         let left = fading::activity_left(strength, content.viscosity(), rules);
         Self {
             strength,
+            recent_credit: CreditTotal::NONE,
             set_at: now,
             faint_at: now.after(left),
             content,
@@ -53,10 +55,14 @@ impl Piece {
         rules: &FadeSettings,
     ) -> Strengthened {
         let before = self.strength_at(now, rules);
-        let after = fading::strengthened(before, credit, rules);
-        let left = fading::activity_left(after, self.content.viscosity(), rules);
+        let viscosity = self.content.viscosity();
+        let elapsed = now.since(self.set_at);
+        let recent = fading::credit_after(self.recent_credit, elapsed, viscosity, rules);
+        let after = fading::strengthened(before, recent, credit, rules);
+        let left = fading::activity_left(after, viscosity, rules);
         self.faint_at = self.faint_at.max(now.after(left));
         self.strength = after;
+        self.recent_credit = recent.plus(credit);
         self.set_at = now;
         Strengthened {
             before,

@@ -15,8 +15,8 @@ The experiment stays the root package. Its source, dependencies and `task` comma
 
 1. Time, activity and random bytes are arguments. The same calls always give the same changes, including IDs.
 2. An experience is a gist and one or more pieces. Each piece fades separately. The gist lasts as long as any piece.
-3. Pieces fade with activity, a running total that the caller keeps. `strength now = strength then × e^(−activity since ÷ (fade activity × viscosity))`. A piece is gone once its strength reaches the floor. The memory doesn't care what one unit is, so callers can count messages or tokens without a change here.
-4. Credit from 0 to 1 adds `boost × credit`, up to a ceiling. Credit never brings a piece's end closer, and zero credit changes nothing.
+3. Pieces fade with activity, a running total that the caller keeps. `strength = ceiling × e^(−age^curve)`, where age goes up by `activity ÷ (fade activity × viscosity)`. A curve of 1 is a plain exponential. A piece is gone once its strength reaches the floor. The memory doesn't care what one unit is, so callers can count messages or tokens without a change here.
+4. Credit from 0 to 1 adds `boost × credit × (1 − strength ÷ ceiling) ÷ (1 + recent credit ÷ boost_halves_at)`. Recent credit fades too. Age is always worked out from strength, so credit moves a piece back along the curve and never restarts it. A piece in constant use never fades. Credit never brings a piece's end closer, and zero credit changes nothing.
 5. End dates go by real time and always win. Credit can't move a piece past one. Between two calls, time is taken to pass before activity goes up.
 6. A call that returns an error changes nothing.
 7. Changes carry IDs and moments, never text.
@@ -38,9 +38,11 @@ One newtype per file under `types/`, each checked when it is built, each with it
 | `TokenCount` | A cost or a budget | Always |
 | `Viscosity` | How slowly a piece fades | Finite and above 0 |
 | `Strength` | How alive a piece is | Finite and at least 0 |
+| `Curve` | The power on age | From 0.1 to 10 |
+| `CreditTotal` | Credit added up over several uses | Finite and at least 0 |
 | `Probability`, `Credit` | Chance of being needed; share of the boost | From 0 to 1 |
 
-`Rules` checks and joins `FadeSettings` (fade activity, floor, boost, ceiling) and `MatchSettings` (slope, middle, lowest probability, embedding length). `Now` joins a time and an activity, and neither may go back between calls. Rules have no defaults, because no setting has been measured yet.
+`Rules` checks and joins `FadeSettings` (fade activity, curve, floor, boost, the recent credit that halves it, ceiling) and `MatchSettings` (slope, middle, lowest probability, embedding length). `Now` joins a time and an activity, and neither may go back between calls. Rules have no defaults, because no setting has been measured yet.
 
 ## Functions
 
@@ -66,7 +68,7 @@ The decisions are pure functions in private modules: `fading` (strength at an ac
 - **Simulations** in `engram-sim`, over many seeds. A failure names its seed:
   1. The same seed gives the same run.
   2. A heartbeat, which moves time but not activity, gives the same run as no heartbeat.
-  3. A second, separately written model of fading agrees on when every piece ends.
+  3. A second, separately written model of fading agrees on when every piece ends, on curves below, at and above 1.
   4. Replaying the changes gives exactly the pieces that are alive.
   5. Recall stays within budget and never returns something gone.
 - **No standard library:** build for `thumbv7em-none-eabihf`.
