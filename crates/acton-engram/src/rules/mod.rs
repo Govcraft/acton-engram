@@ -14,14 +14,13 @@ pub use match_settings::MatchSettings;
 /// yet. Choose them from measurements.
 ///
 /// ```
-/// use core::time::Duration;
 /// use acton_engram::{
-///     EmbeddingLength, FadeSettings, MatchSettings, Probability, Rules, Strength,
+///     Activity, EmbeddingLength, FadeSettings, MatchSettings, Probability, Rules, Strength,
 /// };
 ///
 /// let rules = Rules::new(
 ///     FadeSettings {
-///         fade_time: Duration::from_secs(5 * 24 * 60 * 60),
+///         fade_activity: Activity::new(500.0)?,
 ///         floor: Strength::new(0.05)?,
 ///         boost: Strength::new(0.5)?,
 ///         ceiling: Strength::new(1.5)?,
@@ -70,18 +69,15 @@ impl Rules {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use crate::types::{EmbeddingLength, Probability, Strength};
+    use crate::types::{Activity, EmbeddingLength, Probability, Strength};
     use alloc::boxed::Box;
     use core::error::Error;
-    use core::time::Duration;
 
     type TestResult = Result<(), Box<dyn Error>>;
 
-    const DAY: Duration = Duration::from_hours(24);
-
     pub fn fading() -> Result<FadeSettings, Box<dyn Error>> {
         Ok(FadeSettings {
-            fade_time: DAY * 5,
+            fade_activity: Activity::new(5.0)?,
             floor: Strength::new(0.05)?,
             boost: Strength::new(0.5)?,
             ceiling: Strength::new(1.5)?,
@@ -98,14 +94,14 @@ pub mod tests {
     }
 
     #[test]
-    fn zero_fade_time_is_rejected() -> TestResult {
+    fn fading_without_any_activity_is_rejected() -> TestResult {
         let fading = FadeSettings {
-            fade_time: Duration::ZERO,
+            fade_activity: Activity::NONE,
             ..fading()?
         };
         assert_eq!(
             Rules::new(fading, matching()?),
-            Err(InvalidRules::ZeroFadeTime)
+            Err(InvalidRules::NoFadeActivity)
         );
         Ok(())
     }

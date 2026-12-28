@@ -1,5 +1,6 @@
 //! The values a memory is made of, one type per file.
 
+mod activity;
 mod credit;
 mod embedding;
 mod embedding_length;
@@ -14,6 +15,7 @@ mod time;
 mod token_count;
 mod viscosity;
 
+pub use activity::{Activity, InvalidActivity};
 pub use credit::{Credit, InvalidCredit};
 pub use embedding::{Embedding, InvalidEmbedding};
 pub use embedding_length::{EmbeddingLength, InvalidEmbeddingLength};

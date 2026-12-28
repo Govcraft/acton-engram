@@ -2,8 +2,9 @@ use std::error::Error;
 use std::fmt;
 
 use acton_engram::{
-    EngramError, InvalidEmbedding, InvalidEmbeddingLength, InvalidExperience, InvalidMemoryText,
-    InvalidProbability, InvalidRules, InvalidStrength, InvalidTime, InvalidViscosity,
+    EngramError, InvalidActivity, InvalidEmbedding, InvalidEmbeddingLength, InvalidExperience,
+    InvalidMemoryText, InvalidProbability, InvalidRules, InvalidStrength, InvalidTime,
+    InvalidViscosity,
 };
 
 /// The error for a run that couldn't be played to its end.
@@ -22,6 +23,8 @@ pub enum SimError {
     Rules(InvalidRules),
     /// The start time is invalid.
     Time(InvalidTime),
+    /// An amount of activity is invalid.
+    Activity(InvalidActivity),
     /// A made-up text is blank.
     Text(InvalidMemoryText),
     /// A made-up embedding is invalid.
@@ -41,6 +44,7 @@ impl SimError {
             Self::Viscosity(error) => error,
             Self::Rules(error) => error,
             Self::Time(error) => error,
+            Self::Activity(error) => error,
             Self::Text(error) => error,
             Self::Embedding(error) => error,
             Self::Experience(error) => error,
@@ -94,6 +98,12 @@ impl From<InvalidRules> for SimError {
 impl From<InvalidTime> for SimError {
     fn from(error: InvalidTime) -> Self {
         Self::Time(error)
+    }
+}
+
+impl From<InvalidActivity> for SimError {
+    fn from(error: InvalidActivity) -> Self {
+        Self::Activity(error)
     }
 }
 

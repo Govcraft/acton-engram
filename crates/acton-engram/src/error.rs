@@ -1,6 +1,8 @@
 use core::fmt;
 
-use crate::types::{EmbeddingLength, ExperienceId, InvalidExperienceId, PieceNumber, Time};
+use crate::types::{
+    Activity, EmbeddingLength, ExperienceId, InvalidExperienceId, PieceNumber, Time,
+};
 
 /// The error for a call that a memory can't carry out. The memory is unchanged.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -12,6 +14,13 @@ pub enum EngramError {
         latest: Time,
         /// The earlier time that was rejected.
         given: Time,
+    },
+    /// The activity is lower than one the memory has already seen.
+    ActivityWentBack {
+        /// The highest activity the memory has seen.
+        latest: Activity,
+        /// The lower activity that was rejected.
+        given: Activity,
     },
     /// An embedding is a different length from the one in the rules.
     WrongEmbeddingLength {
@@ -45,6 +54,10 @@ impl fmt::Display for EngramError {
                 f,
                 "time went back from {latest} to {given}; pass {latest} until the clock catches up"
             ),
+            Self::ActivityWentBack { latest, given } => write!(
+                f,
+                "activity went back from {latest} to {given}; pass a running total that never falls"
+            ),
             Self::WrongEmbeddingLength { expected, actual } => write!(
                 f,
                 "embedding has {actual} values but the rules expect {expected}; use the same embedding model for every text"
@@ -71,6 +84,7 @@ impl core::error::Error for EngramError {
         match self {
             Self::Id(error) => Some(error),
             Self::TimeWentBack { .. }
+            | Self::ActivityWentBack { .. }
             | Self::WrongEmbeddingLength { .. }
             | Self::AlreadyEnded { .. }
             | Self::DuplicateId { .. } => None,

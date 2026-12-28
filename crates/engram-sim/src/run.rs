@@ -1,7 +1,8 @@
 use std::time::Duration;
 
 use acton_engram::{
-    Change, Credit, Embedding, Engram, ExperienceId, NewExperience, PieceId, Recalled, Time,
+    Activity, Change, Credit, Embedding, Engram, ExperienceId, NewExperience, Now, PieceId,
+    Recalled,
 };
 
 use crate::error::SimError;
@@ -20,8 +21,8 @@ pub struct Run {
 /// One call to the memory.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Step {
-    /// The simulated time of the call.
-    pub now: Time,
+    /// The simulated time and activity of the call.
+    pub now: Now,
     /// What the memory was asked to do.
     pub action: Action,
     /// The changes it reported.
@@ -83,11 +84,11 @@ pub fn play(seed: u64, script: &Script) -> Result<Run, SimError> {
     let mut player = Player {
         memory: Engram::new(script.rules.clone()),
         world: World::new(seed, script),
-        now: script.starts_at,
+        now: Now::new(script.starts_at, Activity::NONE),
         steps: Vec::new(),
     };
     let ends_at = script.starts_at.after(script.lasts);
-    while player.now < ends_at {
+    while player.now.time < ends_at {
         let wait = player.world.wait(script.longest_wait);
         player.wait(wait, script.heartbeat)?;
         player.message(script)?;
@@ -101,25 +102,27 @@ pub fn play(seed: u64, script: &Script) -> Result<Run, SimError> {
 struct Player {
     memory: Engram,
     world: World,
-    now: Time,
+    now: Now,
     steps: Vec<Step>,
 }
 
 impl Player {
     fn wait(&mut self, wait: Duration, heartbeat: Option<Duration>) -> Result<(), SimError> {
-        let until = self.now.after(wait);
+        let until = self.now.time.after(wait);
         if let Some(every) = heartbeat.filter(|every| !every.is_zero()) {
-            while self.now.after(every) < until {
-                self.now = self.now.after(every);
+            while self.now.time.after(every) < until {
+                self.now.time = self.now.time.after(every);
                 let changes = self.memory.fade(self.now)?;
                 self.record(Action::Fade, changes);
             }
         }
-        self.now = until;
+        self.now.time = until;
         Ok(())
     }
 
     fn message(&mut self, script: &Script) -> Result<(), SimError> {
+        let tokens = self.world.message_tokens().min(script.counted_tokens);
+        self.now.activity = self.now.activity.after(Activity::new(tokens.into())?);
         let topic = self.world.topic();
         let cue: Embedding = self.world.embedding(topic)?;
         let found = self.memory.recall(self.now, &cue, script.budget)?;
@@ -129,7 +132,7 @@ impl Player {
         let changes = self.memory.reinforce(self.now, &credit)?;
         self.record(Action::Reinforce { credit }, changes);
 
-        if let Some(new) = self.world.experience(self.now, topic, script)? {
+        if let Some(new) = self.world.experience(self.now.time, topic, script)? {
             let new = match self.pick(20) {
                 Some(old) => new.replacing(old),
                 None => new,

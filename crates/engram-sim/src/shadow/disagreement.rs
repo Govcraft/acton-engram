@@ -1,13 +1,13 @@
 use std::error::Error;
 use std::fmt;
 
-use acton_engram::{ExperienceId, FadeReason, PieceId, Time, TokenCount};
+use acton_engram::{ExperienceId, FadeReason, Now, PieceId, TokenCount};
 
 /// The error for a memory that did something the second model didn't expect.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Disagreement {
-    /// The simulated time of the call.
-    pub now: Time,
+    /// The simulated time and activity of the call.
+    pub now: Now,
     /// What was unexpected.
     pub kind: DisagreementKind,
 }
@@ -21,21 +21,14 @@ pub enum DisagreementKind {
         /// The piece.
         piece: PieceId,
     },
-    /// A piece faded at the wrong time.
-    FadedAtWrongTime {
+    /// A piece faded at the wrong moment or for the wrong reason.
+    WrongFade {
         /// The piece.
         piece: PieceId,
-        /// When the memory said it faded.
-        at: Time,
-        /// When it should have, in milliseconds after the script began.
-        expected: f64,
-    },
-    /// A piece faded for the wrong reason.
-    WrongReason {
-        /// The piece.
-        piece: PieceId,
-        /// The reason the memory gave.
+        /// The reason and moment that the memory gave.
         reason: FadeReason,
+        /// The activity at which the piece should become too faint.
+        faint_at: f64,
     },
     /// A piece should have faded by now and didn't.
     Overdue {
@@ -85,17 +78,14 @@ impl fmt::Display for Disagreement {
             DisagreementKind::NotAlive { piece } => {
                 write!(f, "piece {piece} was used but shouldn't be alive")
             }
-            DisagreementKind::FadedAtWrongTime {
+            DisagreementKind::WrongFade {
                 piece,
-                at,
-                expected,
+                reason,
+                faint_at,
             } => write!(
                 f,
-                "piece {piece} faded at {at}, but should have {expected} ms after the start"
+                "piece {piece} can't have faded because it {reason}; it is too faint at activity {faint_at}"
             ),
-            DisagreementKind::WrongReason { piece, reason } => {
-                write!(f, "piece {piece} can't have faded because it {reason}")
-            }
             DisagreementKind::Overdue { piece } => {
                 write!(f, "piece {piece} should have faded by now")
             }

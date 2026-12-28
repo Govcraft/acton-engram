@@ -1,10 +1,10 @@
 use crate::fade_reason::FadeReason;
-use crate::types::{ExperienceId, PieceId, Strength, Time};
+use crate::types::{Activity, ExperienceId, PieceId, Strength};
 
 /// Something that happened to a memory.
 ///
 /// The changes from every call, in order, are the full history of a memory.
-/// They hold IDs, times and strengths, but never text, so a history doesn't
+/// They hold IDs, moments and strengths, but never text, so a history doesn't
 /// keep what the memory forgot.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -24,24 +24,22 @@ pub enum Change {
         before: Strength,
         /// Its strength just after.
         after: Strength,
-        /// When it will now fade, if it earns nothing more.
-        fades_at: Time,
+        /// The activity at which it will now be too faint, if it earns nothing
+        /// more.
+        faint_at: Activity,
     },
     /// A piece is gone.
     PieceFaded {
         /// The piece.
         piece: PieceId,
-        /// When it faded, which can be earlier than the call that reported it.
-        at: Time,
-        /// Why it is gone.
+        /// Why it is gone, and since when, which can be before the call that
+        /// reported it.
         reason: FadeReason,
     },
     /// The last piece of an experience faded, so its gist is gone too.
     Ended {
         /// The experience.
         id: ExperienceId,
-        /// When its last piece faded.
-        at: Time,
     },
     /// A newer experience replaced one that was still alive.
     Superseded {

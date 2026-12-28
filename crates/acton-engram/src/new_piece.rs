@@ -31,8 +31,8 @@ impl NewPiece {
         }
     }
 
-    /// Sets when the piece stops being true. It is gone from that moment,
-    /// however strong it is, and credit can't extend it.
+    /// Sets when the piece stops being true, in real time. It is gone from
+    /// that moment, however strong it is, and credit can't extend it.
     #[must_use]
     pub const fn ending_at(mut self, ends_at: Time) -> Self {
         self.ends_at = Some(ends_at);

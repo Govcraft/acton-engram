@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use acton_engram::{
-    EmbeddingLength, FadeSettings, MatchSettings, Probability, Rules, Strength, Time, TokenCount,
-    Viscosity,
+    Activity, EmbeddingLength, FadeSettings, MatchSettings, Probability, Rules, Strength, Time,
+    TokenCount, Viscosity,
 };
 
 use crate::error::SimError;
@@ -21,6 +21,9 @@ pub struct Script {
     pub lasts: Duration,
     /// The longest wait between two messages.
     pub longest_wait: Duration,
+    /// The most tokens of one message that count as activity, so that a pasted
+    /// log doesn't age everything at once.
+    pub counted_tokens: u32,
     /// How often the memory is told to fade between messages, if ever.
     pub heartbeat: Option<Duration>,
     /// What each recall may spend.
@@ -29,7 +32,7 @@ pub struct Script {
 
 impl Script {
     /// Returns a conversation of `days` days with several messages a day and no
-    /// heartbeat.
+    /// heartbeat. Its activity is the number of tokens in the messages.
     ///
     /// The settings are placeholders that give a run plenty of fading, credit
     /// and full budgets. They aren't recommendations.
@@ -40,7 +43,7 @@ impl Script {
     pub fn standard(days: u32) -> Result<Self, SimError> {
         let day = Duration::from_hours(24);
         let fading = FadeSettings {
-            fade_time: day * 5,
+            fade_activity: Activity::new(15_000.0)?,
             floor: Strength::new(0.05)?,
             boost: Strength::new(0.5)?,
             ceiling: Strength::new(1.5)?,
@@ -60,6 +63,7 @@ impl Script {
             starts_at: Time::from_unix_millis(1_798_761_600_000)?,
             lasts: day * days,
             longest_wait: Duration::from_hours(8),
+            counted_tokens: 2_000,
             heartbeat: None,
             budget: TokenCount::new(120),
         })

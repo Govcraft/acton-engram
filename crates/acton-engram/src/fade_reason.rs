@@ -1,20 +1,31 @@
 use core::fmt;
 
-/// Why a piece is gone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+use crate::types::{Activity, Time};
+
+/// Why a piece is gone, and since when.
+///
+/// The two reasons go by different clocks. Between two calls, time is taken to
+/// pass before activity goes up, so end dates come first in the order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[non_exhaustive]
 pub enum FadeReason {
-    /// Its strength fell to the floor.
-    TooFaint,
     /// It reached the date it stopped being true.
-    EndDate,
+    EndDate {
+        /// That date.
+        at: Time,
+    },
+    /// Its strength fell to the floor.
+    TooFaint {
+        /// The activity at which it did.
+        at: Activity,
+    },
 }
 
 impl fmt::Display for FadeReason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::TooFaint => "too faint",
-            Self::EndDate => "reached its end date",
-        })
+        match self {
+            Self::EndDate { at } => write!(f, "reached its end date, {at}"),
+            Self::TooFaint { at } => write!(f, "became too faint at activity {at}"),
+        }
     }
 }

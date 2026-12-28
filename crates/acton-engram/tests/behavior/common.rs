@@ -2,9 +2,9 @@ use core::error::Error;
 use core::time::Duration;
 
 use acton_engram::{
-    Change, Embedding, EmbeddingLength, Engram, ExperienceId, FadeSettings, MatchSettings,
-    MemoryText, NewExperience, NewPiece, PieceId, PieceNumber, Probability, RandomBytes, Rules,
-    Strength, Time, TokenCount, Viscosity,
+    Activity, Change, Embedding, EmbeddingLength, Engram, ExperienceId, FadeSettings,
+    MatchSettings, MemoryText, NewExperience, NewPiece, Now, PieceId, PieceNumber, Probability,
+    RandomBytes, Rules, Strength, Time, TokenCount, Viscosity,
 };
 
 pub type TestResult = Result<(), Box<dyn Error>>;
@@ -16,15 +16,21 @@ pub const fn random(seed: u8) -> RandomBytes {
     RandomBytes::new([seed; RandomBytes::LEN])
 }
 
-pub fn day(days: u32) -> Result<Time, Box<dyn Error>> {
+pub fn date(days: u32) -> Result<Time, Box<dyn Error>> {
     Ok(Time::from_unix_millis(START)?.after(Duration::from_hours(24) * days))
 }
 
-/// Settings under which a piece of viscosity 1 lasts about 15 days.
+/// A day on which the caller has counted one unit of activity for every day so
+/// far.
+pub fn day(days: u32) -> Result<Now, Box<dyn Error>> {
+    Ok(Now::new(date(days)?, Activity::new(f64::from(days))?))
+}
+
+/// Settings under which a piece of viscosity 1 lasts about 15 units.
 pub fn rules() -> Result<Rules, Box<dyn Error>> {
     Ok(Rules::new(
         FadeSettings {
-            fade_time: Duration::from_hours(24) * 5,
+            fade_activity: Activity::new(5.0)?,
             floor: Strength::new(0.05)?,
             boost: Strength::new(0.5)?,
             ceiling: Strength::new(1.5)?,

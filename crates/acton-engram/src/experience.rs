@@ -3,6 +3,7 @@ use alloc::vec::Vec;
 
 use crate::matching;
 use crate::new_experience::NewExperience;
+use crate::now::Now;
 use crate::piece::Piece;
 use crate::recalled::{Recalled, RecalledPiece};
 use crate::rules::{FadeSettings, MatchSettings};
@@ -20,18 +21,23 @@ pub struct Experience {
 }
 
 impl Experience {
-    pub fn form(new: NewExperience, now: Time, rules: &FadeSettings) -> Self {
+    pub fn form(new: NewExperience, now: Now, rules: &FadeSettings) -> Self {
         let formed_with = new.piece_count();
         let (gist, gist_tokens, pieces) = new.into_parts();
         Self {
-            formed_at: now,
+            formed_at: now.time,
             formed_with,
             gist,
             gist_tokens,
             pieces: pieces
                 .into_iter()
                 .zip(0..=u16::MAX)
-                .map(|(piece, number)| (PieceNumber::new(number), Piece::form(piece, now, rules)))
+                .map(|(piece, number)| {
+                    (
+                        PieceNumber::new(number),
+                        Piece::form(piece, now.activity, rules),
+                    )
+                })
                 .collect(),
         }
     }
@@ -54,7 +60,7 @@ impl Experience {
     pub fn candidates<'memory>(
         &'memory self,
         id: &'memory ExperienceId,
-        now: Time,
+        now: Now,
         cue: &Embedding,
         rules: &MatchSettings,
     ) -> impl Iterator<Item = Candidate<'memory>> {
@@ -73,7 +79,7 @@ impl Experience {
     pub fn recall(
         &self,
         id: &ExperienceId,
-        now: Time,
+        now: Now,
         chosen: &Chosen<'_>,
         rules: &FadeSettings,
     ) -> Recalled {
@@ -91,7 +97,7 @@ impl Experience {
                         id: PieceId::new(id.clone(), candidate.number),
                         text: piece.content().text().clone(),
                         probability: candidate.probability,
-                        strength: piece.strength_at(now, rules),
+                        strength: piece.strength_at(now.activity, rules),
                     })
                 })
                 .collect::<Vec<_>>(),
@@ -101,11 +107,10 @@ impl Experience {
         }
     }
 
-    /// Lists the pieces alive at `now`. A piece whose time is up isn't, even if
+    /// Lists the pieces alive at `now`. A piece that has faded isn't, even if
     /// nothing has removed it yet.
-    fn pieces_at(&self, now: Time) -> impl Iterator<Item = (PieceNumber, &Piece)> {
-        self.pieces()
-            .filter(move |(_, piece)| piece.fades_at() > now)
+    fn pieces_at(&self, now: Now) -> impl Iterator<Item = (PieceNumber, &Piece)> {
+        self.pieces().filter(move |(_, piece)| piece.is_alive(now))
     }
 }
 

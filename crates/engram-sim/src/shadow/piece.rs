@@ -1,30 +1,30 @@
-use acton_engram::{Credit, FadeReason, FadeSettings, NewPiece, TokenCount};
+use acton_engram::{Credit, FadeReason, FadeSettings, NewPiece, Now, Time, TokenCount};
 
-/// How far a time may be off, in milliseconds. The memory rounds up to a whole
-/// one, and the two models round differently far behind the decimal point.
-const SLACK: f64 = 0.01;
+/// How far an activity may be off, because the two models round differently.
+const SLACK: f64 = 1e-6;
 
 /// A piece as the second model sees it.
 ///
-/// It doesn't store a strength at all. It stores when the piece reaches the
-/// floor, and works strength out by counting half-lives back from there. All
-/// times are in milliseconds after the script began.
+/// It doesn't store a strength at all. It stores the activity at which the
+/// piece reaches the floor, and works strength out by counting half-lives back
+/// from there.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShadowPiece {
     half_life: f64,
     faint_at: f64,
-    ends_at: Option<f64>,
+    ends_at: Option<Time>,
     tokens: TokenCount,
 }
 
 impl ShadowPiece {
-    pub fn form(new: &NewPiece, now: f64, ends_at: Option<f64>, rules: &FadeSettings) -> Self {
-        let fade_time = rules.fade_time.as_secs_f64() * 1_000.0 * new.viscosity().as_f64();
-        let half_life = fade_time * std::f64::consts::LN_2;
+    pub fn form(new: &NewPiece, now: Now, rules: &FadeSettings) -> Self {
+        let fade_activity = rules.fade_activity.as_f64() * new.viscosity().as_f64();
+        let half_life = fade_activity * std::f64::consts::LN_2;
+        let half_lives = (1.0 / rules.floor.as_f64()).log2();
         Self {
             half_life,
-            faint_at: half_life.mul_add((1.0 / rules.floor.as_f64()).log2(), now),
-            ends_at,
+            faint_at: half_life.mul_add(half_lives, now.activity.as_f64()),
+            ends_at: new.ends_at(),
             tokens: new.tokens(),
         }
     }
@@ -33,45 +33,49 @@ impl ShadowPiece {
         self.tokens
     }
 
-    /// When the piece should be gone, before rounding.
-    pub fn gone_at(&self) -> f64 {
-        self.ends_at
-            .map_or(self.faint_at, |ends_at| self.faint_at.min(ends_at))
+    pub const fn faint_at(&self) -> f64 {
+        self.faint_at
     }
 
-    pub fn could_fade_at(&self, at: f64) -> bool {
-        let late = at - self.gone_at();
-        (-SLACK..=1.0 + SLACK).contains(&late)
+    pub fn is_alive(&self, now: Now) -> bool {
+        !self.has_ended(now) && now.activity.as_f64() < self.faint_at
     }
 
-    pub fn is_overdue(&self, now: f64) -> bool {
-        now - self.gone_at() > 1.0 + SLACK
+    pub fn is_overdue(&self, now: Now) -> bool {
+        self.has_ended(now) || now.activity.as_f64() > self.faint_at + SLACK
     }
 
-    /// Whether the piece can have gone for this reason. Both can be true when
-    /// the end date falls in the millisecond that the piece reaches the floor.
-    pub fn could_fade_because(&self, reason: FadeReason) -> bool {
-        let ends_at = self.ends_at.unwrap_or(f64::INFINITY);
+    /// Whether a piece that is gone by `now` went for this reason. The end date
+    /// is the reason whenever it has passed, even if the piece is also faint.
+    pub fn could_fade(&self, now: Now, reason: FadeReason) -> bool {
         match reason {
-            FadeReason::EndDate => ends_at <= self.faint_at + 1.0 + SLACK,
-            FadeReason::TooFaint => self.faint_at <= ends_at + SLACK,
+            FadeReason::EndDate { at } => self.has_ended(now) && self.ends_at == Some(at),
+            FadeReason::TooFaint { at } => {
+                !self.has_ended(now)
+                    && at <= now.activity
+                    && (at.as_f64() - self.faint_at).abs() < SLACK
+            }
             _ => false,
         }
     }
 
-    pub fn strength(&self, now: f64, rules: &FadeSettings) -> f64 {
-        rules.floor.as_f64() * ((self.faint_at - now) / self.half_life).exp2()
+    pub fn strength(&self, now: Now, rules: &FadeSettings) -> f64 {
+        let left = self.faint_at - now.activity.as_f64();
+        rules.floor.as_f64() * (left / self.half_life).exp2()
     }
 
-    pub fn strengthen(&mut self, now: f64, credit: Credit, rules: &FadeSettings) -> f64 {
+    pub fn strengthen(&mut self, now: Now, credit: Credit, rules: &FadeSettings) -> f64 {
         let boosted = rules
             .boost
             .as_f64()
             .mul_add(credit.as_f64(), self.strength(now, rules));
         let after = boosted.min(rules.ceiling.as_f64());
-        self.faint_at = self
-            .half_life
-            .mul_add((after / rules.floor.as_f64()).log2(), now);
+        let half_lives = (after / rules.floor.as_f64()).log2();
+        self.faint_at = self.half_life.mul_add(half_lives, now.activity.as_f64());
         after
+    }
+
+    fn has_ended(&self, now: Now) -> bool {
+        self.ends_at.is_some_and(|ends_at| ends_at <= now.time)
     }
 }

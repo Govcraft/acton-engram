@@ -11,8 +11,8 @@ mod piece;
 use std::collections::BTreeMap;
 
 use acton_engram::{
-    Change, Credit, ExperienceId, FadeReason, NewExperience, PieceId, PieceNumber, Recalled,
-    Strength, Time, TokenCount,
+    Activity, Change, Credit, ExperienceId, FadeReason, NewExperience, Now, PieceId, PieceNumber,
+    Recalled, Strength, TokenCount,
 };
 
 pub use disagreement::{Disagreement, DisagreementKind};
@@ -26,24 +26,23 @@ use piece::ShadowPiece;
 /// # Errors
 ///
 /// Returns the first [`Disagreement`].
-pub fn verify(script: &Script, run: &Run) -> Result<(), Disagreement> {
+pub fn verify(script: &Script, run: &Run) -> Result<(), Box<Disagreement>> {
     let mut shadow = Shadow {
         script,
         alive: BTreeMap::new(),
     };
+    let mut now = Now::new(script.starts_at, Activity::NONE);
     for step in &run.steps {
-        shadow.follow(step).map_err(|kind| Disagreement {
-            now: step.now,
-            kind,
-        })?;
+        now = step.now;
+        shadow
+            .follow(step)
+            .map_err(|kind| Box::new(Disagreement { now, kind }))?;
     }
     if shadow.pieces().eq(run.alive.iter().cloned()) {
         Ok(())
     } else {
-        Err(Disagreement {
-            now: run.steps.last().map_or(script.starts_at, |step| step.now),
-            kind: DisagreementKind::WrongSurvivors,
-        })
+        let kind = DisagreementKind::WrongSurvivors;
+        Err(Box::new(Disagreement { now, kind }))
     }
 }
 
@@ -70,11 +69,6 @@ impl Shadow<'_> {
         })
     }
 
-    /// Milliseconds after the script began.
-    fn clock(&self, time: Time) -> f64 {
-        time.since(self.script.starts_at).as_secs_f64() * 1_000.0
-    }
-
     fn follow(&mut self, step: &Step) -> Checked {
         for change in &step.changes {
             self.apply(step, change)?;
@@ -91,9 +85,7 @@ impl Shadow<'_> {
 
     fn apply(&mut self, step: &Step, change: &Change) -> Checked {
         match (change, &step.action) {
-            (Change::PieceFaded { piece, at, reason }, _) => {
-                self.fade(step.now, piece, *at, *reason)
-            }
+            (Change::PieceFaded { piece, reason }, _) => self.fade(step.now, piece, *reason),
             (Change::Ended { id, .. }, _) => self.end(id),
             (Change::Formed { id, pieces }, Action::Remember { new }) => {
                 self.form(step.now, id, *pieces, new)
@@ -131,7 +123,7 @@ impl Shadow<'_> {
         }
     }
 
-    fn form(&mut self, now: Time, id: &ExperienceId, pieces: u16, new: &NewExperience) -> Checked {
+    fn form(&mut self, now: Now, id: &ExperienceId, pieces: u16, new: &NewExperience) -> Checked {
         if pieces != new.piece_count() {
             return Err(DisagreementKind::UnexpectedChange { id: id.clone() });
         }
@@ -140,9 +132,7 @@ impl Shadow<'_> {
             .iter()
             .zip(0..=u16::MAX)
             .map(|(piece, number)| {
-                let ends_at = piece.ends_at().map(|ends_at| self.clock(ends_at));
-                let piece =
-                    ShadowPiece::form(piece, self.clock(now), ends_at, self.script.rules.fading());
+                let piece = ShadowPiece::form(piece, now, self.script.rules.fading());
                 (PieceNumber::new(number), piece)
             })
             .collect();
@@ -157,24 +147,17 @@ impl Shadow<'_> {
         }
     }
 
-    fn fade(&mut self, now: Time, id: &PieceId, at: Time, reason: FadeReason) -> Checked {
-        let clock = self.clock(at);
+    fn fade(&mut self, now: Now, id: &PieceId, reason: FadeReason) -> Checked {
         let piece = self
             .alive
             .get_mut(id.experience())
             .and_then(|experience| experience.pieces.remove(&id.number()))
             .ok_or_else(|| DisagreementKind::NotAlive { piece: id.clone() })?;
-        if at > now || !piece.could_fade_at(clock) {
-            return Err(DisagreementKind::FadedAtWrongTime {
-                piece: id.clone(),
-                at,
-                expected: piece.gone_at(),
-            });
-        }
-        if !piece.could_fade_because(reason) {
-            return Err(DisagreementKind::WrongReason {
+        if !piece.could_fade(now, reason) {
+            return Err(DisagreementKind::WrongFade {
                 piece: id.clone(),
                 reason,
+                faint_at: piece.faint_at(),
             });
         }
         Ok(())
@@ -196,20 +179,19 @@ impl Shadow<'_> {
 
     fn strengthen(
         &mut self,
-        now: Time,
+        now: Now,
         id: &PieceId,
         credit: Credit,
         (before, after): (Strength, Strength),
     ) -> Checked {
-        let clock = self.clock(now);
         let rules = self.script.rules.fading();
         let piece = self
             .alive
             .get_mut(id.experience())
             .and_then(|experience| experience.pieces.get_mut(&id.number()))
             .ok_or_else(|| DisagreementKind::NotAlive { piece: id.clone() })?;
-        check_strength(id, before, piece.strength(clock, rules))?;
-        check_strength(id, after, piece.strengthen(clock, credit, rules))
+        check_strength(id, before, piece.strength(now, rules))?;
+        check_strength(id, after, piece.strengthen(now, credit, rules))
     }
 
     fn check_strengthened(&self, credit: &[(PieceId, Credit)], changes: &[Change]) -> Checked {
@@ -237,14 +219,13 @@ impl Shadow<'_> {
         }
     }
 
-    fn check_nothing_is_overdue(&self, now: Time) -> Checked {
-        let clock = self.clock(now);
+    fn check_nothing_is_overdue(&self, now: Now) -> Checked {
         for (id, experience) in &self.alive {
             if experience.pieces.is_empty() {
                 return Err(DisagreementKind::WrongEnding { id: id.clone() });
             }
             for (number, piece) in &experience.pieces {
-                if piece.is_overdue(clock) {
+                if piece.is_overdue(now) {
                     return Err(DisagreementKind::Overdue {
                         piece: PieceId::new(id.clone(), *number),
                     });
@@ -254,7 +235,7 @@ impl Shadow<'_> {
         Ok(())
     }
 
-    fn check_recall(&self, now: Time, found: &[Recalled]) -> Checked {
+    fn check_recall(&self, now: Now, found: &[Recalled]) -> Checked {
         let spent = total(found.iter().map(|experience| experience.tokens));
         if spent > self.script.budget {
             return Err(DisagreementKind::OverBudget { spent });
@@ -264,21 +245,20 @@ impl Shadow<'_> {
             .try_for_each(|recalled| self.check_recalled(now, recalled))
     }
 
-    fn check_recalled(&self, now: Time, recalled: &Recalled) -> Checked {
+    fn check_recalled(&self, now: Now, recalled: &Recalled) -> Checked {
         let wrong = || DisagreementKind::WrongAccount {
             id: recalled.id.clone(),
         };
-        let clock = self.clock(now);
         let experience = self.alive.get(&recalled.id).ok_or_else(wrong)?;
         let mut tokens = experience.gist_tokens;
         for piece in &recalled.pieces {
             let expected = self
                 .piece(&piece.id)
-                .filter(|piece| piece.gone_at() > clock)
+                .filter(|piece| piece.is_alive(now))
                 .ok_or_else(|| DisagreementKind::NotAlive {
                     piece: piece.id.clone(),
                 })?;
-            let strength = expected.strength(clock, self.script.rules.fading());
+            let strength = expected.strength(now, self.script.rules.fading());
             check_strength(&piece.id, piece.strength, strength)?;
             tokens = tokens.saturating_add(expected.tokens());
         }
@@ -286,7 +266,7 @@ impl Shadow<'_> {
         let alive = experience
             .pieces
             .values()
-            .filter(|piece| piece.gone_at() > clock)
+            .filter(|piece| piece.is_alive(now))
             .count();
         let shown = recalled.pieces.len();
         let adds_up = recalled.tokens == tokens

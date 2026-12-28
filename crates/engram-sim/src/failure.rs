@@ -45,8 +45,8 @@ impl From<SimError> for Failure {
     }
 }
 
-impl From<Disagreement> for Failure {
-    fn from(error: Disagreement) -> Self {
-        Self::Disagreed(Box::new(error))
+impl From<Box<Disagreement>> for Failure {
+    fn from(error: Box<Disagreement>) -> Self {
+        Self::Disagreed(error)
     }
 }

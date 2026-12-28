@@ -1,7 +1,7 @@
-use acton_engram::{Embedding, Engram, EngramError, Recalled, Time, TokenCount};
+use acton_engram::{Activity, Embedding, Engram, EngramError, Now, Recalled, TokenCount};
 
 use crate::common::{
-    TestResult, day, dinner, experience, memory_of, piece, piece_towards, random, rules,
+    TestResult, date, day, dinner, experience, memory_of, piece, piece_towards, random, rules,
 };
 
 fn cue() -> Result<Embedding, acton_engram::InvalidEmbedding> {
@@ -26,7 +26,7 @@ fn old_experience_costs_fewer_tokens_and_says_how_much_is_gone() -> TestResult {
             return Err(format!("expected one experience on day {days}").into());
         };
         assert_eq!(dinner.gist.as_str(), "Dinner with Ana");
-        assert_eq!(dinner.formed_at, day(0)?);
+        assert_eq!(dinner.formed_at, date(0)?);
         seen.push((dinner.tokens.as_u32(), dinner.faded));
     }
     // The gist costs 4 tokens and each piece costs 10.
@@ -126,14 +126,13 @@ fn faint_piece_is_recalled_as_readily_as_a_strong_one() -> TestResult {
 #[test]
 fn piece_is_recalled_until_the_moment_it_fades() -> TestResult {
     let (memory, _) = memory_of(dinner()?)?;
-    let at = memory.next_fade().ok_or("nothing is due to fade")?;
-    let just_before = Time::from_unix_millis(at.as_unix_millis() - 1)?;
-    let budget = TokenCount::new(100);
-    assert_eq!(
-        texts(&memory.recall(just_before, &cue()?, budget)?).len(),
-        4
-    );
-    assert_eq!(texts(&memory.recall(at, &cue()?, budget)?).len(), 3);
+    let at = memory.next_faint().ok_or("nothing is due to fade")?;
+    let just_before = Activity::new(at.as_f64().next_down())?;
+    for (activity, pieces) in [(just_before, 4), (at, 3)] {
+        let now = Now::new(date(0)?, activity);
+        let recalled = memory.recall(now, &cue()?, TokenCount::new(100))?;
+        assert_eq!(texts(&recalled).len(), pieces, "at activity {activity}");
+    }
     Ok(())
 }
 
@@ -145,8 +144,8 @@ fn recall_can_look_ahead_but_not_back() -> TestResult {
     assert_eq!(
         memory.recall(day(0)?, &cue()?, TokenCount::new(100)),
         Err(EngramError::TimeWentBack {
-            latest: day(1)?,
-            given: day(0)?,
+            latest: date(1)?,
+            given: date(0)?,
         })
     );
     Ok(())

@@ -41,6 +41,16 @@ impl World {
         self.random.random_range(shortest..=longest)
     }
 
+    /// Makes up the length of the next message. One in twenty has a pasted log.
+    pub fn message_tokens(&mut self) -> u32 {
+        let tokens = if self.random.random_bool(0.05) {
+            5_000..=50_000
+        } else {
+            20..=1_000
+        };
+        self.random.random_range(tokens)
+    }
+
     /// Picks what the next message is about. Low-numbered topics come up most,
     /// so some memories are used often and others hardly ever.
     pub fn topic(&mut self) -> usize {

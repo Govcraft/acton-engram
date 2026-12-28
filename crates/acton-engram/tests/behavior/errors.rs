@@ -1,8 +1,8 @@
 use acton_engram::{
-    Embedding, EngramError, MemoryText, NewPiece, PieceNumber, TokenCount, Viscosity,
+    Activity, Embedding, EngramError, MemoryText, NewPiece, Now, PieceNumber, TokenCount, Viscosity,
 };
 
-use crate::common::{TestResult, alive, day, dinner, experience, memory_of, piece, random};
+use crate::common::{TestResult, alive, date, day, dinner, experience, memory_of, piece, random};
 
 #[test]
 fn earlier_time_is_refused_and_changes_nothing() -> TestResult {
@@ -10,8 +10,8 @@ fn earlier_time_is_refused_and_changes_nothing() -> TestResult {
     memory.fade(day(2)?)?;
     let before = memory.clone();
     let expected = EngramError::TimeWentBack {
-        latest: day(2)?,
-        given: day(1)?,
+        latest: date(2)?,
+        given: date(1)?,
     };
 
     assert_eq!(memory.fade(day(1)?), Err(expected.clone()));
@@ -20,6 +20,20 @@ fn earlier_time_is_refused_and_changes_nothing() -> TestResult {
         memory.remember(day(1)?, random(2), dinner()?),
         Err(expected)
     );
+    assert_eq!(memory, before);
+    Ok(())
+}
+
+#[test]
+fn lower_activity_is_refused_and_changes_nothing() -> TestResult {
+    let (mut memory, _) = memory_of(dinner()?)?;
+    memory.fade(day(2)?)?;
+    let before = memory.clone();
+    let (latest, given) = (Activity::new(2.0)?, Activity::new(1.5)?);
+
+    let result = memory.fade(Now::new(date(3)?, given));
+
+    assert_eq!(result, Err(EngramError::ActivityWentBack { latest, given }));
     assert_eq!(memory, before);
     Ok(())
 }
@@ -61,14 +75,14 @@ fn refused_experience_does_not_fade_or_replace_anything() -> TestResult {
 #[test]
 fn piece_that_has_already_ended_is_refused() -> TestResult {
     let (mut memory, _) = memory_of(dinner()?)?;
-    let over = piece("the sale ends today", 1.0)?.ending_at(day(1)?);
+    let over = piece("the sale ends today", 1.0)?.ending_at(date(1)?);
     let new = experience("Shop", vec![piece("on 5th", 1.0)?, over])?;
     assert_eq!(
         memory.remember(day(1)?, random(2), new),
         Err(EngramError::AlreadyEnded {
             piece: PieceNumber::new(1),
-            ends_at: day(1)?,
-            now: day(1)?,
+            ends_at: date(1)?,
+            now: date(1)?,
         })
     );
     Ok(())

@@ -3,7 +3,7 @@
 use std::error::Error;
 use std::time::Duration;
 
-use acton_engram::{Change, FadeReason, PieceId, Time, TokenCount};
+use acton_engram::{Activity, Change, FadeReason, PieceId, TokenCount};
 use engram_sim::shadow::{DisagreementKind, verify};
 use engram_sim::{Action, Fingerprint, Run, Script, check_seed, play};
 use rayon::prelude::*;
@@ -35,14 +35,14 @@ fn script_covers_every_kind_of_change() -> TestResult {
     assert!(happened(|change| matches!(
         change,
         Change::PieceFaded {
-            reason: FadeReason::TooFaint,
+            reason: FadeReason::TooFaint { .. },
             ..
         }
     )));
     assert!(happened(|change| matches!(
         change,
         Change::PieceFaded {
-            reason: FadeReason::EndDate,
+            reason: FadeReason::EndDate { .. },
             ..
         }
     )));
@@ -69,11 +69,11 @@ fn script_covers_every_kind_of_change() -> TestResult {
 }
 
 /// This number was made on x86-64 Linux. Any machine that gets another one
-/// disagrees about some strength, time, choice or ID.
+/// disagrees about some strength, moment, choice or ID.
 #[test]
 fn every_machine_plays_the_same_run() -> TestResult {
     let run = play(2_027, &Script::standard(365)?)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "616fd326b1a3a7c3");
+    assert_eq!(Fingerprint::of(&run).to_string(), "62946a29df26bbda");
     Ok(())
 }
 
@@ -92,38 +92,42 @@ fn objection(
     }
 }
 
-fn first_faded(run: &mut Run) -> Option<(&mut PieceId, &mut Time, &mut FadeReason)> {
+fn faded(run: &mut Run) -> impl Iterator<Item = (&mut PieceId, &mut FadeReason)> {
     run.steps
         .iter_mut()
         .flat_map(|step| &mut step.changes)
-        .find_map(|change| match change {
-            Change::PieceFaded { piece, at, reason } => Some((piece, at, reason)),
+        .filter_map(|change| match change {
+            Change::PieceFaded { piece, reason } => Some((piece, reason)),
             _ => None,
         })
 }
 
 #[test]
-fn second_model_notices_a_piece_that_fades_two_milliseconds_early() -> TestResult {
+fn second_model_notices_a_piece_that_fades_a_little_early() -> TestResult {
     let kind = objection(|run| {
-        let (_, at, _) = first_faded(run)?;
-        *at = Time::from_unix_millis(at.as_unix_millis() - 2).ok()?;
+        let at = faded(run).find_map(|(_, reason)| match reason {
+            FadeReason::TooFaint { at } => Some(at),
+            _ => None,
+        })?;
+        *at = Activity::new(at.as_f64() - 0.001).ok()?;
         Some(())
     })?;
-    assert!(matches!(kind, DisagreementKind::FadedAtWrongTime { .. }));
+    assert!(matches!(kind, DisagreementKind::WrongFade { .. }));
     Ok(())
 }
 
 #[test]
 fn second_model_notices_a_wrong_reason() -> TestResult {
     let kind = objection(|run| {
-        let (_, _, reason) = first_faded(run)?;
+        let now = run.steps.last()?.now;
+        let (_, reason) = faded(run).next()?;
         *reason = match reason {
-            FadeReason::EndDate => FadeReason::TooFaint,
-            _ => FadeReason::EndDate,
+            FadeReason::EndDate { .. } => FadeReason::TooFaint { at: now.activity },
+            _ => FadeReason::EndDate { at: now.time },
         };
         Some(())
     })?;
-    assert!(matches!(kind, DisagreementKind::WrongReason { .. }));
+    assert!(matches!(kind, DisagreementKind::WrongFade { .. }));
     Ok(())
 }
 
@@ -181,7 +185,7 @@ fn second_model_notices_a_recall_that_hides_its_cost() -> TestResult {
 #[test]
 fn second_model_notices_a_survivor_that_should_be_gone() -> TestResult {
     let kind = objection(|run| {
-        let (piece, ..) = first_faded(run)?;
+        let (piece, _) = faded(run).next()?;
         let piece = piece.clone();
         run.alive.push(piece);
         Some(())

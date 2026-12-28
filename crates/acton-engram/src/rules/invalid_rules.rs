@@ -6,8 +6,8 @@ use crate::types::Strength;
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[non_exhaustive]
 pub enum InvalidRules {
-    /// The fade time is zero, so everything would be gone at once.
-    ZeroFadeTime,
+    /// The fade activity is 0, so everything would be gone at once.
+    NoFadeActivity,
     /// The floor isn't between nothing and the strength of a new piece.
     Floor {
         /// The rejected floor.
@@ -33,7 +33,7 @@ pub enum InvalidRules {
 impl fmt::Display for InvalidRules {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::ZeroFadeTime => f.write_str("fade_time is zero; it must be above zero"),
+            Self::NoFadeActivity => f.write_str("fade_activity is 0; it must be above 0"),
             Self::Floor { floor } => write!(
                 f,
                 "floor {floor} is invalid; it must be above 0 and below {}, or pieces would never fade or never form",
