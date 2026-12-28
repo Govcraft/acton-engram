@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CRATES: -p acton-engram -p engram-sim
+  CRATES: -p acton-engram -p engram-sim -p engram-actor
 
 jobs:
   checks:
@@ -40,6 +40,7 @@ jobs:
       - run: cargo test --doc -p acton-engram
         env:
           RUSTC_BOOTSTRAP: 1
+      - run: cargo test --doc -p engram-actor
       - run: cargo doc --no-deps $CRATES
         env:
           RUSTDOCFLAGS: -D warnings
@@ -47,8 +48,8 @@ jobs:
       - run: cargo build -p acton-engram --target thumbv7em-none-eabihf
       - run: cargo run --release -p engram-sim -- --seeds 200
 
-  # The fingerprint test was recorded on x86-64 Linux. This is a different
-  # operating system on a different kind of processor.
+  # The fingerprint test and the actor's journal were recorded on x86-64 Linux.
+  # This is a different operating system on a different kind of processor.
   other-machine:
     runs-on: macos-latest
     timeout-minutes: 15
