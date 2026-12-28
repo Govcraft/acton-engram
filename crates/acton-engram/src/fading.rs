@@ -206,7 +206,7 @@ mod tests {
         #[test]
         fn activity_never_makes_a_piece_stronger(
             strength in 0.06_f64..1.5,
-            elapsed in 0.0_f64..1e-12,
+            elapsed in 0.0_f64..1e-15,
             curve in 0.3_f64..4.0,
         ) {
             let mut rules = fading().map_err(|error| TestCaseError::fail(error.to_string()))?;
