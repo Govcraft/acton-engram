@@ -26,6 +26,7 @@ pub use match_settings::MatchSettings;
 ///         floor: Strength::new(0.05)?,
 ///         boost: Strength::new(0.5)?,
 ///         boost_halves_at: CreditTotal::new(5.0)?,
+///         missed_chance: Activity::new(250.0)?,
 ///         ceiling: Strength::new(1.5)?,
 ///     },
 ///     MatchSettings {
@@ -85,6 +86,7 @@ pub mod tests {
             floor: Strength::new(0.05)?,
             boost: Strength::new(0.5)?,
             boost_halves_at: CreditTotal::new(5.0)?,
+            missed_chance: Activity::new(250.0)?,
             ceiling: Strength::new(1.5)?,
         })
     }

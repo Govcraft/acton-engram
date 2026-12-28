@@ -1,6 +1,8 @@
 use std::f64::consts::LN_2;
 
-use acton_engram::{Credit, FadeReason, FadeSettings, NewPiece, Now, Time, TokenCount};
+use acton_engram::{
+    Credit, FadeReason, FadeSettings, MissedChance, NewPiece, Now, Time, TokenCount,
+};
 
 /// How far an activity may be off, because the two models round differently.
 const SLACK: f64 = 1e-6;
@@ -97,6 +99,15 @@ impl ShadowPiece {
         let after = rules.boost.as_f64().mul_add(share, before).min(ceiling);
         self.set(now, after, rules);
         after
+    }
+
+    /// Counts a missed chance as activity that has already gone by.
+    pub fn weaken(&mut self, now: Now, missed: MissedChance, rules: &FadeSettings) -> f64 {
+        let extra = rules.missed_chance.as_f64() * missed.as_f64();
+        self.top_at -= extra;
+        // What is already too faint is gone from now on, not from the past.
+        self.faint_at = (self.faint_at - extra).max(now.activity.as_f64());
+        self.strength(now, rules)
     }
 
     fn set(&mut self, now: Now, strength: f64, rules: &FadeSettings) {

@@ -6,3 +6,4 @@ mod fading;
 mod recalling;
 mod reinforcing;
 mod removing;
+mod weakening;

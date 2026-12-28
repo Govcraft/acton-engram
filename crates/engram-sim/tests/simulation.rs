@@ -64,6 +64,7 @@ fn script_covers_every_kind_of_change() -> TestResult {
         change,
         Change::Reinforced { .. }
     )));
+    assert!(happened(|change| matches!(change, Change::Weakened { .. })));
     assert!(happened(|change| matches!(change, Change::Ended { .. })));
     assert!(happened(|change| matches!(
         change,
@@ -87,7 +88,7 @@ fn script_covers_every_kind_of_change() -> TestResult {
 #[test]
 fn every_machine_plays_the_same_run() -> TestResult {
     let run = play(2_027, &Script::standard(365)?)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "9debc560c9ca1798");
+    assert_eq!(Fingerprint::of(&run).to_string(), "865254f2c7d5a3cf");
     Ok(())
 }
 
@@ -96,7 +97,7 @@ fn every_machine_plays_the_same_run() -> TestResult {
 fn every_machine_plays_the_same_run_on_another_curve() -> TestResult {
     let script = Script::standard(365)?.with_curve(Curve::new(0.8)?)?;
     let run = play(2_027, &script)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "f19be8111816c083");
+    assert_eq!(Fingerprint::of(&run).to_string(), "5dd086a65421c1ba");
     Ok(())
 }
 
@@ -185,6 +186,20 @@ fn second_model_notices_a_piece_that_was_not_strengthened() -> TestResult {
         changes.pop().map(|_| ())
     })?;
     assert_eq!(kind, DisagreementKind::WrongPiecesStrengthened);
+    Ok(())
+}
+
+#[test]
+fn second_model_notices_a_missed_chance_that_did_nothing() -> TestResult {
+    let kind = objection(|run| {
+        let changes = run
+            .steps
+            .iter_mut()
+            .map(|step| &mut step.changes)
+            .find(|changes| matches!(changes.last(), Some(Change::Weakened { .. })))?;
+        changes.pop().map(|_| ())
+    })?;
+    assert_eq!(kind, DisagreementKind::WrongPiecesWeakened);
     Ok(())
 }
 

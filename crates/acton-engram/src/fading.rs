@@ -9,7 +9,7 @@
 //! shorten a piece's life when the curve is below 1.
 
 use crate::rules::FadeSettings;
-use crate::types::{Activity, Credit, CreditTotal, Strength, Viscosity};
+use crate::types::{Activity, Credit, CreditTotal, MissedChance, Strength, Viscosity};
 
 /// Returns what is left of `strength` after `elapsed`.
 pub fn strength_after(
@@ -54,6 +54,17 @@ pub fn strengthened(
     let tired = 1.0 + recent.as_f64() / rules.boost_halves_at.as_f64();
     let added = rules.boost.scaled(credit.as_f64() * room / tired);
     strength.raised(added, rules.ceiling)
+}
+
+/// Returns `strength` after a missed chance, which counts as extra activity.
+pub fn weakened(
+    strength: Strength,
+    missed: MissedChance,
+    viscosity: Viscosity,
+    rules: &FadeSettings,
+) -> Strength {
+    let extra = rules.missed_chance.times(missed.as_f64());
+    strength_after(strength, extra, viscosity, rules)
 }
 
 /// Returns how much activity it takes for a piece at `strength` to fall to the

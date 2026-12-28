@@ -37,6 +37,7 @@
 //!         floor: Strength::new(0.05)?,
 //!         boost: Strength::new(0.5)?,
 //!         boost_halves_at: CreditTotal::new(5.0)?,
+//!         missed_chance: Activity::new(15.0)?,
 //!         ceiling: Strength::new(1.5)?,
 //!     },
 //!     MatchSettings {
@@ -116,7 +117,7 @@ pub use rules::{FadeSettings, InvalidRules, MatchSettings, Rules};
 pub use types::{
     Activity, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, ExperienceId,
     InvalidActivity, InvalidCredit, InvalidCreditTotal, InvalidCurve, InvalidEmbedding,
-    InvalidEmbeddingLength, InvalidExperienceId, InvalidMemoryText, InvalidProbability,
-    InvalidStrength, InvalidTime, InvalidViscosity, MemoryText, PieceId, PieceNumber, Probability,
-    RandomBytes, Strength, Time, TokenCount, Viscosity,
+    InvalidEmbeddingLength, InvalidExperienceId, InvalidMemoryText, InvalidMissedChance,
+    InvalidProbability, InvalidStrength, InvalidTime, InvalidViscosity, MemoryText, MissedChance,
+    PieceId, PieceNumber, Probability, RandomBytes, Strength, Time, TokenCount, Viscosity,
 };

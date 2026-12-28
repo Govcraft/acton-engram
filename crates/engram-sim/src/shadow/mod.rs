@@ -11,8 +11,8 @@ mod piece;
 use std::collections::BTreeMap;
 
 use acton_engram::{
-    Activity, Change, Credit, ExperienceId, FadeReason, NewExperience, Now, PieceId, PieceNumber,
-    Recalled, Strength, TokenCount,
+    Activity, Change, Credit, ExperienceId, FadeReason, MissedChance, NewExperience, Now, PieceId,
+    PieceNumber, Recalled, Strength, TokenCount,
 };
 
 pub use disagreement::{Disagreement, DisagreementKind};
@@ -70,6 +70,9 @@ impl Shadow<'_> {
     }
 
     fn follow(&mut self, step: &Step) -> Checked {
+        if let Action::Weaken { missed } = &step.action {
+            self.check_weakened(step.now, missed, &step.changes)?;
+        }
         for change in &step.changes {
             self.apply(step, change)?;
         }
@@ -78,7 +81,7 @@ impl Shadow<'_> {
             Action::Reinforce { credit } => self.check_strengthened(credit, &step.changes)?,
             Action::Remember { new } => self.check_gone(new.replaces())?,
             Action::Forget { id } => self.check_gone(Some(id))?,
-            Action::Fade => {}
+            Action::Fade | Action::Weaken { .. } => {}
         }
         self.check_nothing_is_overdue(step.now)
     }
@@ -113,6 +116,22 @@ impl Shadow<'_> {
                     .ok_or(DisagreementKind::WrongPiecesStrengthened)?;
                 self.strengthen(step.now, piece, earned, (*before, *after))
             }
+            (
+                Change::Weakened {
+                    piece,
+                    before,
+                    after,
+                    ..
+                },
+                Action::Weaken { missed },
+            ) => {
+                let missed = missed
+                    .iter()
+                    .find_map(|(id, missed)| (id == piece).then_some(*missed))
+                    .ok_or(DisagreementKind::WrongPiecesWeakened)?;
+                self.weaken(step.now, piece, missed, (*before, *after))
+            }
+            (Change::Weakened { .. }, _) => Err(DisagreementKind::WrongPiecesWeakened),
             (
                 Change::Formed { id, .. }
                 | Change::Forgotten { id }
@@ -185,13 +204,48 @@ impl Shadow<'_> {
         (before, after): (Strength, Strength),
     ) -> Checked {
         let rules = self.script.rules.fading();
-        let piece = self
-            .alive
-            .get_mut(id.experience())
-            .and_then(|experience| experience.pieces.get_mut(&id.number()))
-            .ok_or_else(|| DisagreementKind::NotAlive { piece: id.clone() })?;
+        let piece = self.piece_mut(id)?;
         check_strength(id, before, piece.strength(now, rules))?;
         check_strength(id, after, piece.strengthen(now, credit, rules))
+    }
+
+    fn weaken(
+        &mut self,
+        now: Now,
+        id: &PieceId,
+        missed: MissedChance,
+        (before, after): (Strength, Strength),
+    ) -> Checked {
+        let rules = self.script.rules.fading();
+        let piece = self.piece_mut(id)?;
+        check_strength(id, before, piece.strength(now, rules))?;
+        check_strength(id, after, piece.weaken(now, missed, rules))
+    }
+
+    /// Checks which pieces were weakened. This has to happen before the changes
+    /// are applied, because a missed chance can end a piece.
+    fn check_weakened(
+        &self,
+        now: Now,
+        missed: &[(PieceId, MissedChance)],
+        changes: &[Change],
+    ) -> Checked {
+        let expected = missed
+            .iter()
+            .filter(|(id, missed)| {
+                *missed > MissedChance::NONE
+                    && self.piece(id).is_some_and(|piece| piece.is_alive(now))
+            })
+            .map(|(id, _)| id);
+        let actual = changes.iter().filter_map(|change| match change {
+            Change::Weakened { piece, .. } => Some(piece),
+            _ => None,
+        });
+        if expected.eq(actual) {
+            Ok(())
+        } else {
+            Err(DisagreementKind::WrongPiecesWeakened)
+        }
     }
 
     fn check_strengthened(&self, credit: &[(PieceId, Credit)], changes: &[Change]) -> Checked {
@@ -275,6 +329,13 @@ impl Shadow<'_> {
             && shown + usize::from(recalled.left_out) == alive
             && alive + usize::from(recalled.faded) == usize::from(experience.formed_with);
         if adds_up { Ok(()) } else { Err(wrong()) }
+    }
+
+    fn piece_mut(&mut self, id: &PieceId) -> Result<&mut ShadowPiece, DisagreementKind> {
+        self.alive
+            .get_mut(id.experience())
+            .and_then(|experience| experience.pieces.get_mut(&id.number()))
+            .ok_or_else(|| DisagreementKind::NotAlive { piece: id.clone() })
     }
 
     fn piece(&self, id: &PieceId) -> Option<&ShadowPiece> {
