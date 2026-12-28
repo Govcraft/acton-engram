@@ -7,7 +7,7 @@ use crate::experience::Experience;
 use crate::fade_reason::FadeReason;
 use crate::new_experience::NewExperience;
 use crate::rules::Rules;
-use crate::types::{Embedding, ExperienceId, PieceId, PieceNumber, RandomBytes, Time};
+use crate::types::{Credit, Embedding, ExperienceId, PieceId, PieceNumber, RandomBytes, Time};
 
 /// One memory: the experiences that are still alive, and the rules they fade
 /// by.
@@ -73,6 +73,32 @@ impl Engram {
         changes.extend(replaced);
         let experience = Experience::form(new, now, self.rules.fading());
         self.alive.insert(id, experience);
+        Ok(changes)
+    }
+
+    /// Strengthens pieces, each in proportion to its credit.
+    ///
+    /// The simplest credit is the probability that recall gave the piece.
+    /// Pieces that are already gone are skipped, because a piece can fade
+    /// between being recalled and earning credit. So is
+    /// [`Credit::NONE`]. A piece that is listed twice is strengthened twice.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EngramError::TimeWentBack`] if `now` is earlier than a time
+    /// already seen.
+    pub fn reinforce(
+        &mut self,
+        now: Time,
+        credit: &[(PieceId, Credit)],
+    ) -> Result<Vec<Change>, EngramError> {
+        let mut changes = self.fade(now)?;
+        changes.extend(
+            credit
+                .iter()
+                .filter(|(_, credit)| *credit > Credit::NONE)
+                .filter_map(|(piece, credit)| self.strengthen(now, piece, *credit)),
+        );
         Ok(changes)
     }
 
@@ -165,6 +191,20 @@ impl Engram {
             .flatten()
             .map(|(id, _)| Change::Ended { id, at });
         core::iter::once(Change::PieceFaded { piece, at, reason }).chain(ended)
+    }
+
+    fn strengthen(&mut self, now: Time, piece: &PieceId, credit: Credit) -> Option<Change> {
+        let done = self
+            .alive
+            .get_mut(piece.experience())?
+            .piece_mut(piece.number())?
+            .strengthen(now, credit, self.rules.fading());
+        Some(Change::Reinforced {
+            piece: piece.clone(),
+            before: done.before,
+            after: done.after,
+            fades_at: done.fades_at,
+        })
     }
 
     fn check_time(&self, now: Time) -> Result<(), EngramError> {

@@ -27,6 +27,10 @@ impl Experience {
         self.pieces.iter().map(|(number, piece)| (*number, piece))
     }
 
+    pub fn piece_mut(&mut self, number: PieceNumber) -> Option<&mut Piece> {
+        self.pieces.get_mut(&number)
+    }
+
     /// Removes a piece, and returns whether any are left.
     pub fn remove(&mut self, number: PieceNumber) -> bool {
         self.pieces.remove(&number);

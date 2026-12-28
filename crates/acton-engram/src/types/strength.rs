@@ -44,6 +44,16 @@ impl Strength {
         }
     }
 
+    /// Scales the strength by `share`, which must be from 0 to 1.
+    pub(crate) fn scaled(self, share: f64) -> Self {
+        Self(self.0 * share)
+    }
+
+    /// Adds `more`, stopping at `ceiling`.
+    pub(crate) fn raised(self, more: Self, ceiling: Self) -> Self {
+        Self((self.0 + more.0).min(ceiling.0))
+    }
+
     /// Returns the value.
     #[must_use]
     pub const fn as_f64(self) -> f64 {
