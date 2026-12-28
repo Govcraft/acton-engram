@@ -8,6 +8,7 @@ pub use fade_settings::FadeSettings;
 pub use invalid_rules::{InvalidFading, InvalidRules};
 pub use wake_settings::WakeSettings;
 
+use crate::saving::{InvalidSave, Reader, Writer, impossible};
 use crate::types::Strength;
 
 /// Settings that have been checked and can run a memory.
@@ -60,6 +61,18 @@ impl Rules {
             associations,
             waking,
         })
+    }
+
+    pub(crate) fn write(&self, writer: &mut Writer) {
+        self.traces.write(writer);
+        self.associations.write(writer);
+        self.waking.write(writer);
+    }
+
+    pub(crate) fn read(reader: &mut Reader<'_>) -> Result<Self, InvalidSave> {
+        let (traces, associations) = (FadeSettings::read(reader)?, FadeSettings::read(reader)?);
+        Self::new(traces, associations, WakeSettings::read(reader)?)
+            .map_err(|_| impossible("its rules can't run a memory"))
     }
 
     /// Returns how traces fade.

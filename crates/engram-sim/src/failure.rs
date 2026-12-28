@@ -14,6 +14,8 @@ pub enum Failure {
     NotRepeatable,
     /// Telling the memory to fade more often changed what happened.
     HeartbeatMattered,
+    /// Saving the memory and loading it again changed what happened.
+    ReloadMattered,
     /// The memory and the second model disagree.
     Disagreed(Box<Disagreement>),
 }
@@ -24,6 +26,9 @@ impl fmt::Display for Failure {
             Self::Stopped(error) => write!(f, "{error}"),
             Self::NotRepeatable => f.write_str("the same seed gave two different runs"),
             Self::HeartbeatMattered => f.write_str("a heartbeat changed what happened"),
+            Self::ReloadMattered => {
+                f.write_str("saving and loading the memory changed what happened")
+            }
             Self::Disagreed(error) => write!(f, "{error}"),
         }
     }
@@ -34,7 +39,7 @@ impl Error for Failure {
         match self {
             Self::Stopped(error) => Some(error),
             Self::Disagreed(error) => Some(error.as_ref()),
-            Self::NotRepeatable | Self::HeartbeatMattered => None,
+            Self::NotRepeatable | Self::HeartbeatMattered | Self::ReloadMattered => None,
         }
     }
 }

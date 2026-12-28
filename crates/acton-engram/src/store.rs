@@ -8,6 +8,7 @@ use crate::fade_reason::FadeReason;
 use crate::new_engram::NewEngram;
 use crate::now::Now;
 use crate::rules::Rules;
+use crate::saving::{InvalidSave, Reader, Writer, impossible};
 use crate::settled::Used;
 use crate::types::{
     Activity, Credit, EngramId, MissedChance, Pair, Strength, Time, TraceId, TraceNumber, Viscosity,
@@ -39,6 +40,45 @@ impl Store {
             engrams: BTreeMap::new(),
             across: Associations::new(),
         }
+    }
+
+    pub fn write(&self, writer: &mut Writer) {
+        writer.list(self.engrams.iter(), |writer, (id, engram)| {
+            writer.text(id.as_str());
+            engram.write(writer);
+        });
+        self.across.write(writer, |writer, trace| {
+            writer.text(trace.engram().as_str());
+            writer.u16(trace.number().as_u16());
+        });
+    }
+
+    /// Reads what [`Store::write`] wrote. `latest` is the moment of the last
+    /// change to the memory.
+    pub fn read(reader: &mut Reader<'_>, latest: Now, rules: &Rules) -> Result<Self, InvalidSave> {
+        let read_id = |reader: &mut Reader<'_>| {
+            EngramId::parse(reader.text()?).map_err(|_| impossible("an engram has no valid ID"))
+        };
+        let engrams =
+            reader.list(|reader| Ok((read_id(reader)?, Engram::read(reader, latest, rules)?)))?;
+        if !engrams.is_sorted_by(|(a, _), (b, _)| a < b) {
+            return Err(impossible("engrams are out of order"));
+        }
+        let engrams: BTreeMap<_, _> = engrams.into_iter().collect();
+        let across = Associations::read(reader, latest.activity, rules.associations(), |reader| {
+            let trace = TraceId::new(read_id(reader)?, TraceNumber::new(reader.u16()?));
+            Some(trace)
+                .filter(|trace| {
+                    engrams
+                        .get(trace.engram())
+                        .is_some_and(|engram: &Engram| engram.has(trace.number()))
+                })
+                .ok_or_else(|| impossible("an association leads to a trace that isn't there"))
+        })?;
+        if across.iter().any(|(pair, _)| inside(pair).is_some()) {
+            return Err(impossible("an engram's own association is kept outside it"));
+        }
+        Ok(Self { engrams, across })
     }
 
     pub fn contains(&self, id: &EngramId) -> bool {

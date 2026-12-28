@@ -105,6 +105,7 @@ pub fn play(seed: u64, script: &Script) -> Result<Run, SimError> {
         memory: Memory::new(id, script.rules.clone()),
         world,
         now: Now::new(script.starts_at, Activity::NONE),
+        reload: script.reload,
         steps: Vec::new(),
     };
     let ends_at = script.starts_at.after(script.lasts);
@@ -123,6 +124,7 @@ struct Player {
     memory: Memory,
     world: World,
     now: Now,
+    reload: bool,
     steps: Vec<Step>,
 }
 
@@ -133,7 +135,7 @@ impl Player {
             while self.now.time.after(every) < until {
                 self.now.time = self.now.time.after(every);
                 let changes = self.memory.fade(self.now)?;
-                self.record(Action::Fade, changes);
+                self.record(Action::Fade, changes)?;
             }
         }
         self.now.time = until;
@@ -150,7 +152,7 @@ impl Player {
         }
         if let Some(id) = self.pick(50) {
             let changes = self.memory.forget(self.now, &id)?;
-            self.record(Action::Forget { id }, changes);
+            self.record(Action::Forget { id }, changes)?;
         }
         Ok(())
     }
@@ -159,7 +161,7 @@ impl Player {
         let cue = self.world.embedding(topic)?;
         let mut woken = self.memory.wake(self.now, &cue, script.budget)?;
         let seen = Seen::from(&woken);
-        self.record(Action::Wake { cue, seen }, Vec::new());
+        self.record(Action::Wake { cue, seen }, Vec::new())?;
 
         let mut judged = Vec::new();
         for trace in woken.traces_mut() {
@@ -180,7 +182,7 @@ impl Player {
             .memory
             .settle(self.now, woken)
             .map_err(|unsettled| unsettled.error().clone())?;
-        self.record(Action::Settle { judged }, settled.changes().to_vec());
+        self.record(Action::Settle { judged }, settled.changes().to_vec())?;
         Ok(settled)
     }
 
@@ -201,7 +203,7 @@ impl Player {
         let random = self.world.random_bytes();
         let changes = self.memory.form(self.now, random, new.clone())?;
         let new = Box::new(new);
-        self.record(Action::Form { new, alongside }, changes);
+        self.record(Action::Form { new, alongside }, changes)?;
         Ok(())
     }
 
@@ -215,11 +217,15 @@ impl Player {
         self.world.pick(&alive, one_in)
     }
 
-    fn record(&mut self, action: Action, changes: Vec<Change>) {
+    fn record(&mut self, action: Action, changes: Vec<Change>) -> Result<(), SimError> {
         self.steps.push(Step {
             now: self.now,
             action,
             changes,
         });
+        if self.reload {
+            self.memory = Memory::load(&self.memory.save())?;
+        }
+        Ok(())
     }
 }

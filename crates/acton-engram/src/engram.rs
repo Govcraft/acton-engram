@@ -8,6 +8,7 @@ use crate::new_engram::NewEngram;
 use crate::new_trace::NewTrace;
 use crate::now::Now;
 use crate::rules::{FadeSettings, Rules};
+use crate::saving::{InvalidSave, Reader, Writer, impossible};
 use crate::spreading;
 use crate::types::{
     Activity, CreditTotal, EngramId, MemoryText, Pair, Probability, Strength, Time, TokenCount,
@@ -96,7 +97,52 @@ impl Dormant {
     }
 }
 
+impl Dormant {
+    fn write(&self, writer: &mut Writer) {
+        writer.text(self.text.as_str());
+        writer.u32(self.tokens.as_u32());
+        self.cues.write(writer);
+        self.vitality.write(writer);
+    }
+
+    fn read(reader: &mut Reader<'_>, latest: Now, rules: &Rules) -> Result<Self, InvalidSave> {
+        Ok(Self {
+            text: MemoryText::new(reader.text()?).map_err(|_| impossible("a text is blank"))?,
+            tokens: TokenCount::new(reader.u32()?),
+            cues: Cues::read(reader, rules.waking().embedding_length)?,
+            vitality: Vitality::read(reader, latest.activity, rules.traces())?,
+        })
+    }
+}
+
 impl Detail {
+    fn write(&self, writer: &mut Writer) {
+        match self {
+            Self::Dormant { trace, ends_at } => {
+                writer.u8(DORMANT);
+                trace.write(writer);
+                writer.option(*ends_at, |writer, at| writer.u64(at.as_unix_millis()));
+            }
+            Self::Silent { cues } => {
+                writer.u8(SILENT);
+                cues.write(writer);
+            }
+        }
+    }
+
+    fn read(reader: &mut Reader<'_>, latest: Now, rules: &Rules) -> Result<Self, InvalidSave> {
+        match reader.u8()? {
+            DORMANT => Ok(Self::Dormant {
+                trace: Dormant::read(reader, latest, rules)?,
+                ends_at: reader.option(read_time)?,
+            }),
+            SILENT => Ok(Self::Silent {
+                cues: Cues::read(reader, rules.waking().embedding_length)?,
+            }),
+            _ => Err(impossible("a detail is neither dormant nor silent")),
+        }
+    }
+
     fn form(new: NewDetail, now: Activity, rules: &FadeSettings) -> Self {
         let (trace, ends_at) = new.into_parts();
         Self::Dormant {
@@ -143,6 +189,44 @@ impl Detail {
 }
 
 impl Engram {
+    pub fn write(&self, writer: &mut Writer) {
+        writer.u64(self.formed_at.as_unix_millis());
+        self.gist.write(writer);
+        writer.list(self.details.iter(), |writer, detail| detail.write(writer));
+        self.within
+            .write(writer, |writer, number| writer.u16(number.as_u16()));
+    }
+
+    /// Reads what [`Engram::write`] wrote. `latest` is the moment of the last
+    /// change to the memory.
+    pub fn read(reader: &mut Reader<'_>, latest: Now, rules: &Rules) -> Result<Self, InvalidSave> {
+        let formed_at = read_time(reader)?;
+        if formed_at > latest.time {
+            return Err(impossible("an engram formed after the last change"));
+        }
+        let gist = Dormant::read(reader, latest, rules)?;
+        let details = reader.list(|reader| Detail::read(reader, latest, rules))?;
+        if details.is_empty() || details.len() > NewEngram::MOST_DETAILS {
+            return Err(impossible("an engram has no details, or too many"));
+        }
+        let within = Associations::read(reader, latest.activity, rules.associations(), |reader| {
+            Some(TraceNumber::new(reader.u16()?))
+                .filter(|number| usize::from(number.as_u16()) <= details.len())
+                .ok_or_else(|| impossible("an association leads to a trace that isn't there"))
+        })?;
+        Ok(Self {
+            formed_at,
+            gist,
+            details,
+            within,
+        })
+    }
+
+    /// Returns whether the engram has a trace with this number, silent or not.
+    pub fn has(&self, number: TraceNumber) -> bool {
+        usize::from(number.as_u16()) <= self.details.len()
+    }
+
     pub fn form(new: NewEngram, now: Now, rules: &Rules) -> Self {
         let within = associate_all(&new, now.activity, rules.associations());
         let (gist, details) = new.into_parts();
@@ -288,6 +372,14 @@ impl Engram {
     fn trace(&self, number: TraceNumber) -> Option<&Dormant> {
         place(number).map_or(Some(&self.gist), |place| self.details.get(place)?.dormant())
     }
+}
+
+/// Says which kind of detail was written.
+const DORMANT: u8 = 0;
+const SILENT: u8 = 1;
+
+fn read_time(reader: &mut Reader<'_>) -> Result<Time, InvalidSave> {
+    Time::from_unix_millis(reader.u64()?).map_err(|_| impossible("a time is out of range"))
 }
 
 /// Associates every trace of a new engram with every other.

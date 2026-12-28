@@ -1,4 +1,5 @@
 use super::InvalidFading;
+use crate::saving::{InvalidSave, Reader, Writer, impossible};
 use crate::types::{Activity, CreditTotal, Curve, Strength};
 
 /// How something fades, and how credit slows that down.
@@ -35,6 +36,34 @@ pub struct FadeSettings {
 }
 
 impl FadeSettings {
+    pub(super) fn write(&self, writer: &mut Writer) {
+        writer.f64(self.fade_activity.as_f64());
+        writer.f64(self.curve.as_f64());
+        writer.f64(self.formed.as_f64());
+        writer.f64(self.floor.as_f64());
+        writer.f64(self.boost.as_f64());
+        writer.f64(self.boost_halves_at.as_f64());
+        writer.f64(self.ceiling.as_f64());
+    }
+
+    pub(super) fn read(reader: &mut Reader<'_>) -> Result<Self, InvalidSave> {
+        let strength = |reader: &mut Reader<'_>| {
+            Strength::new(reader.f64()?)
+                .map_err(|_| impossible("a strength in the rules is out of range"))
+        };
+        Ok(Self {
+            fade_activity: read_activity(reader)?,
+            curve: Curve::new(reader.f64()?)
+                .map_err(|_| impossible("a curve in the rules is out of range"))?,
+            formed: strength(reader)?,
+            floor: strength(reader)?,
+            boost: strength(reader)?,
+            boost_halves_at: CreditTotal::new(reader.f64()?)
+                .map_err(|_| impossible("a credit total in the rules is out of range"))?,
+            ceiling: strength(reader)?,
+        })
+    }
+
     pub(super) fn check(&self) -> Result<(), InvalidFading> {
         if self.fade_activity == Activity::NONE {
             return Err(InvalidFading::NoFadeActivity);
@@ -56,4 +85,8 @@ impl FadeSettings {
         }
         Ok(())
     }
+}
+
+pub(super) fn read_activity(reader: &mut Reader<'_>) -> Result<Activity, InvalidSave> {
+    Activity::new(reader.f64()?).map_err(|_| impossible("an activity in the rules is out of range"))
 }

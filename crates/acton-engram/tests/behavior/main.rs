@@ -6,5 +6,6 @@ mod crediting;
 mod errors;
 mod fading;
 mod removing;
+mod saving;
 mod waking;
 mod weakening;

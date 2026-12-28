@@ -3,8 +3,8 @@ use std::fmt;
 
 use acton_engram::{
     InvalidActivity, InvalidCreditTotal, InvalidEmbedding, InvalidEmbeddingLength, InvalidHops,
-    InvalidId, InvalidMemoryText, InvalidProbability, InvalidRules, InvalidStrength, InvalidTime,
-    InvalidViscosity, MemoryError, TooManyDetails,
+    InvalidId, InvalidMemoryText, InvalidProbability, InvalidRules, InvalidSave, InvalidStrength,
+    InvalidTime, InvalidViscosity, MemoryError, TooManyDetails,
 };
 
 /// The error for a run that couldn't be played to its end.
@@ -37,6 +37,8 @@ pub enum SimError {
     Hops(InvalidHops),
     /// The memory can't be given an ID.
     Id(InvalidId),
+    /// A saved memory couldn't be loaded.
+    Save(InvalidSave),
     /// The memory refused a call that the script expected to work.
     Memory(MemoryError),
 }
@@ -57,6 +59,7 @@ impl SimError {
             Self::Engram(error) => error,
             Self::Hops(error) => error,
             Self::Id(error) => error,
+            Self::Save(error) => error,
             Self::Memory(error) => error,
         }
     }
@@ -149,6 +152,12 @@ impl From<InvalidHops> for SimError {
 impl From<InvalidId> for SimError {
     fn from(error: InvalidId) -> Self {
         Self::Id(error)
+    }
+}
+
+impl From<InvalidSave> for SimError {
+    fn from(error: InvalidSave) -> Self {
+        Self::Save(error)
     }
 }
 
