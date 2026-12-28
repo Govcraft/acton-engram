@@ -1,4 +1,6 @@
 use super::InvalidRules;
+use super::fade_settings::read_activity;
+use crate::saving::{InvalidSave, Reader, Writer, impossible};
 use crate::types::{Activity, EmbeddingLength, Hops, Probability};
 
 /// How a cue wakes traces.
@@ -38,6 +40,31 @@ pub struct WakeSettings {
 }
 
 impl WakeSettings {
+    pub(super) fn write(&self, writer: &mut Writer) {
+        writer.f64(self.slope);
+        writer.f64(self.middle);
+        writer.u8(self.hops.as_u8());
+        writer.f64(self.ease);
+        writer.f64(self.least_probability.as_f64());
+        writer.f64(self.missed_chance.as_f64());
+        writer.count(self.embedding_length.as_usize());
+    }
+
+    pub(super) fn read(reader: &mut Reader<'_>) -> Result<Self, InvalidSave> {
+        Ok(Self {
+            slope: reader.f64()?,
+            middle: reader.f64()?,
+            hops: Hops::new(reader.u8()?)
+                .map_err(|_| impossible("the rules let waking cross too many associations"))?,
+            ease: reader.f64()?,
+            least_probability: Probability::new(reader.f64()?)
+                .map_err(|_| impossible("a probability in the rules is out of range"))?,
+            missed_chance: read_activity(reader)?,
+            embedding_length: EmbeddingLength::new(reader.count()?)
+                .map_err(|_| impossible("the rules say that embeddings are empty"))?,
+        })
+    }
+
     pub(super) fn check(&self) -> Result<(), InvalidRules> {
         if !self.slope.is_finite() || self.slope <= 0.0 {
             return Err(InvalidRules::Slope { slope: self.slope });

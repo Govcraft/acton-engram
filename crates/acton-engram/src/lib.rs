@@ -43,6 +43,12 @@
 //! counts are all passed in. The same calls always give the same memory, so a
 //! simulation can play months in moments and repeat them exactly.
 //!
+//! # Saving
+//!
+//! [`Memory::save`] copies a whole memory into bytes, and [`Memory::load`] makes
+//! it again. The caller decides where the bytes are kept. They hold the words of
+//! every trace that has them, so read [`SavedMemory`] before you store them.
+//!
 //! # Two clocks
 //!
 //! Memories fade with [`Activity`], a running total that the caller keeps, so
@@ -154,6 +160,7 @@ mod new_engram;
 mod new_trace;
 mod now;
 mod rules;
+mod saving;
 mod selection;
 mod settled;
 mod spreading;
@@ -174,6 +181,7 @@ pub use new_engram::{NewEngram, TooManyDetails};
 pub use new_trace::NewTrace;
 pub use now::Now;
 pub use rules::{FadeSettings, InvalidFading, InvalidRules, Rules, WakeSettings};
+pub use saving::{InvalidSave, SavedMemory};
 pub use settled::Settled;
 pub use types::{
     Activity, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, EngramId, Hops,

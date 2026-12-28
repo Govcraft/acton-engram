@@ -2,6 +2,7 @@ use alloc::collections::BTreeMap;
 
 use crate::fading;
 use crate::rules::FadeSettings;
+use crate::saving::{InvalidSave, Reader, Writer, impossible};
 use crate::types::{Activity, Credit, CreditTotal, Pair, Strength, Viscosity};
 use crate::vitality::{Moved, Vitality};
 
@@ -29,6 +30,35 @@ impl<K: Ord + Clone> Associations<K> {
         Self {
             links: BTreeMap::new(),
         }
+    }
+
+    pub fn write(&self, writer: &mut Writer, write_end: impl Fn(&mut Writer, &K)) {
+        writer.list(self.links.iter(), |writer, (pair, link)| {
+            write_end(writer, pair.first());
+            write_end(writer, pair.second());
+            link.write(writer);
+        });
+    }
+
+    /// Reads what [`Associations::write`] wrote. `read_end` also checks that an
+    /// end is there.
+    pub fn read(
+        reader: &mut Reader<'_>,
+        latest: Activity,
+        rules: &FadeSettings,
+        read_end: impl Fn(&mut Reader<'_>) -> Result<K, InvalidSave>,
+    ) -> Result<Self, InvalidSave> {
+        let links = reader.list(|reader| {
+            let pair = Pair::new(read_end(reader)?, read_end(reader)?)
+                .ok_or_else(|| impossible("a trace is associated with itself"))?;
+            Ok((pair, Vitality::read(reader, latest, rules)?))
+        })?;
+        if !links.is_sorted_by(|(a, _), (b, _)| a < b) {
+            return Err(impossible("associations are out of order"));
+        }
+        Ok(Self {
+            links: links.into_iter().collect(),
+        })
     }
 
     /// Associates a pair at the strength that the rules set.

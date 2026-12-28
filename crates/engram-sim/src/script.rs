@@ -26,6 +26,8 @@ pub struct Script {
     pub counted_tokens: u32,
     /// How often the memory is told to fade between messages, if ever.
     pub heartbeat: Option<Duration>,
+    /// Whether the memory is saved and loaded again after every call.
+    pub reload: bool,
     /// What each waking may spend.
     pub budget: TokenCount,
 }
@@ -78,6 +80,7 @@ impl Script {
             longest_wait: Duration::from_hours(8),
             counted_tokens: 2_000,
             heartbeat: None,
+            reload: false,
             budget: TokenCount::new(60),
         })
     }
@@ -98,6 +101,13 @@ impl Script {
             self.rules.waking().clone(),
         )?;
         Ok(self)
+    }
+
+    /// Saves the memory and loads it again after every call.
+    #[must_use]
+    pub const fn with_reloads(mut self) -> Self {
+        self.reload = true;
+        self
     }
 
     /// Adds a heartbeat.

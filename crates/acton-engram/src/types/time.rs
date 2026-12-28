@@ -30,6 +30,9 @@ impl fmt::Display for InvalidTime {
 impl core::error::Error for InvalidTime {}
 
 impl Time {
+    /// The Unix epoch, which no valid time is before.
+    pub(crate) const START: Self = Self(0);
+
     /// The latest valid time.
     pub const MAX: Self = Self((1 << 48) - 1);
 
