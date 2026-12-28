@@ -39,6 +39,40 @@ pub struct EvaluationResult {
     pub answer_tokens_survived: bool,
 }
 
+/// A model reached over HTTP that answers a question about a context.
+pub trait AnswerBackend: Sync {
+    fn answer(
+        &self,
+        context: &str,
+        question: &str,
+        passage_id: &PassageId,
+    ) -> Result<String, EvaluationError>;
+}
+
+/// Asks the backend about a degraded passage, or about the full passage when
+/// `degraded` is `None`, and scores the answer against the ground truth.
+pub fn evaluate_with_backend<B: AnswerBackend + ?Sized>(
+    backend: &B,
+    triple: &SquadTriple,
+    degraded: Option<&DegradedPassage>,
+) -> Result<EvaluationResult, EvaluationError> {
+    let context = degraded.map_or(triple.passage.as_str(), |d| d.degraded_text.as_str());
+    let predicted = backend.answer(context, &triple.question, &triple.id)?;
+
+    Ok(EvaluationResult {
+        passage_id: triple.id.clone(),
+        // Baselines carry a placeholder policy; `compression_ratio` marks them.
+        policy: degraded.map_or(DegradationPolicy::Salience, |d| d.policy),
+        compression_ratio: degraded.map(|d| d.compression_ratio),
+        seed: degraded.and_then(|d| d.seed),
+        f1: crate::scoring::compute_f1(&predicted, &triple.answer),
+        exact_match: crate::scoring::compute_exact_match(&predicted, &triple.answer),
+        predicted_answer: predicted,
+        ground_truth: triple.answer.clone(),
+        answer_tokens_survived: degraded.is_none_or(|d| d.answer_tokens_survived),
+    })
+}
+
 /// Formats the Llama 3.1 Instruct prompt for QA evaluation.
 pub fn format_prompt(context: &str, question: &str) -> String {
     format!(

@@ -6,10 +6,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::corpus::SquadTriple;
-use crate::degradation::{DegradationPolicy, DegradedPassage};
-use crate::evaluation::EvaluationResult;
+use crate::evaluation::AnswerBackend;
 use crate::evaluation_error::EvaluationError;
+use crate::types::PassageId;
 
 /// Prompt mode for evaluation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -77,13 +76,9 @@ struct ResponseMessage {
     content: String,
 }
 
-/// Generates an answer using Ollama's chat API.
-fn generate_via_ollama(
-    config: &OllamaConfig,
-    context: &str,
-    question: &str,
-) -> Result<String, EvaluationError> {
-    let prompt = match config.prompt_mode {
+/// Builds the QA prompt. Every HTTP backend uses this, so runs are comparable.
+pub fn build_prompt(mode: PromptMode, context: &str, question: &str) -> String {
+    match mode {
         PromptMode::Standard => format!(
             "Given the following context, answer the question with a short answer.\n\n\
              Context: {context}\n\n\
@@ -117,7 +112,16 @@ fn generate_via_ollama(
              Question: {question}\n\n\
              Answer:"
         ),
-    };
+    }
+}
+
+/// Generates an answer using Ollama's chat API.
+fn generate_via_ollama(
+    config: &OllamaConfig,
+    context: &str,
+    question: &str,
+) -> Result<String, EvaluationError> {
+    let prompt = build_prompt(config.prompt_mode, context, question);
 
     let request = ChatRequest {
         model: config.model.clone(),
@@ -134,7 +138,7 @@ fn generate_via_ollama(
     };
 
     let body = serde_json::to_string(&request).map_err(|e| EvaluationError::Generation {
-        passage_id: crate::types::PassageId::from_squad_id("unknown"),
+        passage_id: PassageId::from_squad_id("unknown"),
         message: format!("request serialization: {e}"),
     })?;
 
@@ -144,7 +148,7 @@ fn generate_via_ollama(
         .header("Content-Type", "application/json")
         .send(body.as_bytes())
         .map_err(|e| EvaluationError::Generation {
-            passage_id: crate::types::PassageId::from_squad_id("unknown"),
+            passage_id: PassageId::from_squad_id("unknown"),
             message: format!("ollama request failed: {e}"),
         })?;
 
@@ -152,62 +156,26 @@ fn generate_via_ollama(
         .into_body()
         .read_to_string()
         .map_err(|e| EvaluationError::Generation {
-            passage_id: crate::types::PassageId::from_squad_id("unknown"),
+            passage_id: PassageId::from_squad_id("unknown"),
             message: format!("reading response: {e}"),
         })?;
 
     let chat_resp: ChatResponse =
         serde_json::from_str(&resp_body).map_err(|e| EvaluationError::Generation {
-            passage_id: crate::types::PassageId::from_squad_id("unknown"),
+            passage_id: PassageId::from_squad_id("unknown"),
             message: format!("response parse: {e}"),
         })?;
 
     Ok(chat_resp.message.content.trim().to_owned())
 }
 
-/// Evaluates a single degraded passage using Ollama.
-pub fn evaluate_single_ollama(
-    config: &OllamaConfig,
-    degraded: &DegradedPassage,
-    triple: &SquadTriple,
-) -> Result<EvaluationResult, EvaluationError> {
-    let predicted = generate_via_ollama(config, degraded.degraded_text.as_str(), &triple.question)?;
-
-    let f1 = crate::scoring::compute_f1(&predicted, &triple.answer);
-    let em = crate::scoring::compute_exact_match(&predicted, &triple.answer);
-
-    Ok(EvaluationResult {
-        passage_id: triple.id.clone(),
-        policy: degraded.policy,
-        compression_ratio: Some(degraded.compression_ratio),
-        seed: degraded.seed,
-        predicted_answer: predicted,
-        ground_truth: triple.answer.clone(),
-        f1,
-        exact_match: em,
-        answer_tokens_survived: degraded.answer_tokens_survived,
-    })
-}
-
-/// Evaluates a baseline (undegraded) passage using Ollama.
-pub fn evaluate_baseline_ollama(
-    config: &OllamaConfig,
-    triple: &SquadTriple,
-) -> Result<EvaluationResult, EvaluationError> {
-    let predicted = generate_via_ollama(config, triple.passage.as_str(), &triple.question)?;
-
-    let f1 = crate::scoring::compute_f1(&predicted, &triple.answer);
-    let em = crate::scoring::compute_exact_match(&predicted, &triple.answer);
-
-    Ok(EvaluationResult {
-        passage_id: triple.id.clone(),
-        policy: DegradationPolicy::Salience, // placeholder for baseline
-        compression_ratio: None,
-        seed: None,
-        predicted_answer: predicted,
-        ground_truth: triple.answer.clone(),
-        f1,
-        exact_match: em,
-        answer_tokens_survived: true,
-    })
+impl AnswerBackend for OllamaConfig {
+    fn answer(
+        &self,
+        context: &str,
+        question: &str,
+        _passage_id: &PassageId,
+    ) -> Result<String, EvaluationError> {
+        generate_via_ollama(self, context, question)
+    }
 }

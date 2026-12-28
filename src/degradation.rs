@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
+use std::ops::Range;
 
 use rand::seq::SliceRandom;
 use rand::SeedableRng;
@@ -20,11 +21,27 @@ pub enum GapMode {
     Markers,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, clap::ValueEnum)]
 pub enum DegradationPolicy {
+    /// Remove the least surprising tokens first.
     Salience,
+    /// Remove tokens at random.
     Random,
+    /// Remove the most surprising tokens first.
     InverseSalience,
+    /// Remove whole words, lowest total surprisal first.
+    WordSalience,
+    /// Remove whole words, lowest surprisal per token first.
+    WordMeanSalience,
+    /// Remove whole words at random.
+    WordRandom,
+}
+
+impl DegradationPolicy {
+    /// Whether the policy draws from a seed, and so needs several samples.
+    pub fn is_random(self) -> bool {
+        matches!(self, Self::Random | Self::WordRandom)
+    }
 }
 
 /// A single scored token within a passage.
@@ -115,6 +132,139 @@ pub fn select_random_removal(
         .take(remove_count)
         .map(TokenIndex::new)
         .collect()
+}
+
+// --- Whole-word selection ---
+
+/// Groups tokens into whitespace-delimited words, as ranges of token positions.
+///
+/// A token belongs to the word holding its first non-space byte. A token that
+/// is only whitespace joins the word after it, so removing a word also removes
+/// the space in front of it. The ranges are in order and cover every token.
+pub fn group_tokens_into_words(tokens: &[TokenSalience], passage: &str) -> Vec<Range<usize>> {
+    let word_ends = word_end_offsets(passage);
+    let last_word = word_ends.len().saturating_sub(1);
+    let word_of = |token: &TokenSalience| {
+        let span = passage.as_bytes().get(token.char_start..token.char_end);
+        let leading = span.map_or(0, |bytes| {
+            bytes.iter().take_while(|b| b.is_ascii_whitespace()).count()
+        });
+        let position = token.char_start + leading;
+        word_ends.partition_point(|&end| end <= position).min(last_word)
+    };
+
+    let mut groups: Vec<Range<usize>> = Vec::new();
+    let mut current_word = None;
+    for (i, token) in tokens.iter().enumerate() {
+        let word = word_of(token);
+        match groups.last_mut() {
+            Some(group) if current_word == Some(word) => group.end = i + 1,
+            _ => groups.push(i..i + 1),
+        }
+        current_word = Some(word);
+    }
+    groups
+}
+
+/// Byte offset at which each whitespace-delimited word ends.
+fn word_end_offsets(passage: &str) -> Vec<usize> {
+    let mut ends = Vec::new();
+    let mut in_word = false;
+    for (offset, c) in passage.char_indices() {
+        if in_word && c.is_whitespace() {
+            ends.push(offset);
+        }
+        in_word = !c.is_whitespace();
+    }
+    if in_word {
+        ends.push(passage.len());
+    }
+    ends
+}
+
+/// Removes whole words in the given order until at least `remove_count` tokens
+/// are gone. At least one word always survives.
+///
+/// Reaching the token budget, rather than stopping short of it, means a
+/// whole-word policy never keeps more tokens than a token policy at the same
+/// ratio, except where only one word is left.
+fn remove_words_in_order(
+    words: &[Range<usize>],
+    order: impl Iterator<Item = usize>,
+    remove_count: usize,
+) -> Vec<TokenIndex> {
+    let mut removed = Vec::new();
+    for word in order.take(words.len().saturating_sub(1)) {
+        if removed.len() >= remove_count {
+            break;
+        }
+        removed.extend(words[word].clone().map(TokenIndex::new));
+    }
+    removed
+}
+
+/// Selects whole words to remove, lowest score first.
+///
+/// Ties are broken by position, as in token-level removal.
+pub fn select_word_salience_removal(
+    tokens: &[TokenSalience],
+    words: &[Range<usize>],
+    remove_count: usize,
+    per_token: bool,
+) -> Vec<TokenIndex> {
+    let scores: Vec<f64> = words
+        .iter()
+        .map(|word| {
+            let total: f64 = tokens[word.clone()]
+                .iter()
+                .map(|t| f64::from(t.salience.as_f32()))
+                .sum();
+            if per_token { total / word.len() as f64 } else { total }
+        })
+        .collect();
+    let mut order: Vec<usize> = (0..words.len()).collect();
+    order.sort_by(|&a, &b| scores[a].total_cmp(&scores[b]).then(a.cmp(&b)));
+    remove_words_in_order(words, order.into_iter(), remove_count)
+}
+
+/// Selects whole words to remove uniformly at random.
+pub fn select_word_random_removal(
+    words: &[Range<usize>],
+    remove_count: usize,
+    seed: u64,
+) -> Vec<TokenIndex> {
+    let mut rng = ChaCha8Rng::seed_from_u64(seed);
+    let mut order: Vec<usize> = (0..words.len()).collect();
+    order.shuffle(&mut rng);
+    remove_words_in_order(words, order.into_iter(), remove_count)
+}
+
+/// Rebuilds text by cutting the surviving token spans out of the passage.
+///
+/// This needs no tokenizer. Bytes left over from a split character become the
+/// Unicode replacement character, as they do in a tokenizer's decode.
+pub fn reconstruct_text_from_passage(
+    tokens: &[TokenSalience],
+    remove_indices: &[TokenIndex],
+    passage: &str,
+    gap_mode: GapMode,
+) -> DegradedText {
+    let remove_set: HashSet<usize> = remove_indices.iter().map(|i| i.as_usize()).collect();
+    let mut bytes: Vec<u8> = Vec::with_capacity(passage.len());
+    let mut in_gap = false;
+    for (i, token) in tokens.iter().enumerate() {
+        if remove_set.contains(&i) {
+            if gap_mode == GapMode::Markers && !in_gap {
+                bytes.extend_from_slice(b" _ ");
+            }
+            in_gap = true;
+        } else {
+            in_gap = false;
+            let span = passage.as_bytes().get(token.char_start..token.char_end);
+            bytes.extend_from_slice(span.unwrap_or_default());
+        }
+    }
+    DegradedText::new(normalize_whitespace(&String::from_utf8_lossy(&bytes)))
 }
 
 /// Generates a deterministic seed for a specific passage + seed_index combination.
@@ -263,6 +413,36 @@ pub fn check_answer_survival(
     true
 }
 
+/// Picks the token positions a policy removes at a ratio.
+fn select_removal(
+    tokens: &[TokenSalience],
+    policy: DegradationPolicy,
+    ratio: CompressionRatio,
+    seed: Option<u64>,
+    passage: &str,
+) -> Vec<TokenIndex> {
+    let remove_count = ratio.tokens_to_remove(tokens.len());
+    let words = || group_tokens_into_words(tokens, passage);
+    match policy {
+        DegradationPolicy::Salience => select_salience_removal(tokens, remove_count),
+        DegradationPolicy::InverseSalience => {
+            select_inverse_salience_removal(tokens, remove_count)
+        }
+        DegradationPolicy::Random => {
+            select_random_removal(tokens.len(), remove_count, seed.unwrap_or(0))
+        }
+        DegradationPolicy::WordSalience => {
+            select_word_salience_removal(tokens, &words(), remove_count, false)
+        }
+        DegradationPolicy::WordMeanSalience => {
+            select_word_salience_removal(tokens, &words(), remove_count, true)
+        }
+        DegradationPolicy::WordRandom => {
+            select_word_random_removal(&words(), remove_count, seed.unwrap_or(0))
+        }
+    }
+}
+
 /// Applies a single degradation policy at a single compression ratio.
 pub fn apply_degradation(
     salience: &PassageSalience,
@@ -273,19 +453,8 @@ pub fn apply_degradation(
     seed: Option<u64>,
     gap_mode: GapMode,
 ) -> DegradedPassage {
-    let remove_count = ratio.tokens_to_remove(salience.tokens.len());
-
-    let remove_indices = match policy {
-        DegradationPolicy::Salience => {
-            select_salience_removal(&salience.tokens, remove_count)
-        }
-        DegradationPolicy::InverseSalience => {
-            select_inverse_salience_removal(&salience.tokens, remove_count)
-        }
-        DegradationPolicy::Random => {
-            select_random_removal(salience.tokens.len(), remove_count, seed.unwrap_or(0))
-        }
-    };
+    let passage: String = salience.tokens.iter().map(|t| t.text.as_str()).collect();
+    let remove_indices = select_removal(&salience.tokens, policy, ratio, seed, &passage);
 
     let degraded_text = reconstruct_text_from_strings(&salience.tokens, &remove_indices, gap_mode);
     let surviving_ids = surviving_token_ids(&salience.tokens, &remove_indices);
@@ -298,7 +467,7 @@ pub fn apply_degradation(
         compression_ratio: ratio,
         seed,
         original_token_count: salience.tokens.len(),
-        surviving_token_count: salience.tokens.len() - remove_count,
+        surviving_token_count: salience.tokens.len() - remove_indices.len(),
         degraded_text,
         surviving_token_ids: surviving_ids,
         answer_tokens_survived: answer_survived,
@@ -320,20 +489,10 @@ pub fn apply_degradation_with_tokenizer<T: crate::salience::TextTokenizer>(
     salience: &PassageSalience,
     cfg: &DegradationConfig,
     tokenizer: &T,
+    passage: &str,
 ) -> Result<DegradedPassage, crate::degradation_error::DegradationError> {
-    let remove_count = cfg.ratio.tokens_to_remove(salience.tokens.len());
-
-    let remove_indices = match cfg.policy {
-        DegradationPolicy::Salience => {
-            select_salience_removal(&salience.tokens, remove_count)
-        }
-        DegradationPolicy::InverseSalience => {
-            select_inverse_salience_removal(&salience.tokens, remove_count)
-        }
-        DegradationPolicy::Random => {
-            select_random_removal(salience.tokens.len(), remove_count, cfg.seed.unwrap_or(0))
-        }
-    };
+    let remove_indices =
+        select_removal(&salience.tokens, cfg.policy, cfg.ratio, cfg.seed, passage);
 
     let degraded_text =
         reconstruct_text_via_tokenizer(&salience.tokens, &remove_indices, tokenizer, cfg.gap_mode)?;
@@ -347,11 +506,40 @@ pub fn apply_degradation_with_tokenizer<T: crate::salience::TextTokenizer>(
         compression_ratio: cfg.ratio,
         seed: cfg.seed,
         original_token_count: salience.tokens.len(),
-        surviving_token_count: salience.tokens.len() - remove_count,
+        surviving_token_count: salience.tokens.len() - remove_indices.len(),
         degraded_text,
         surviving_token_ids: surviving_ids,
         answer_tokens_survived: answer_survived,
     })
+}
+
+/// Applies degradation using only the original passage for reconstruction.
+///
+/// For backends whose tokenizer is not available locally.
+pub fn apply_degradation_to_passage(
+    salience: &PassageSalience,
+    cfg: &DegradationConfig,
+    passage: &str,
+) -> DegradedPassage {
+    let tokens = &salience.tokens;
+    let removed = select_removal(tokens, cfg.policy, cfg.ratio, cfg.seed, passage);
+
+    DegradedPassage {
+        id: salience.id.clone(),
+        policy: cfg.policy,
+        compression_ratio: cfg.ratio,
+        seed: cfg.seed,
+        original_token_count: tokens.len(),
+        surviving_token_count: tokens.len() - removed.len(),
+        degraded_text: reconstruct_text_from_passage(tokens, &removed, passage, cfg.gap_mode),
+        surviving_token_ids: surviving_token_ids(tokens, &removed),
+        answer_tokens_survived: check_answer_survival(
+            tokens,
+            &removed,
+            cfg.answer_start,
+            cfg.answer_len,
+        ),
+    }
 }
 
 #[cfg(test)]
@@ -505,5 +693,115 @@ mod tests {
         );
         assert_eq!(result.original_token_count, 4);
         assert_eq!(result.surviving_token_count, 2);
+    }
+
+    /// Cuts `passage` into the given pieces, each with the given salience.
+    fn tokens_from_pieces(pieces: &[(&str, f32)]) -> (String, Vec<TokenSalience>) {
+        let mut passage = String::new();
+        let mut tokens = Vec::new();
+        for (i, &(text, salience)) in pieces.iter().enumerate() {
+            let char_start = passage.len();
+            passage.push_str(text);
+            tokens.push(TokenSalience {
+                index: TokenIndex::new(i),
+                text: text.to_owned(),
+                token_id: i as u32,
+                salience: SalienceScore::new(salience).unwrap_or_else(|e| panic!("{e}")),
+                char_start,
+                char_end: passage.len(),
+            });
+        }
+        (passage, tokens)
+    }
+
+    /// Gemma-style pieces: one token per digit, with the space on its own.
+    fn dated_passage() -> (String, Vec<TokenSalience>) {
+        tokens_from_pieces(&[
+            ("The", 9.0),
+            (" Norm", 8.0),
+            ("ans", 0.1),
+            (" won", 3.0),
+            (" in", 1.0),
+            (" ", 0.2),
+            ("1", 0.5),
+            ("0", 4.0),
+            ("6", 5.0),
+            ("6", 0.3),
+            (",", 0.4),
+        ])
+    }
+
+    fn degrade(policy: DegradationPolicy, ratio: f32) -> DegradedPassage {
+        let (passage, tokens) = dated_passage();
+        let salience = PassageSalience {
+            id: PassageId::from_squad_id("test"),
+            tokens,
+        };
+        let cfg = DegradationConfig {
+            policy,
+            ratio: CompressionRatio::new(ratio).unwrap_or_else(|e| panic!("{e}")),
+            answer_start: 19,
+            answer_len: 4,
+            seed: Some(7),
+            gap_mode: GapMode::None,
+        };
+        apply_degradation_to_passage(&salience, &cfg, &passage)
+    }
+
+    #[test]
+    fn words_keep_their_pieces_punctuation_and_leading_space() {
+        let (passage, tokens) = dated_passage();
+        assert_eq!(
+            group_tokens_into_words(&tokens, &passage),
+            vec![0..1, 1..3, 3..4, 4..5, 5..11]
+        );
+    }
+
+    #[test]
+    fn word_grouping_handles_newlines_and_trailing_space() {
+        let (passage, tokens) =
+            tokens_from_pieces(&[("a", 1.0), ("\n\n", 1.0), ("b", 1.0), (" ", 1.0)]);
+        assert_eq!(group_tokens_into_words(&tokens, &passage), vec![0..1, 1..4]);
+    }
+
+    #[test]
+    fn token_removal_breaks_a_date_that_word_removal_keeps() {
+        let by_token = degrade(DegradationPolicy::Salience, 0.5);
+        assert_eq!(by_token.degraded_text.as_str(), "The Norm won06");
+        assert!(!by_token.answer_tokens_survived);
+
+        let by_word = degrade(DegradationPolicy::WordSalience, 0.25);
+        assert_eq!(by_word.degraded_text.as_str(), "The 1066,");
+        assert!(by_word.answer_tokens_survived);
+    }
+
+    #[test]
+    fn word_removal_reaches_the_token_budget() {
+        for policy in [
+            DegradationPolicy::WordSalience,
+            DegradationPolicy::WordMeanSalience,
+            DegradationPolicy::WordRandom,
+        ] {
+            for ratio in [0.1, 0.25] {
+                let by_word = degrade(policy, ratio);
+                let by_token = degrade(DegradationPolicy::Salience, ratio);
+                assert!(by_word.surviving_token_count <= by_token.surviving_token_count);
+                assert!(by_word.surviving_token_count > 0);
+            }
+        }
+    }
+
+    #[test]
+    fn word_removal_never_removes_every_word() {
+        let degraded = degrade(DegradationPolicy::WordSalience, 0.99);
+        assert_eq!(degraded.degraded_text.as_str(), "1066,");
+    }
+
+    #[test]
+    fn passage_reconstruction_marks_each_gap_once() {
+        let (passage, tokens) = dated_passage();
+        let removed: Vec<TokenIndex> = [1, 2, 4].map(TokenIndex::new).to_vec();
+        let text = reconstruct_text_from_passage(&tokens, &removed, &passage, GapMode::Markers);
+        assert_eq!(text.as_str(), "The _ won _ 1066,");
     }
 }
