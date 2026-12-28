@@ -64,6 +64,7 @@ Points gained over all patterns, from 50 seeds each:
 - Compiler: rustc 1.101.0, on x86-64 Linux
 - Time: 2026-12-28, 21:12 to 21:28 UTC
 - Seeds: tuning from 0, test from 1,000,000
-- Commands: as in the plan
+- Commands: as in the plan. Create each output folder first, because the program doesn't.
+- Repeated: the main run again from the merged code (`d4d02ec`), on the same machine. Its `scores.csv` was identical, byte for byte.
 
 Each folder holds every score (`scores.csv`) and the summary the program wrote: [`main`](main), [`wrong-checks`](wrong-checks) and [`few-checks`](few-checks).
