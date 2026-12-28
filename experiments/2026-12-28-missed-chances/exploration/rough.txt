@@ -1,0 +1,155 @@
+# ./m 8 24 0.25 0.1 120
+== Lasting
+no fading                hit  67.3%  vs checked credit +0.00 ±0.00  alive   1730 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.3%  vs checked credit +0.00 ±0.00  alive   1730 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  67.3%  vs checked credit +0.00 ±0.00  alive   1730 tokens  118 crit  0.0%  F=10000 m=0
++ missed chances         hit  68.9%  vs checked credit +1.58 ±0.53  alive   1534 tokens  118 crit  0.0%  F=10000 m=4
+missed chances only      hit  68.9%  vs checked credit +1.61 ±0.55  alive   1535 tokens  118 crit  0.0%  F=1000000000000000 m=4
+== Changing
+no fading                hit  66.8%  vs checked credit -0.19 ±0.38  alive   1733 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  66.9%  vs checked credit -0.10 ±0.32  alive   1594 tokens  118 crit  0.0%  F=80 m=0
+tokens, checked credit   hit  67.0%  vs checked credit +0.00 ±0.00  alive   1355 tokens  118 crit  0.0%  F=40 m=0
++ missed chances         hit  71.3%  vs checked credit +4.31 ±1.10  alive   1273 tokens  117 crit  0.0%  F=320 m=8
+missed chances only      hit  71.5%  vs checked credit +4.46 ±1.12  alive   1294 tokens  117 crit  0.0%  F=1000000000000000 m=8
+== Recent
+no fading                hit  66.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  66.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  66.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
++ missed chances         hit  69.2%  vs checked credit +2.94 ±0.56  alive   1551 tokens  118 crit  0.0%  F=1000000000000000 m=4
+missed chances only      hit  69.2%  vs checked credit +2.94 ±0.56  alive   1551 tokens  118 crit  0.0%  F=1000000000000000 m=4
+== NoPattern
+no fading                hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
++ missed chances         hit  67.4%  vs checked credit +0.05 ±0.10  alive   1734 tokens  118 crit  0.0%  F=1000 m=1
+missed chances only      hit  67.4%  vs checked credit +0.04 ±0.10  alive   1734 tokens  118 crit  0.0%  F=1000000000000000 m=1
+== Critical
+no fading                hit  67.0%  vs checked credit -0.19 ±0.13  alive   1746 tokens  118 crit 63.2%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.1%  vs checked credit -0.13 ±0.11  alive   1611 tokens  118 crit 63.5%  F=80 m=0
+tokens, checked credit   hit  67.2%  vs checked credit +0.00 ±0.00  alive   1600 tokens  118 crit 63.8%  F=80 m=0
++ missed chances         hit  72.5%  vs checked credit +5.32 ±1.11  alive   1316 tokens  118 crit 75.7%  F=10000 m=8
+missed chances only      hit  72.5%  vs checked credit +5.30 ±1.12  alive   1317 tokens  118 crit 75.6%  F=1000000000000000 m=8
+# ./m 8 24 0.25 0.3 120
+== Lasting
+no fading                hit  67.3%  vs checked credit +0.00 ±0.00  alive   1730 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.3%  vs checked credit +0.00 ±0.00  alive   1730 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  67.3%  vs checked credit +0.00 ±0.00  alive   1730 tokens  118 crit  0.0%  F=10000 m=0
++ missed chances         hit  68.1%  vs checked credit +0.86 ±0.50  alive   1567 tokens  118 crit  0.0%  F=1000 m=4
+missed chances only      hit  68.2%  vs checked credit +0.92 ±0.45  alive   1576 tokens  118 crit  0.0%  F=1000000000000000 m=4
+== Changing
+no fading                hit  66.8%  vs checked credit -0.02 ±0.37  alive   1733 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  66.9%  vs checked credit +0.07 ±0.32  alive   1594 tokens  118 crit  0.0%  F=80 m=0
+tokens, checked credit   hit  66.8%  vs checked credit +0.00 ±0.00  alive   1362 tokens  118 crit  0.0%  F=40 m=0
++ missed chances         hit  70.8%  vs checked credit +3.98 ±0.97  alive   1353 tokens  118 crit  0.0%  F=320 m=8
+missed chances only      hit  70.9%  vs checked credit +4.06 ±0.95  alive   1372 tokens  118 crit  0.0%  F=1000000000000000 m=8
+== Recent
+no fading                hit  66.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  66.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  66.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
++ missed chances         hit  69.7%  vs checked credit +3.44 ±0.64  alive   1378 tokens  118 crit  0.0%  F=10000 m=8
+missed chances only      hit  69.7%  vs checked credit +3.46 ±0.64  alive   1379 tokens  118 crit  0.0%  F=1000000000000000 m=8
+== NoPattern
+no fading                hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
++ missed chances         hit  67.3%  vs checked credit -0.05 ±0.09  alive   1735 tokens  118 crit  0.0%  F=320 m=1
+missed chances only      hit  67.4%  vs checked credit +0.01 ±0.08  alive   1736 tokens  118 crit  0.0%  F=1000000000000000 m=1
+== Critical
+no fading                hit  67.0%  vs checked credit -0.14 ±0.12  alive   1746 tokens  118 crit 63.2%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.1%  vs checked credit -0.07 ±0.08  alive   1611 tokens  118 crit 63.5%  F=80 m=0
+tokens, checked credit   hit  67.1%  vs checked credit +0.00 ±0.00  alive   1603 tokens  118 crit 63.6%  F=80 m=0
++ missed chances         hit  71.4%  vs checked credit +4.27 ±1.05  alive   1391 tokens  118 crit 73.9%  F=10000 m=8
+missed chances only      hit  71.4%  vs checked credit +4.26 ±1.05  alive   1392 tokens  118 crit 73.8%  F=1000000000000000 m=8
+# ./m 8 24 0.05 0.1 120
+== Lasting
+no fading                hit  67.3%  vs checked credit +0.00 ±0.00  alive   1730 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.3%  vs checked credit +0.00 ±0.00  alive   1730 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  67.3%  vs checked credit +0.00 ±0.00  alive   1730 tokens  118 crit  0.0%  F=10000 m=0
++ missed chances         hit  68.2%  vs checked credit +0.94 ±0.53  alive   1609 tokens  118 crit  0.0%  F=320 m=8
+missed chances only      hit  68.2%  vs checked credit +0.94 ±0.49  alive   1618 tokens  118 crit  0.0%  F=1000000000000000 m=8
+== Changing
+no fading                hit  66.8%  vs checked credit +0.00 ±0.36  alive   1733 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  66.9%  vs checked credit +0.09 ±0.30  alive   1594 tokens  118 crit  0.0%  F=80 m=0
+tokens, checked credit   hit  66.8%  vs checked credit +0.00 ±0.00  alive   1374 tokens  118 crit  0.0%  F=40 m=0
++ missed chances         hit  70.2%  vs checked credit +3.40 ±0.73  alive   1209 tokens  118 crit  0.0%  F=40 m=16
+missed chances only      hit  70.2%  vs checked credit +3.40 ±0.71  alive   1515 tokens  118 crit  0.0%  F=1000000000000000 m=16
+== Recent
+no fading                hit  66.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  66.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  66.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
++ missed chances         hit  69.9%  vs checked credit +3.61 ±0.49  alive   1400 tokens  118 crit  0.0%  F=80 m=16
+missed chances only      hit  69.7%  vs checked credit +3.46 ±0.51  alive   1525 tokens  118 crit  0.0%  F=1000000000000000 m=16
+== NoPattern
+no fading                hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
++ missed chances         hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=1000000000000000 m=1
+missed chances only      hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=1000000000000000 m=1
+== Critical
+no fading                hit  67.0%  vs checked credit -0.07 ±0.12  alive   1746 tokens  118 crit 63.2%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.1%  vs checked credit +0.00 ±0.06  alive   1611 tokens  118 crit 63.5%  F=80 m=0
+tokens, checked credit   hit  67.1%  vs checked credit +0.00 ±0.00  alive   1609 tokens  118 crit 63.6%  F=80 m=0
++ missed chances         hit  70.6%  vs checked credit +3.55 ±0.87  alive   1409 tokens  118 crit 71.7%  F=80 m=16
+missed chances only      hit  70.4%  vs checked credit +3.32 ±0.94  alive   1534 tokens  118 crit 71.0%  F=1000000000000000 m=16
+# ./m 8 24 1.0 0.0 120
+== Lasting
+no fading                hit  67.3%  vs checked credit -0.22 ±0.50  alive   1730 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.3%  vs checked credit -0.22 ±0.50  alive   1730 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  67.5%  vs checked credit +0.00 ±0.00  alive   1431 tokens  118 crit  0.0%  F=80 m=0
++ missed chances         hit  70.0%  vs checked credit +2.52 ±0.80  alive   1355 tokens  117 crit  0.0%  F=10000 m=1
+missed chances only      hit  70.1%  vs checked credit +2.57 ±0.80  alive   1357 tokens  117 crit  0.0%  F=1000000000000000 m=1
+== Changing
+no fading                hit  66.8%  vs checked credit -5.33 ±0.96  alive   1733 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  66.9%  vs checked credit -5.24 ±0.96  alive   1594 tokens  118 crit  0.0%  F=80 m=0
+tokens, checked credit   hit  72.1%  vs checked credit +0.00 ±0.00  alive    785 tokens  117 crit  0.0%  F=20 m=0
++ missed chances         hit  76.4%  vs checked credit +4.29 ±0.61  alive   1067 tokens  117 crit  0.0%  F=80 m=1
+missed chances only      hit  75.7%  vs checked credit +3.54 ±0.73  alive   1351 tokens  118 crit  0.0%  F=1000000000000000 m=1
+== Recent
+no fading                hit  66.3%  vs checked credit -3.86 ±0.66  alive   1738 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  66.3%  vs checked credit -3.86 ±0.66  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  70.2%  vs checked credit +0.00 ±0.00  alive   1141 tokens  117 crit  0.0%  F=40 m=0
++ missed chances         hit  74.8%  vs checked credit +4.62 ±0.81  alive   1311 tokens  117 crit  0.0%  F=320 m=1
+missed chances only      hit  74.8%  vs checked credit +4.64 ±0.83  alive   1376 tokens  118 crit  0.0%  F=1000000000000000 m=1
+== NoPattern
+no fading                hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  67.3%  vs checked credit +0.00 ±0.00  alive   1738 tokens  118 crit  0.0%  F=10000 m=0
++ missed chances         hit  60.8%  vs checked credit -6.52 ±0.84  alive   1380 tokens  118 crit  0.0%  F=1000000000000000 m=1
+missed chances only      hit  60.8%  vs checked credit -6.52 ±0.84  alive   1380 tokens  118 crit  0.0%  F=1000000000000000 m=1
+== Critical
+no fading                hit  67.0%  vs checked credit -5.86 ±0.99  alive   1746 tokens  118 crit 63.2%  F=1000000000000000 m=0
+tokens, credit=prob      hit  67.1%  vs checked credit -5.79 ±0.96  alive   1611 tokens  118 crit 63.5%  F=80 m=0
+tokens, checked credit   hit  72.9%  vs checked credit +0.00 ±0.00  alive    814 tokens  117 crit 79.2%  F=20 m=0
++ missed chances         hit  76.2%  vs checked credit +3.34 ±0.74  alive   1305 tokens  118 crit 76.7%  F=320 m=1
+missed chances only      hit  75.7%  vs checked credit +2.88 ±0.77  alive   1370 tokens  118 crit 75.8%  F=1000000000000000 m=1
+# ./m 8 24 0.25 0.1 50
+== Lasting
+no fading                hit  44.6%  vs checked credit +0.00 ±0.00  alive   1730 tokens   48 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  44.6%  vs checked credit +0.00 ±0.00  alive   1730 tokens   48 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  44.6%  vs checked credit +0.00 ±0.00  alive   1730 tokens   48 crit  0.0%  F=10000 m=0
++ missed chances         hit  47.7%  vs checked credit +3.15 ±0.77  alive   1482 tokens   48 crit  0.0%  F=320 m=8
+missed chances only      hit  47.7%  vs checked credit +3.13 ±0.71  alive   1497 tokens   48 crit  0.0%  F=1000000000000000 m=8
+== Changing
+no fading                hit  43.6%  vs checked credit -1.73 ±0.71  alive   1733 tokens   48 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  44.8%  vs checked credit -0.53 ±0.27  alive    934 tokens   48 crit  0.0%  F=20 m=0
+tokens, checked credit   hit  45.4%  vs checked credit +0.00 ±0.00  alive    917 tokens   48 crit  0.0%  F=20 m=0
++ missed chances         hit  51.2%  vs checked credit +5.83 ±1.15  alive    963 tokens   48 crit  0.0%  F=40 m=16
+missed chances only      hit  51.6%  vs checked credit +6.22 ±1.03  alive   1317 tokens   48 crit  0.0%  F=1000000000000000 m=16
+== Recent
+no fading                hit  44.1%  vs checked credit +0.51 ±0.45  alive   1738 tokens   48 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  44.1%  vs checked credit +0.50 ±0.38  alive   1533 tokens   48 crit  0.0%  F=80 m=0
+tokens, checked credit   hit  43.6%  vs checked credit +0.00 ±0.00  alive   1255 tokens   48 crit  0.0%  F=40 m=0
++ missed chances         hit  51.7%  vs checked credit +8.12 ±0.87  alive   1161 tokens   48 crit  0.0%  F=80 m=16
+missed chances only      hit  51.6%  vs checked credit +8.06 ±0.83  alive   1323 tokens   48 crit  0.0%  F=1000000000000000 m=16
+== NoPattern
+no fading                hit  44.7%  vs checked credit +0.00 ±0.00  alive   1738 tokens   48 crit  0.0%  F=1000000000000000 m=0
+tokens, credit=prob      hit  44.7%  vs checked credit +0.00 ±0.00  alive   1738 tokens   48 crit  0.0%  F=10000 m=0
+tokens, checked credit   hit  44.7%  vs checked credit +0.00 ±0.00  alive   1738 tokens   48 crit  0.0%  F=10000 m=0
++ missed chances         hit  44.7%  vs checked credit +0.02 ±0.10  alive   1734 tokens   48 crit  0.0%  F=320 m=1
+missed chances only      hit  44.8%  vs checked credit +0.09 ±0.09  alive   1736 tokens   48 crit  0.0%  F=1000000000000000 m=1
+== Critical
+no fading                hit  44.3%  vs checked credit -0.78 ±0.45  alive   1746 tokens   48 crit 39.8%  F=1000000000000000 m=0
+tokens, credit=prob      hit  44.9%  vs checked credit -0.16 ±0.17  alive   1275 tokens   48 crit 41.9%  F=40 m=0
+tokens, checked credit   hit  45.1%  vs checked credit +0.00 ±0.00  alive   1260 tokens   48 crit 42.1%  F=40 m=0
++ missed chances         hit  51.8%  vs checked credit +6.72 ±1.15  alive   1175 tokens   48 crit 54.7%  F=80 m=16
+missed chances only      hit  51.7%  vs checked credit +6.67 ±1.18  alive   1337 tokens   48 crit 53.6%  F=1000000000000000 m=16
