@@ -23,6 +23,9 @@ pub struct FadeSettings {
     /// boost. It must be above [`CreditTotal::NONE`]. A very high total turns
     /// this off.
     pub boost_halves_at: CreditTotal,
+    /// How much activity a [full](crate::MissedChance::FULL) missed chance counts
+    /// as. At [`Activity::NONE`], missed chances do nothing.
+    pub missed_chance: Activity,
     /// The most strength a piece can have. It must be at least
     /// [`Strength::FORMED`].
     pub ceiling: Strength,

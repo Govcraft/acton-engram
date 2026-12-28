@@ -1,6 +1,6 @@
 use acton_engram::{
-    Credit, Embedding, ExperienceId, MemoryText, NewExperience, NewPiece, RandomBytes, Recalled,
-    Time, TokenCount,
+    Credit, Embedding, ExperienceId, MemoryText, MissedChance, NewExperience, NewPiece, PieceId,
+    RandomBytes, Recalled, Time, TokenCount,
 };
 use rand::seq::IndexedRandom;
 use rand::{Rng, SeedableRng};
@@ -116,7 +116,7 @@ impl World {
 
     /// Decides what each recalled piece earns. Most earn their probability. A
     /// check of the answer finds that some did nothing and some were vital.
-    pub fn credit(&mut self, recalled: &[Recalled]) -> Vec<(acton_engram::PieceId, Credit)> {
+    pub fn credit(&mut self, recalled: &[Recalled]) -> Vec<(PieceId, Credit)> {
         recalled
             .iter()
             .flat_map(|experience| &experience.pieces)
@@ -128,6 +128,17 @@ impl World {
                 };
                 (piece.id.clone(), credit)
             })
+            .collect()
+    }
+
+    /// Decides which recalled pieces missed a chance to help. A check of the
+    /// answer finds one for about one piece in five.
+    pub fn missed(&mut self, recalled: &[Recalled]) -> Vec<(PieceId, MissedChance)> {
+        recalled
+            .iter()
+            .flat_map(|experience| &experience.pieces)
+            .filter(|_| self.random.random_ratio(1, 5))
+            .map(|piece| (piece.id.clone(), MissedChance::from(piece.probability)))
             .collect()
     }
 

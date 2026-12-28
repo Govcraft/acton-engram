@@ -28,6 +28,18 @@ pub enum Change {
         /// more.
         faint_at: Activity,
     },
+    /// A missed chance made a piece weaker.
+    Weakened {
+        /// The piece.
+        piece: PieceId,
+        /// Its strength just before.
+        before: Strength,
+        /// Its strength just after.
+        after: Strength,
+        /// The activity at which it will now be too faint, if nothing else
+        /// happens to it. It can be the activity of the call itself.
+        faint_at: Activity,
+    },
     /// A piece is gone.
     PieceFaded {
         /// The piece.
