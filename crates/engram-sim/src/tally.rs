@@ -8,19 +8,27 @@ use crate::run::Run;
 /// What happened in one or more runs, counted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Tally {
-    /// Messages, each of which recalled once.
+    /// Messages, each of which woke the memory once.
     pub messages: usize,
-    /// Experiences that formed.
+    /// Engrams that formed.
     pub formed: usize,
-    /// Pieces that earned credit, counting each time.
-    pub reinforced: usize,
-    /// Missed chances that weakened a piece.
+    /// Traces that earned credit, counting each time.
+    pub strengthened: usize,
+    /// Missed chances that weakened a trace.
     pub weakened: usize,
-    /// Pieces that faded.
-    pub faded: usize,
-    /// Experiences that were replaced or forgotten.
+    /// Pairs of traces that became associated through use.
+    pub associated: usize,
+    /// Pairs that were used together again.
+    pub reassociated: usize,
+    /// Associations that faded, not counting those that went with an engram.
+    pub dissociated: usize,
+    /// Details that fell silent.
+    pub silenced: usize,
+    /// Engrams that faded to the end.
+    pub ended: usize,
+    /// Engrams that were replaced or forgotten.
     pub removed: usize,
-    /// The most tokens that any recall spent.
+    /// The most tokens that any waking spent.
     pub most_tokens: TokenCount,
 }
 
@@ -28,16 +36,14 @@ impl Tally {
     /// Counts what happened in a run.
     #[must_use]
     pub fn of(run: &Run) -> Self {
-        let recalls = run.recalls().map(|found| Self {
+        let wakings = run.wakings().map(|seen| Self {
             messages: 1,
-            most_tokens: found.iter().fold(TokenCount::ZERO, |total, experience| {
-                total.saturating_add(experience.tokens)
-            }),
+            most_tokens: seen.tokens,
             ..Self::default()
         });
         run.changes()
             .map(Self::of_change)
-            .chain(recalls)
+            .chain(wakings)
             .fold(Self::default(), Add::add)
     }
 
@@ -45,9 +51,13 @@ impl Tally {
         let mut tally = Self::default();
         match change {
             Change::Formed { .. } => tally.formed = 1,
-            Change::Reinforced { .. } => tally.reinforced = 1,
+            Change::Strengthened { .. } => tally.strengthened = 1,
             Change::Weakened { .. } => tally.weakened = 1,
-            Change::PieceFaded { .. } => tally.faded = 1,
+            Change::Associated { .. } => tally.associated = 1,
+            Change::Reassociated { .. } => tally.reassociated = 1,
+            Change::Dissociated { .. } => tally.dissociated = 1,
+            Change::Silenced { .. } => tally.silenced = 1,
+            Change::Ended { .. } => tally.ended = 1,
             Change::Superseded { .. } | Change::Forgotten { .. } => tally.removed = 1,
             _ => {}
         }
@@ -62,9 +72,13 @@ impl Add for Tally {
         Self {
             messages: self.messages + other.messages,
             formed: self.formed + other.formed,
-            reinforced: self.reinforced + other.reinforced,
+            strengthened: self.strengthened + other.strengthened,
             weakened: self.weakened + other.weakened,
-            faded: self.faded + other.faded,
+            associated: self.associated + other.associated,
+            reassociated: self.reassociated + other.reassociated,
+            dissociated: self.dissociated + other.dissociated,
+            silenced: self.silenced + other.silenced,
+            ended: self.ended + other.ended,
             removed: self.removed + other.removed,
             most_tokens: self.most_tokens.max(other.most_tokens),
         }
@@ -74,11 +88,15 @@ impl Add for Tally {
 impl fmt::Display for Tally {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         writeln!(f, "messages               {}", self.messages)?;
-        writeln!(f, "experiences formed     {}", self.formed)?;
-        writeln!(f, "pieces strengthened    {}", self.reinforced)?;
+        writeln!(f, "engrams formed         {}", self.formed)?;
+        writeln!(f, "traces strengthened    {}", self.strengthened)?;
         writeln!(f, "missed chances         {}", self.weakened)?;
-        writeln!(f, "pieces faded           {}", self.faded)?;
+        writeln!(f, "associated by use      {}", self.associated)?;
+        writeln!(f, "associated again       {}", self.reassociated)?;
+        writeln!(f, "associations faded     {}", self.dissociated)?;
+        writeln!(f, "details fallen silent  {}", self.silenced)?;
+        writeln!(f, "engrams ended          {}", self.ended)?;
         writeln!(f, "replaced or forgotten  {}", self.removed)?;
-        write!(f, "largest recall         {}", self.most_tokens)
+        write!(f, "largest waking         {}", self.most_tokens)
     }
 }

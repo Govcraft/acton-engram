@@ -14,7 +14,7 @@ pub enum Failure {
     NotRepeatable,
     /// Telling the memory to fade more often changed what happened.
     HeartbeatMattered,
-    /// The memory and the second model of fading disagree.
+    /// The memory and the second model disagree.
     Disagreed(Box<Disagreement>),
 }
 

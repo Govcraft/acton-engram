@@ -5,12 +5,10 @@ edition.workspace = true
 repository.workspace = true
 description = "Seeded simulations that check the acton-engram memory"
 publish = false
-default-run = "engram-sim"
 
 [dependencies]
 acton-engram = { path = "../acton-engram", version = "0.1.0" }
 clap = { version = "4.6.0", features = ["derive"] }
-libm = "0.2"
 rand = "0.9"
 rand_chacha = "0.9"
 rayon = "1.11.0"

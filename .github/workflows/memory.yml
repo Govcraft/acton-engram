@@ -36,7 +36,10 @@ jobs:
       - run: cargo fmt $CRATES --check
       - run: cargo clippy $CRATES --all-targets -- -D warnings
       - run: cargo nextest run $CRATES
+      # The bootstrap flag lets the tests check which error each wrong use gives.
       - run: cargo test --doc -p acton-engram
+        env:
+          RUSTC_BOOTSTRAP: 1
       - run: cargo doc --no-deps $CRATES
         env:
           RUSTDOCFLAGS: -D warnings

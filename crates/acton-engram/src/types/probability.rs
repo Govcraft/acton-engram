@@ -1,9 +1,9 @@
 use core::fmt;
 
-/// The chance that a piece is needed to answer a message, from 0 to 1.
+/// The chance that a trace is needed to answer a message, from 0 to 1.
 ///
-/// Each piece has its own chance. They don't add up to 1, because one answer
-/// can need several pieces or none.
+/// Each trace has its own chance. They don't add up to 1, because one answer
+/// can need several traces or none.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Probability(f64);
 
@@ -43,6 +43,12 @@ impl Probability {
     /// Returns `1 ÷ (1 + e^(−log_odds))`, which is from 0 to 1 for any number.
     pub(crate) fn logistic(log_odds: f64) -> Self {
         Self(1.0 / (1.0 + libm::exp(-log_odds)))
+    }
+
+    /// Makes a probability from a result that only rounding can push outside 0
+    /// to 1.
+    pub(crate) const fn clamped(value: f64) -> Self {
+        Self(value.clamp(0.0, 1.0))
     }
 
     /// Returns the value.

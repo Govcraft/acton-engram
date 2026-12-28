@@ -62,6 +62,8 @@ None of the model runs had a written plan of the kind rule 1 asks for. The desig
 | [When real details are needed again](2026-12-28-real-reuse/result.md) | 2026-12-28 | none, real ChatGPT logs from WildChat | Which pattern do real needs follow, and does fading or ranking by past use find more of them? | not part of these notes; [plan](2026-12-28-real-reuse/plan.md) committed first |
 | [Embedding models for recall](embedding_models/README.md) | 2026-12-28 | Harrier 0.6B, EmbeddingGemma 2, Qwen3-Embedding 0.6B and 4B | Which small local model finds the needed messages best? | not part of these notes; no plan was committed before the first run, and its README lists what was decided before and after seeing results |
 
+The programs that [missed chances](2026-12-28-missed-chances/result.md) and [real reuse](2026-12-28-real-reuse/result.md) ran, `missed-chances` and `replay` in `crates/engram-sim`, were removed when the memory was rebuilt around associations. To repeat either, check out the commit that its result names, or `8c24813`, the last one with both.
+
 ## Checking the figures
 
 The raw files are not in git (see [where the raw results live](raw-results.md)). With a copy of them in `results/` and `data/`:

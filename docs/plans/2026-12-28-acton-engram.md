@@ -1,5 +1,7 @@
 # Plan: `acton-engram` and its simulations
 
+> **Replaced in part** on 2026-12-28 by [the engram as the primitive](2026-12-28-engram-as-primitive.md). The rules for fading, credit, missed chances and end dates still hold. Experiences and pieces are now engrams and traces, and recall is now waking and settling.
+
 Engram is a memory for AI agents that forgets details piece by piece and lets the model rebuild what matters. An old memory then costs fewer tokens before it disappears. This plan covers the memory itself and the simulations that check it.
 
 ## What gets built

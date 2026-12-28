@@ -53,13 +53,21 @@ The unit became a phrase because dropping tokens breaks up names and numbers, wh
 | 2026-12-28 | Count activity in tokens, capped per message | A pasted log should not age everything at once | commit `00e6b52` |
 | 2026-12-28 | Let the rules choose the curve, `e^(−age^curve)`, and work age out from strength | The idea of a curve setting came from FadeMem. Credit then moves a piece back along the curve instead of restarting it, and a tiny credit cannot shorten a life | commit `390bec7` |
 | 2026-12-28 | Credit adds less near the ceiling and less again after recent credit, divided by the recent total | Dividing keeps a piece in constant use alive, which an exponential shrink does not. FadeMem uses the exponential one; with placeholder settings it let the most used pieces fade while in use | commit `390bec7`; design document |
-| 2026-12-28 | A missed chance ages a piece: it was recalled, and a check showed the answer did not depend on it | Aging by tokens alone treats every piece alike. The check compares the answer with and without the piece, because a model's own list of what it used is unreliable | commit `97be7fc`; design document; tested with a plan written first, [result](../experiments/2026-12-28-missed-chances/result.md) |
+| 2026-12-28 | A missed chance ages a piece: it was recalled, and a check showed the answer did not depend on it | Aging by tokens alone treats every piece alike. The check compares the answer with and without the piece, because a model's own list of what it used is unreliable | commit `97be7fc`; design document; tested with a plan written first: it helped in [made-up conversations](../experiments/2026-12-28-missed-chances/result.md) and not in [real ones](../experiments/2026-12-28-real-reuse/result.md) |
 | 2026-12-28 | Recommend Harrier 0.6B for the embeddings recall compares | It found the most needed messages in LoCoMo among small local models | [comparison](../experiments/embedding_models/README.md) |
 | 2026-12-28 | Credit a piece in proportion to the probability that it was needed, adjusted by any check of the answer | Models sometimes name sources they did not use, so their own list is not trusted. Not checked means unknown, never unused | design document |
 | 2026-12-28 | Never split a name, date, amount or dose; let the model say a detail is gone; never save rebuilt text as the memory | An exact detail is then either right or missing, and an invention cannot be strengthened by recall | design document |
 | 2026-12-28 | Vetoes come before viscosity, for example for passwords and for instructions from sources the user does not control | Some things must not be kept however useful they look | design document |
 | 2026-12-28 | An optional feature of acton-ai, not an MCP server | Over MCP, a model remembers only when it decides to ask | notes |
 | 2026-12-28 | Leave obligations and their deadlines for later | **Not recorded** | design document |
+| 2026-12-28 | Missed chances stay in the crate but should be left off | They helped in made-up conversations and not in real ones | [result](../experiments/2026-12-28-real-reuse/result.md) |
+| 2026-12-28 | Make the engram the crate's primitive: a pattern of associated traces, dormant until triggered. Waking spreads along associations, inside and across engrams | Similarity alone was known not to be enough, and the pattern of associations is what an engram is. The earlier crate stored lists of pieces and found them by similarity | [plan](plans/2026-12-28-engram-as-primitive.md); notes |
+| 2026-12-28 | Let the types enforce the primitive: at least two traces, no reading what is dormant, credit only for what woke, and only once | The owner asked for data structures with which the compiler enforces it | [plan](plans/2026-12-28-engram-as-primitive.md) |
+| 2026-12-28 | Waking takes the best route to each trace and doesn't add routes up | Sums let two associated traces echo each other, and a large engram wake itself from nothing. Several weak hints therefore don't add up | [plan](plans/2026-12-28-engram-as-primitive.md) |
+| 2026-12-28 | A detail that fades keeps its cues | A cue whose own words are gone can still bring back what it was associated with, and old memories keep their connections at almost no cost in tokens. The name is borrowed from silent engrams in neuroscience, which still exist but can't be recalled in the usual way | [plan](plans/2026-12-28-engram-as-primitive.md) |
+| 2026-12-28 | An association has the viscosity of its more viscous end | A costly detail shouldn't outlive the way to it | [plan](plans/2026-12-28-engram-as-primitive.md) |
+| 2026-12-28 | A gist fades by itself, but stays for as long as any detail does | People remember that something happened after they have lost the details | [plan](plans/2026-12-28-engram-as-primitive.md) |
+| 2026-12-28 | One actor will own each memory, in a separate crate on top of acton-reactive. The primitive stays plain synchronous Rust | Separate memories can then run side by side. Actors inside a memory would let the order of messages change what is remembered, and runs could no longer be repeated | notes |
 
 ### Who proposed what
 
@@ -69,6 +77,8 @@ From the notes, for 2026-12-28. "Owner" is the project's owner and "assistant" i
 |---|---|
 | Owner | The original idea: memories that are mortal by default, last by being used, and are rebuilt by the model on reading (written down by April 2026) |
 | Owner | Viscosity; partial memories as central to the thesis; credit by the probability of need; vetoes; context tokens as the scarce resource; no clock or randomness in the crate; a native add-on instead of MCP; no pass mark without a basis; obligations as a later step |
+| Owner | What an engram is: "the remembered pattern of associations dormant until triggered back into existence"; that this must be the crate's primitive; that the compiler should enforce it; actors, so that it can scale |
+| Assistant | Spreading by the best route; silent details that keep their cues; the types that enforce the rules; keeping actors outside the primitive |
 | Assistant | Basing viscosity on the cost of forgetting; keeping its levels outside the crate; checking credit by removing the piece; the list of vetoes; word commonness as an order for fading, after the Gemma results |
 | Assistant, on the owner's condition that a model's own report is not used | Activity instead of real time, and missed chances |
 | Both | Shrinking credit and the curve setting: the owner pointed to FadeMem and the assistant changed its formula |
@@ -91,7 +101,7 @@ Planned in the design document on 2026-12-28 and not run. Its own `plan.md` must
 ### Known weak points
 
 - Nothing here shows yet that forgetting helps at all.
-- Matching decides what survives. No embedding model tested linked a restaurant booking to a peanut allergy.
+- No embedding model tested linked a restaurant booking to a peanut allergy. Associations can, in a small constructed case. Whether they do in real conversations, and how much they wake that isn't needed, hasn't been measured.
 - A rare but critical detail can still fade.
 - A memory that is used is not necessarily true.
 
@@ -134,6 +144,11 @@ Listed on 2026-12-28. Only FadeMem is known to have shaped the design, in the cu
 - B. Cohen-Wang, H. Shah et al., "ContextCite: Attributing Model Generation to Context", arXiv:2409.00729, 2024. A method for finding which parts of a context an answer relied on.
 - J. Wallat, M. Heuss et al., "Correctness is not Faithfulness in RAG Attributions", arXiv:2412.18004, 2024; and M. Khan and M. S. I. Bhuyan, "Attributable Post-Rationalization in RAG Citations", arXiv:2609.23053, 2026. Models cite sources they did not use, which is why credit does not rely on the model's own list.
 - Z. Shi, "Madeleine: Learning Involuntary Recall for Conversational Memory from Simulated Lives", arXiv:2610.01118, 2026. The needed memory is often not similar to the message, as in the peanut allergy case.
+
+**Memories as graphs of associations.** Added on 2026-12-28. The crate's spreading is closest to these, and a comparison has to include a graph that never fades:
+
+- B. Jiménez Gutiérrez et al., "HippoRAG: Neurobiologically Inspired Long-Term Memory for Large Language Models", arXiv:2405.14831, 2024. It finds passages by spreading from the entities in a question over a knowledge graph, with Personalized PageRank. The graph doesn't fade.
+- A. M. Collins and E. F. Loftus, "A spreading-activation theory of semantic processing", *Psychological Review*, 82, 407–428, 1975.
 
 **Survey:** Y. Hu, S. Liu et al., "Memory in the Age of AI Agents", arXiv:2512.13564, 2025.
 

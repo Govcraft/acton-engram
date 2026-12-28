@@ -1,6 +1,6 @@
 use core::fmt;
 
-/// How slowly a piece fades. Doubling it makes an unused piece last twice as
+/// How slowly a trace fades. Doubling it makes an unused trace last twice as
 /// long.
 ///
 /// This is a coefficient, not a level. A caller that asks a model to pick from
@@ -28,7 +28,7 @@ impl fmt::Display for InvalidViscosity {
 impl core::error::Error for InvalidViscosity {}
 
 impl Viscosity {
-    /// The viscosity at which a piece fades at the rate the rules set.
+    /// The viscosity at which a trace fades at the rate the rules set.
     pub const NORMAL: Self = Self(1.0);
 
     /// Makes a viscosity.
@@ -42,6 +42,13 @@ impl Viscosity {
         } else {
             Err(InvalidViscosity { value })
         }
+    }
+
+    /// Returns the higher of the two. An association lasts as long as whichever
+    /// of its ends fades more slowly, so that the way to a trace isn't lost
+    /// before the trace is.
+    pub(crate) const fn thicker(self, other: Self) -> Self {
+        Self(self.0.max(other.0))
     }
 
     /// Returns the value.

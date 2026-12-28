@@ -1,50 +1,57 @@
-use super::InvalidRules;
+use super::InvalidFading;
 use crate::types::{Activity, CreditTotal, Curve, Strength};
 
-/// How pieces fade and how credit slows that down.
+/// How something fades, and how credit slows that down.
+///
+/// Traces and associations each have their own settings, and both work the same
+/// way.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FadeSettings {
-    /// How much activity adds 1 to the age of a piece of
+    /// How much activity adds 1 to the age of something of
     /// [normal viscosity](crate::Viscosity::NORMAL). It must be above
-    /// [`Activity::NONE`].
+    /// [`Activity::NONE`]. At [`Activity::MAX`], nothing fades.
     ///
     /// On the [exponential curve](Curve::EXPONENTIAL), this is how much it
-    /// takes for a piece to fall to about 37% of its strength.
+    /// takes to fall to about 37% of the strength.
     pub fade_activity: Activity,
     /// The shape in which strength falls with age.
     pub curve: Curve,
-    /// The strength at which a piece is gone. It must be above 0 and below
-    /// [`Strength::FORMED`].
+    /// The strength at the start. It must be above the floor and at most the
+    /// ceiling. For associations, it is for those inside a new engram.
+    pub formed: Strength,
+    /// The strength at which it is gone. It must be above 0.
     pub floor: Strength,
-    /// The strength that full credit would add to a piece with none. The closer
-    /// a piece is to the ceiling, the less of it is added.
+    /// The strength that full credit would add to something with none. The
+    /// closer it is to the ceiling, the less of this is added. At
+    /// [`Strength::NONE`], credit does nothing.
     pub boost: Strength,
-    /// The recent credit at which a piece gets only half of what is left of the
-    /// boost. It must be above [`CreditTotal::NONE`]. A very high total turns
+    /// The recent credit at which only half of what is left of the boost is
+    /// added. It must be above [`CreditTotal::NONE`]. A very high total turns
     /// this off.
     pub boost_halves_at: CreditTotal,
-    /// How much activity a [full](crate::MissedChance::FULL) missed chance counts
-    /// as. At [`Activity::NONE`], missed chances do nothing.
-    pub missed_chance: Activity,
-    /// The most strength a piece can have. It must be at least
-    /// [`Strength::FORMED`].
+    /// The most strength it can have. For associations, it can be at most
+    /// [`Strength::ONE`].
     pub ceiling: Strength,
 }
 
 impl FadeSettings {
-    pub(super) fn check(&self) -> Result<(), InvalidRules> {
+    pub(super) fn check(&self) -> Result<(), InvalidFading> {
         if self.fade_activity == Activity::NONE {
-            return Err(InvalidRules::NoFadeActivity);
+            return Err(InvalidFading::NoFadeActivity);
         }
         if self.boost_halves_at == CreditTotal::NONE {
-            return Err(InvalidRules::NoHalvingCredit);
+            return Err(InvalidFading::NoHalvingCredit);
         }
-        if self.floor.as_f64() <= 0.0 || self.floor >= Strength::FORMED {
-            return Err(InvalidRules::Floor { floor: self.floor });
+        if self.floor <= Strength::NONE || self.floor >= self.formed {
+            return Err(InvalidFading::Floor {
+                floor: self.floor,
+                formed: self.formed,
+            });
         }
-        if self.ceiling < Strength::FORMED {
-            return Err(InvalidRules::Ceiling {
+        if self.ceiling < self.formed {
+            return Err(InvalidFading::Ceiling {
                 ceiling: self.ceiling,
+                formed: self.formed,
             });
         }
         Ok(())

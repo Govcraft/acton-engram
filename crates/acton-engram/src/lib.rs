@@ -1,10 +1,40 @@
-//! A memory for AI agents that forgets details piece by piece.
+//! Engrams for AI agents.
 //!
-//! An experience is stored as a short gist and several phrase-sized pieces.
-//! Each piece fades by itself, so an old memory costs fewer tokens before it
-//! disappears. The idea is that a model can rebuild what matters from the gist
-//! and the pieces left. This crate holds the memory. It doesn't call a model,
-//! and whether models rebuild well from pieces hasn't been measured yet.
+//! An engram is a remembered pattern of associations, dormant until something
+//! triggers it back into existence. That pattern is what this crate is made of:
+//!
+//! - An **engram** is a gist and its details. Each of those is a **trace**: a
+//!   short text, what it costs, and the cues that can trigger it. Every trace
+//!   in an engram is associated with every other.
+//! - A [`Memory`] holds engrams that are **dormant**. Their text can't be read.
+//! - [`Memory::wake`] takes a cue. The traces that match it wake, and waking
+//!   **spreads** along associations to traces that don't sound like the cue at
+//!   all. What fits the token budget comes back as [`Woken`].
+//! - [`Memory::settle`] uses the [`Woken`] up. The traces that helped grow
+//!   stronger, and traces that helped together become **associated**, also
+//!   across engrams.
+//! - Traces and associations **fade** with disuse, each by itself. A detail that
+//!   fades falls **silent**: its words are gone for good, but its cues can still
+//!   wake the rest of the engram.
+//!
+//! An old memory therefore costs fewer tokens before it disappears. The idea is
+//! that a model can rebuild what matters from the gist and the details left.
+//! This crate doesn't call a model, and whether models rebuild well hasn't been
+//! measured yet.
+//!
+//! # What the compiler enforces
+//!
+//! - An engram has a gist and at least one detail, so there is always something
+//!   to associate. A gist always has words.
+//! - Only waking shows text, and a memory has no other way to read it.
+//! - Only a trace that woke can earn credit, and what woke can be settled at
+//!   most once, because [`Woken`] can't be made, copied or used again.
+//! - A memory has one owner. It can move between threads but can't be copied,
+//!   and nothing that it returns borrows from it.
+//!
+//! The crate checks the rest as it runs and returns errors that say what to do:
+//! clocks that go back, embeddings of the wrong length, and settling in the
+//! wrong memory. It can't tell whether a detail is true.
 //!
 //! # Nothing is hidden
 //!
@@ -15,73 +45,91 @@
 //!
 //! # Two clocks
 //!
-//! Pieces fade with [`Activity`], a running total that the caller keeps, so an
-//! idle project doesn't lose its memories. IDs and end dates go by real
-//! [`Time`]. Every call takes both, as [`Now`].
+//! Memories fade with [`Activity`], a running total that the caller keeps, so
+//! an idle project doesn't lose them. IDs and end dates go by real [`Time`].
+//! Every call takes both, as [`Now`].
 //!
 //! # Example
+//!
+//! Nothing about booking a table sounds like an allergy. The allergy still comes
+//! back, because it was learned at a dinner.
 //!
 //! ```
 //! use core::time::Duration;
 //! use acton_engram::{
-//!     Activity, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, Engram, FadeSettings,
-//!     MatchSettings, MemoryText, NewExperience, NewPiece, Now, Probability, RandomBytes, Rules,
-//!     Strength, Time, TokenCount, Viscosity,
+//!     Activity, CreditTotal, Curve, Embedding, EmbeddingLength, FadeSettings, Hops, Memory,
+//!     MemoryId, MemoryText, NewEngram, NewTrace, Now, Probability, RandomBytes, Rules, Strength,
+//!     Time, TokenCount, Viscosity, WakeSettings,
 //! };
 //!
 //! # fn main() -> Result<(), Box<dyn core::error::Error>> {
-//! let mut memory = Engram::new(Rules::new(
-//!     FadeSettings {
-//!         fade_activity: Activity::new(30.0)?, // counted in messages here
-//!         curve: Curve::EXPONENTIAL,
-//!         floor: Strength::new(0.05)?,
-//!         boost: Strength::new(0.5)?,
-//!         boost_halves_at: CreditTotal::new(5.0)?,
-//!         missed_chance: Activity::new(15.0)?,
-//!         ceiling: Strength::new(1.5)?,
-//!     },
-//!     MatchSettings {
-//!         slope: 12.0,
-//!         middle: 0.7,
-//!         least_probability: Probability::new(0.1)?,
-//!         embedding_length: EmbeddingLength::new(2)?,
-//!     },
-//! )?);
+//! let traces = FadeSettings {
+//!     fade_activity: Activity::new(30.0)?, // counted in messages here
+//!     curve: Curve::EXPONENTIAL,
+//!     formed: Strength::ONE,
+//!     floor: Strength::new(0.05)?,
+//!     boost: Strength::new(0.5)?,
+//!     boost_halves_at: CreditTotal::new(5.0)?,
+//!     ceiling: Strength::new(1.5)?,
+//! };
+//! let associations = FadeSettings {
+//!     formed: Strength::new(0.5)?,
+//!     ceiling: Strength::ONE,
+//!     ..traces.clone()
+//! };
+//! let waking = WakeSettings {
+//!     slope: 12.0,
+//!     middle: 0.7,
+//!     hops: Hops::new(1)?,
+//!     ease: 0.0,
+//!     least_probability: Probability::new(0.1)?,
+//!     missed_chance: Activity::NONE,
+//!     embedding_length: EmbeddingLength::new(2)?,
+//! };
+//! let rules = Rules::new(traces, associations, waking)?;
 //!
 //! // The caller supplies the clocks, the random bytes and the embeddings.
 //! let monday = Now::new(Time::from_unix_millis(1_798_761_600_000)?, Activity::NONE);
-//! let allergy = NewPiece::new(
+//! let id = MemoryId::new(monday.time, RandomBytes::new([1; 10]))?;
+//! let mut memory = Memory::new(id, rules);
+//!
+//! let dinner = NewTrace::new(
+//!     MemoryText::new("Dinner at the Thai place on 5th")?,
+//!     Embedding::new(vec![1.0, 0.1])?, // near everything about restaurants
+//!     TokenCount::new(9),
+//!     Viscosity::new(4.0)?,
+//! );
+//! let allergy = NewTrace::new(
 //!     MemoryText::new("Ana is allergic to peanuts")?,
-//!     Embedding::new(vec![0.9, 0.1])?,
+//!     Embedding::new(vec![0.1, 1.0])?, // near everything about health
 //!     TokenCount::new(6),
 //!     Viscosity::new(16.0)?, // costly to forget, so it fades slowly
 //! );
-//! let weather = NewPiece::new(
+//! let weather = NewTrace::new(
 //!     MemoryText::new("it rained all evening")?,
-//!     Embedding::new(vec![0.8, 0.2])?,
+//!     Embedding::new(vec![0.7, 0.7])?,
 //!     TokenCount::new(5),
 //!     Viscosity::NORMAL,
 //! );
-//! let gist = MemoryText::new("Dinner with Ana")?;
-//! let dinner = NewExperience::new(gist, TokenCount::new(4), vec![allergy, weather])?;
-//! memory.remember(monday, RandomBytes::new([7; 10]), dinner)?;
+//! let pattern = NewEngram::new(dinner, allergy).with(weather)?;
+//! memory.form(monday, RandomBytes::new([7; 10]), pattern)?;
 //!
-//! // A month and 200 messages later the weather is gone, and the allergy isn't.
+//! // A month and 100 messages later, someone wants to book a table.
 //! let month = Duration::from_secs(30 * 24 * 60 * 60);
-//! let later = Now::new(monday.time.after(month), Activity::new(200.0)?);
-//! let cue = Embedding::new(vec![1.0, 0.0])?;
-//! let found = memory.recall(later, &cue, TokenCount::new(100))?;
-//! assert_eq!(found[0].pieces.len(), 1);
-//! assert_eq!(found[0].pieces[0].text.as_str(), "Ana is allergic to peanuts");
-//! assert_eq!((found[0].faded, found[0].tokens), (1, TokenCount::new(10)));
+//! let later = Now::new(monday.time.after(month), Activity::new(100.0)?);
+//! let booking = Embedding::new(vec![1.0, 0.0])?;
+//! let woken = memory.wake(later, &booking, TokenCount::new(100))?;
+//! let [dinner] = woken.engrams() else {
+//!     return Err("expected the dinner to wake".into());
+//! };
+//! assert_eq!(dinner.gist.text().as_str(), "Dinner at the Thai place on 5th");
+//! assert_eq!(dinner.details[0].text().as_str(), "Ana is allergic to peanuts");
+//! assert_eq!(dinner.silent, 1); // the weather
 //!
-//! // What helped lasts longer, in proportion to how likely it was to be needed.
-//! let credit: Vec<_> = found
-//!     .iter()
-//!     .flat_map(|experience| &experience.pieces)
-//!     .map(|piece| (piece.id.clone(), Credit::from(piece.probability)))
-//!     .collect();
-//! memory.reinforce(later, &credit)?;
+//! // Settling makes what woke last longer, each trace in proportion to how
+//! // likely it was to be needed, unless a verdict says more.
+//! let settled = memory.settle(later, woken)?;
+//! assert_eq!(settled.used().count(), 2);
 //! # Ok(())
 //! # }
 //! ```
@@ -89,35 +137,51 @@
 
 extern crate alloc;
 
+mod associations;
 mod change;
+mod cues;
 mod engram;
 mod error;
-mod experience;
 mod fade_reason;
 mod fading;
+#[cfg(doctest)]
+mod guarantees;
 mod matching;
-mod new_experience;
-mod new_piece;
+mod memory;
+mod new_detail;
+mod new_engram;
+mod new_trace;
 mod now;
-mod piece;
-mod recalled;
 mod rules;
 mod selection;
+mod settled;
+mod spreading;
+mod store;
 mod types;
+mod unsettled;
+mod verdict;
+mod vitality;
+mod waking;
+mod woken;
 
 pub use change::Change;
-pub use engram::Engram;
-pub use error::EngramError;
+pub use error::MemoryError;
 pub use fade_reason::FadeReason;
-pub use new_experience::{InvalidExperience, NewExperience};
-pub use new_piece::NewPiece;
+pub use memory::Memory;
+pub use new_detail::NewDetail;
+pub use new_engram::{NewEngram, TooManyDetails};
+pub use new_trace::NewTrace;
 pub use now::Now;
-pub use recalled::{Recalled, RecalledPiece};
-pub use rules::{FadeSettings, InvalidRules, MatchSettings, Rules};
+pub use rules::{FadeSettings, InvalidFading, InvalidRules, Rules, WakeSettings};
+pub use settled::Settled;
 pub use types::{
-    Activity, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, ExperienceId,
+    Activity, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, EngramId, Hops,
     InvalidActivity, InvalidCredit, InvalidCreditTotal, InvalidCurve, InvalidEmbedding,
-    InvalidEmbeddingLength, InvalidExperienceId, InvalidMemoryText, InvalidMissedChance,
-    InvalidProbability, InvalidStrength, InvalidTime, InvalidViscosity, MemoryText, MissedChance,
-    PieceId, PieceNumber, Probability, RandomBytes, Strength, Time, TokenCount, Viscosity,
+    InvalidEmbeddingLength, InvalidHops, InvalidId, InvalidMemoryText, InvalidMissedChance,
+    InvalidProbability, InvalidStrength, InvalidTime, InvalidViscosity, MemoryId, MemoryText,
+    MissedChance, Probability, RandomBytes, Strength, Time, TokenCount, TraceId, TraceNumber,
+    Viscosity,
 };
+pub use unsettled::Unsettled;
+pub use verdict::Verdict;
+pub use woken::{Woken, WokenEngram, WokenTrace};

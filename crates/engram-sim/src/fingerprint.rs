@@ -16,9 +16,9 @@ impl Fingerprint {
     pub fn of(run: &Run) -> Self {
         // Rust prints a float with enough digits to tell it from any other.
         let changes = run.changes().map(|change| format!("{change:?}"));
-        let recalls = run.recalls().map(|found| format!("{found:?}"));
+        let wakings = run.wakings().map(|seen| format!("{seen:?}"));
         let hash = changes
-            .chain(recalls)
+            .chain(wakings)
             .flat_map(String::into_bytes)
             .fold(0xcbf2_9ce4_8422_2325, |hash: u64, byte| {
                 (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)

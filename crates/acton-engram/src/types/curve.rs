@@ -3,12 +3,12 @@ use core::fmt;
 /// The shape in which strength falls with age: a power that the age is raised
 /// to.
 ///
-/// At [`Curve::EXPONENTIAL`], a piece loses the same share of its strength for
+/// At [`Curve::EXPONENTIAL`], a trace loses the same share of its strength for
 /// every unit of age. Below it, strength drops fast and then levels off. Above
 /// it, strength holds and then drops.
 ///
-/// The curve also changes how long pieces last. To compare only the shape of
-/// two curves, adjust the fade activity so that unused pieces last equally
+/// The curve also changes how long traces last. To compare only the shape of
+/// two curves, adjust the fade activity so that unused traces last equally
 /// long.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Curve(f64);

@@ -4,12 +4,12 @@
 //! `strength = ceiling × e^(−age^curve)`
 //!
 //! Age goes up by `activity ÷ (fade activity × viscosity)`. It is always worked
-//! out from the strength, so credit moves a piece back to the age that matches
+//! out from the strength, so credit moves a trace back to the age that matches
 //! its new strength. Restarting age on each use instead would let a tiny credit
-//! shorten a piece's life when the curve is below 1.
+//! shorten a trace's life when the curve is below 1.
 
 use crate::rules::FadeSettings;
-use crate::types::{Activity, Credit, CreditTotal, MissedChance, Strength, Viscosity};
+use crate::types::{Activity, Credit, CreditTotal, Strength, Viscosity};
 
 /// Returns what is left of `strength` after `elapsed`.
 pub fn strength_after(
@@ -23,7 +23,7 @@ pub fn strength_after(
     }
     let age = age_of(strength, rules) + aging(elapsed, viscosity, rules);
     let share = libm::exp(-libm::pow(age, rules.curve.as_f64()));
-    // Rounding must not make a piece stronger.
+    // Rounding must not make a trace stronger.
     rules.ceiling.scaled(share).at_most(strength)
 }
 
@@ -42,8 +42,8 @@ pub fn credit_after(
 /// `boost × credit × (1 − strength ÷ ceiling) ÷ (1 + recent ÷ boost_halves_at)`.
 ///
 /// Dividing by the recent credit, instead of shrinking the boost exponentially,
-/// matters: it can't shrink the boosts of a piece in constant use so far that
-/// the piece fades while it is needed.
+/// matters: it can't shrink the boosts of a trace in constant use so far that
+/// the trace fades while it is needed.
 pub fn strengthened(
     strength: Strength,
     recent: CreditTotal,
@@ -56,18 +56,7 @@ pub fn strengthened(
     strength.raised(added, rules.ceiling)
 }
 
-/// Returns `strength` after a missed chance, which counts as extra activity.
-pub fn weakened(
-    strength: Strength,
-    missed: MissedChance,
-    viscosity: Viscosity,
-    rules: &FadeSettings,
-) -> Strength {
-    let extra = rules.missed_chance.times(missed.as_f64());
-    strength_after(strength, extra, viscosity, rules)
-}
-
-/// Returns how much activity it takes for a piece at `strength` to fall to the
+/// Returns how much activity it takes for a trace at `strength` to fall to the
 /// floor.
 pub fn activity_left(strength: Strength, viscosity: Viscosity, rules: &FadeSettings) -> Activity {
     if strength <= rules.floor {
@@ -81,14 +70,14 @@ pub fn activity_left(strength: Strength, viscosity: Viscosity, rules: &FadeSetti
         .times(viscosity.as_f64())
 }
 
-/// Returns how far along the curve a piece at `strength` is. It is 0 at the
+/// Returns how far along the curve a trace at `strength` is. It is 0 at the
 /// ceiling.
 fn age_of(strength: Strength, rules: &FadeSettings) -> f64 {
     let fallen = libm::log(rules.ceiling.as_f64()) - libm::log(strength.as_f64());
     libm::pow(fallen.max(0.0), 1.0 / rules.curve.as_f64())
 }
 
-/// Returns how much `elapsed` ages a piece.
+/// Returns how much `elapsed` ages a trace.
 fn aging(elapsed: Activity, viscosity: Viscosity, rules: &FadeSettings) -> f64 {
     // Dividing twice keeps a tiny viscosity from making this 0 ÷ 0.
     elapsed.as_f64() / rules.fade_activity.as_f64() / viscosity.as_f64()
@@ -106,10 +95,12 @@ mod tests {
 
     type TestResult = Result<(), Box<dyn Error>>;
 
+    const FORMED: Strength = Strength::ONE;
+
     #[test]
-    fn new_piece_of_normal_viscosity_lasts_ln_20_fade_activities() -> TestResult {
+    fn new_trace_of_normal_viscosity_lasts_ln_20_fade_activities() -> TestResult {
         // ln(1 ÷ 0.05) × 5 = 14.98
-        let left = activity_left(Strength::FORMED, Viscosity::NORMAL, &fading()?);
+        let left = activity_left(FORMED, Viscosity::NORMAL, &fading()?);
         assert!((left.as_f64() - 14.978_661).abs() < 1e-6, "{left}");
         Ok(())
     }
@@ -117,8 +108,8 @@ mod tests {
     #[test]
     fn doubling_viscosity_doubles_the_activity_left() -> TestResult {
         let rules = fading()?;
-        let once = activity_left(Strength::FORMED, Viscosity::new(3.0)?, &rules);
-        let twice = activity_left(Strength::FORMED, Viscosity::new(6.0)?, &rules);
+        let once = activity_left(FORMED, Viscosity::new(3.0)?, &rules);
+        let twice = activity_left(FORMED, Viscosity::new(6.0)?, &rules);
         assert_eq!(twice, once.times(2.0));
         Ok(())
     }
@@ -127,7 +118,7 @@ mod tests {
     fn one_fade_activity_leaves_about_37_percent() -> TestResult {
         let rules = fading()?;
         let left = strength_after(
-            Strength::FORMED,
+            FORMED,
             rules.fade_activity.times(3.0),
             Viscosity::new(3.0)?,
             &rules,
@@ -139,13 +130,8 @@ mod tests {
     #[test]
     fn boost_shrinks_to_nothing_at_the_ceiling() -> TestResult {
         let rules = fading()?;
-        // A new piece is a third of the way below the ceiling: 0.5 ÷ 3 × 0.5.
-        let half = strengthened(
-            Strength::FORMED,
-            CreditTotal::NONE,
-            Credit::new(0.5)?,
-            &rules,
-        );
+        // A new trace is a third of the way below the ceiling: 0.5 ÷ 3 × 0.5.
+        let half = strengthened(FORMED, CreditTotal::NONE, Credit::new(0.5)?, &rules);
         assert!((half.as_f64() - 1.083_333).abs() < 1e-6, "{half}");
         let top = strengthened(rules.ceiling, CreditTotal::NONE, Credit::FULL, &rules);
         assert_eq!(top, rules.ceiling);
@@ -158,7 +144,7 @@ mod tests {
             boost: Strength::new(100.0)?,
             ..fading()?
         };
-        let after = strengthened(Strength::FORMED, CreditTotal::NONE, Credit::FULL, &rules);
+        let after = strengthened(FORMED, CreditTotal::NONE, Credit::FULL, &rules);
         assert_eq!(after, rules.ceiling);
         Ok(())
     }
@@ -166,8 +152,7 @@ mod tests {
     #[test]
     fn boost_halves_at_the_credit_that_the_rules_name() -> TestResult {
         let rules = fading()?;
-        let added =
-            |recent| strengthened(Strength::FORMED, recent, Credit::FULL, &rules).as_f64() - 1.0;
+        let added = |recent| strengthened(FORMED, recent, Credit::FULL, &rules).as_f64() - 1.0;
         let (rested, tired) = (added(CreditTotal::NONE), added(rules.boost_halves_at));
         assert!((tired * 2.0 - rested).abs() < 1e-12, "{tired} of {rested}");
         Ok(())
@@ -187,7 +172,7 @@ mod tests {
             };
             for (ages, expected) in [(0.5, early), (2.0, late)] {
                 let elapsed = rules.fade_activity.times(ages);
-                let left = strength_after(Strength::FORMED, elapsed, Viscosity::NORMAL, &rules);
+                let left = strength_after(FORMED, elapsed, Viscosity::NORMAL, &rules);
                 assert!(
                     (left.as_f64() - expected).abs() < 1e-6,
                     "curve {curve} after {ages}: {left}"
@@ -215,7 +200,7 @@ mod tests {
 
     proptest! {
         #[test]
-        fn activity_never_makes_a_piece_stronger(
+        fn activity_never_makes_a_trace_stronger(
             strength in 0.06_f64..1.5,
             elapsed in 0.0_f64..1e-15,
             curve in 0.3_f64..4.0,
@@ -229,7 +214,7 @@ mod tests {
     }
 
     #[test]
-    fn piece_at_the_floor_has_no_activity_left() -> TestResult {
+    fn trace_at_the_floor_has_no_activity_left() -> TestResult {
         let rules = fading()?;
         let left = activity_left(rules.floor, Viscosity::new(f64::MAX)?, &rules);
         assert_eq!(left, Activity::NONE);
@@ -239,16 +224,11 @@ mod tests {
     #[test]
     fn extreme_viscosity_stays_in_range() -> TestResult {
         let rules = fading()?;
-        let thick = activity_left(Strength::FORMED, Viscosity::new(f64::MAX)?, &rules);
-        let thin = activity_left(Strength::FORMED, Viscosity::new(f64::MIN_POSITIVE)?, &rules);
+        let thick = activity_left(FORMED, Viscosity::new(f64::MAX)?, &rules);
+        let thin = activity_left(FORMED, Viscosity::new(f64::MIN_POSITIVE)?, &rules);
         assert_eq!(thick, Activity::MAX);
         assert!(thin < Activity::new(1e-300)?);
-        let gone = strength_after(
-            Strength::FORMED,
-            thin,
-            Viscosity::new(f64::MIN_POSITIVE)?,
-            &rules,
-        );
+        let gone = strength_after(FORMED, thin, Viscosity::new(f64::MIN_POSITIVE)?, &rules);
         assert!(gone.as_f64().is_finite());
         Ok(())
     }

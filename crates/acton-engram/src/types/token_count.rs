@@ -1,6 +1,6 @@
 use core::fmt;
 
-/// A number of tokens: what a text costs, or what a recall may spend.
+/// A number of tokens: what a text costs, or what waking may spend.
 ///
 /// The caller counts tokens, because the count depends on the model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]

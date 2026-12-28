@@ -1,10 +1,9 @@
 use core::fmt;
 
-/// How alive a piece is.
+/// How alive a trace is, or how strongly two traces are associated.
 ///
-/// A piece forms at [`Strength::FORMED`], falls over time, and rises when it
-/// earns credit. Strength decides only whether a piece is still here, never
-/// whether it matches a message.
+/// Strength falls with activity and rises with credit. A trace whose strength
+/// reaches the floor falls silent, and an association that does is gone.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Strength(f64);
 
@@ -28,8 +27,12 @@ impl fmt::Display for InvalidStrength {
 impl core::error::Error for InvalidStrength {}
 
 impl Strength {
-    /// The strength of every new piece.
-    pub const FORMED: Self = Self(1.0);
+    /// No strength at all.
+    pub const NONE: Self = Self(0.0);
+
+    /// The strength at which an association passes on all of its waking. Most
+    /// settings start a new trace here too.
+    pub const ONE: Self = Self(1.0);
 
     /// Makes a strength.
     ///

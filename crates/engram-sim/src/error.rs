@@ -2,9 +2,9 @@ use std::error::Error;
 use std::fmt;
 
 use acton_engram::{
-    EngramError, InvalidActivity, InvalidCreditTotal, InvalidEmbedding, InvalidEmbeddingLength,
-    InvalidExperience, InvalidMemoryText, InvalidProbability, InvalidRules, InvalidStrength,
-    InvalidTime, InvalidViscosity,
+    InvalidActivity, InvalidCreditTotal, InvalidEmbedding, InvalidEmbeddingLength, InvalidHops,
+    InvalidId, InvalidMemoryText, InvalidProbability, InvalidRules, InvalidStrength, InvalidTime,
+    InvalidViscosity, MemoryError, TooManyDetails,
 };
 
 /// The error for a run that couldn't be played to its end.
@@ -31,10 +31,14 @@ pub enum SimError {
     Text(InvalidMemoryText),
     /// A made-up embedding is invalid.
     Embedding(InvalidEmbedding),
-    /// A made-up experience is invalid.
-    Experience(InvalidExperience),
+    /// A made-up engram has too many details.
+    Engram(TooManyDetails),
+    /// The number of hops in the rules is invalid.
+    Hops(InvalidHops),
+    /// The memory can't be given an ID.
+    Id(InvalidId),
     /// The memory refused a call that the script expected to work.
-    Memory(EngramError),
+    Memory(MemoryError),
 }
 
 impl SimError {
@@ -50,7 +54,9 @@ impl SimError {
             Self::Activity(error) => error,
             Self::Text(error) => error,
             Self::Embedding(error) => error,
-            Self::Experience(error) => error,
+            Self::Engram(error) => error,
+            Self::Hops(error) => error,
+            Self::Id(error) => error,
             Self::Memory(error) => error,
         }
     }
@@ -128,14 +134,26 @@ impl From<InvalidEmbedding> for SimError {
     }
 }
 
-impl From<InvalidExperience> for SimError {
-    fn from(error: InvalidExperience) -> Self {
-        Self::Experience(error)
+impl From<TooManyDetails> for SimError {
+    fn from(error: TooManyDetails) -> Self {
+        Self::Engram(error)
     }
 }
 
-impl From<EngramError> for SimError {
-    fn from(error: EngramError) -> Self {
+impl From<InvalidHops> for SimError {
+    fn from(error: InvalidHops) -> Self {
+        Self::Hops(error)
+    }
+}
+
+impl From<InvalidId> for SimError {
+    fn from(error: InvalidId) -> Self {
+        Self::Id(error)
+    }
+}
+
+impl From<MemoryError> for SimError {
+    fn from(error: MemoryError) -> Self {
         Self::Memory(error)
     }
 }

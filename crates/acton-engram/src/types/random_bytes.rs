@@ -1,8 +1,8 @@
-/// The ten random bytes that make one [`ExperienceId`](crate::ExperienceId)
+/// The ten random bytes that make one [`EngramId`](crate::EngramId)
 /// unique.
 ///
 /// The crate has no source of randomness, so the caller supplies these. Use
-/// fresh bytes for every experience. A simulation takes them from a seeded
+/// fresh bytes for every engram. A simulation takes them from a seeded
 /// generator, which makes its IDs repeatable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RandomBytes([u8; Self::LEN]);

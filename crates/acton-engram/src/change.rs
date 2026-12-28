@@ -1,5 +1,5 @@
 use crate::fade_reason::FadeReason;
-use crate::types::{Activity, ExperienceId, PieceId, Strength};
+use crate::types::{Activity, EngramId, Strength, TraceId};
 
 /// Something that happened to a memory.
 ///
@@ -9,17 +9,18 @@ use crate::types::{Activity, ExperienceId, PieceId, Strength};
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum Change {
-    /// An experience formed.
+    /// An engram formed, with every trace in it associated with every other.
     Formed {
-        /// The new experience.
-        id: ExperienceId,
-        /// How many pieces it has. They are numbered from 0.
-        pieces: u16,
+        /// The new engram.
+        id: EngramId,
+        /// How many details it has. They are numbered from 1, because the gist
+        /// is 0.
+        details: u16,
     },
-    /// Credit made a piece stronger.
-    Reinforced {
-        /// The piece.
-        piece: PieceId,
+    /// Credit made a trace stronger.
+    Strengthened {
+        /// The trace.
+        trace: TraceId,
         /// Its strength just before.
         before: Strength,
         /// Its strength just after.
@@ -28,10 +29,10 @@ pub enum Change {
         /// more.
         faint_at: Activity,
     },
-    /// A missed chance made a piece weaker.
+    /// A missed chance made a trace weaker.
     Weakened {
-        /// The piece.
-        piece: PieceId,
+        /// The trace.
+        trace: TraceId,
         /// Its strength just before.
         before: Strength,
         /// Its strength just after.
@@ -40,29 +41,58 @@ pub enum Change {
         /// happens to it. It can be the activity of the call itself.
         faint_at: Activity,
     },
-    /// A piece is gone.
-    PieceFaded {
-        /// The piece.
-        piece: PieceId,
-        /// Why it is gone, and since when, which can be before the call that
-        /// reported it.
+    /// Two traces that were used together became associated.
+    Associated {
+        /// The two traces, in the order of their IDs.
+        between: (TraceId, TraceId),
+        /// How strongly.
+        strength: Strength,
+        /// The activity at which the association will be too faint, if it earns
+        /// nothing more.
+        faint_at: Activity,
+    },
+    /// Two associated traces were used together again.
+    Reassociated {
+        /// The two traces, in the order of their IDs.
+        between: (TraceId, TraceId),
+        /// How strongly they were associated just before.
+        before: Strength,
+        /// How strongly they are just after.
+        after: Strength,
+        /// The activity at which the association will now be too faint, if it
+        /// earns nothing more.
+        faint_at: Activity,
+    },
+    /// Two traces are no longer associated.
+    Dissociated {
+        /// The two traces, in the order of their IDs.
+        between: (TraceId, TraceId),
+        /// The activity at which the association became too faint.
+        at: Activity,
+    },
+    /// A detail lost its words. Its cues stay for as long as its engram does,
+    /// so it can still wake the rest.
+    Silenced {
+        /// The detail.
+        trace: TraceId,
+        /// Why, and since when, which can be before the call that reported it.
         reason: FadeReason,
     },
-    /// The last piece of an experience faded, so its gist is gone too.
+    /// The last trace of an engram faded, so all of it is gone.
     Ended {
-        /// The experience.
-        id: ExperienceId,
+        /// The engram.
+        id: EngramId,
     },
-    /// A newer experience replaced one that was still alive.
+    /// A newer engram replaced one that was still alive.
     Superseded {
-        /// The experience that is gone.
-        old: ExperienceId,
-        /// The experience that replaced it.
-        by: ExperienceId,
+        /// The engram that is gone.
+        old: EngramId,
+        /// The engram that replaced it.
+        by: EngramId,
     },
-    /// The caller removed an experience.
+    /// The caller removed an engram.
     Forgotten {
-        /// The experience.
-        id: ExperienceId,
+        /// The engram.
+        id: EngramId,
     },
 }

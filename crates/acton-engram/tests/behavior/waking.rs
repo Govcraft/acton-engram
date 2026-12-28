@@ -1,0 +1,239 @@
+use acton_engram::{Activity, Embedding, MemoryError, Now, TokenCount, Woken};
+
+use crate::common::{
+    ALONG, PLENTY, TestResult, date, day, dinner, embedding, empty, engram, engram_about, form,
+    matching, memory_of, memory_with, rules, trace, trace_towards, traces,
+};
+
+fn texts(woken: &Woken) -> Vec<&str> {
+    woken
+        .engrams()
+        .iter()
+        .flat_map(|engram| &engram.details)
+        .map(|trace| trace.text().as_str())
+        .collect()
+}
+
+#[test]
+fn old_engram_costs_fewer_tokens_and_says_how_much_is_silent() -> TestResult {
+    let (memory, _) = memory_of(dinner()?)?;
+    let mut seen = Vec::new();
+    for days in [0, 20, 45, 100] {
+        let woken = memory.wake(day(days)?, &embedding(ALONG)?, PLENTY)?;
+        let [dinner] = woken.engrams() else {
+            return Err(format!("expected one engram on day {days}").into());
+        };
+        assert_eq!(dinner.gist.text().as_str(), "Dinner with Ana");
+        assert_eq!(dinner.formed_at, date(0)?);
+        assert_eq!(dinner.tokens, woken.tokens());
+        seen.push((dinner.tokens.as_u32(), dinner.silent));
+    }
+    // The gist costs 4 tokens and each detail costs 10.
+    assert_eq!(seen, vec![(44, 0), (34, 1), (24, 2), (14, 3)]);
+    let gone = memory.wake(day(240)?, &embedding(ALONG)?, PLENTY)?;
+    assert_eq!(gone.engrams(), []);
+    Ok(())
+}
+
+#[test]
+fn waking_pays_for_each_gist_once_and_stays_within_budget() -> TestResult {
+    let (memory, _) = memory_of(dinner()?)?;
+    let counts = [
+        (3, None),
+        (4, Some(0)),
+        (13, Some(0)),
+        (14, Some(1)),
+        (23, Some(1)),
+        (24, Some(2)),
+        (44, Some(4)),
+    ];
+    for (budget, expected) in counts {
+        let budget = TokenCount::new(budget);
+        let woken = memory.wake(day(0)?, &embedding(ALONG)?, budget)?;
+        let details = woken
+            .engrams()
+            .first()
+            .map(|engram| (engram.details.len(), engram.left_out));
+        let expected = match expected {
+            Some(count) => Some((count, 4 - u16::try_from(count)?)),
+            None => None,
+        };
+        assert_eq!(details, expected, "with {budget}");
+        assert!(woken.tokens() <= budget);
+    }
+    Ok(())
+}
+
+#[test]
+fn only_traces_likely_to_be_needed_wake() -> TestResult {
+    let details = [
+        trace_towards("opposite", 1.0, [-1.0, 0.0])?,
+        trace_towards("close", 1.0, [1.0, 0.5])?,
+        trace_towards("unrelated", 1.0, [0.0, 1.0])?,
+        trace_towards("same", 1.0, [1.0, 0.0])?,
+    ];
+    let (memory, _) = memory_of(engram("Mixed", details)?)?;
+
+    let woken = memory.wake(day(0)?, &embedding(ALONG)?, PLENTY)?;
+
+    assert_eq!(texts(&woken), vec!["close", "same"]);
+    let [mixed] = woken.engrams() else {
+        return Err("expected one engram".into());
+    };
+    assert!(
+        mixed
+            .details
+            .is_sorted_by_key(acton_engram::WokenTrace::probability)
+    );
+    assert_eq!((mixed.silent, mixed.left_out), (0, 2));
+    Ok(())
+}
+
+#[test]
+fn detail_brings_a_gist_that_the_cue_does_not_match() -> TestResult {
+    let gist = trace_towards("Dinner with Ana", 1.0, [0.0, 1.0])?;
+    let (memory, _) = memory_of(engram_about(gist, [trace("peanuts", 1.0)?])?)?;
+
+    let woken = memory.wake(day(0)?, &embedding(ALONG)?, PLENTY)?;
+
+    assert_eq!(woken.traces().count(), 2);
+    assert_eq!(woken.tokens(), TokenCount::new(20));
+    let least = matching()?.least_probability;
+    assert!(
+        woken
+            .engrams()
+            .iter()
+            .all(|engram| engram.gist.probability() < least)
+    );
+
+    let too_small = memory.wake(day(0)?, &embedding(ALONG)?, TokenCount::new(19))?;
+    assert_eq!(
+        too_small.engrams(),
+        [],
+        "a detail can't come without its gist"
+    );
+    Ok(())
+}
+
+#[test]
+fn any_of_its_cues_can_wake_a_trace() -> TestResult {
+    let peanuts = trace_towards("Ana is allergic to peanuts", 1.0, [0.0, 1.0])?;
+    let restaurant = embedding(ALONG)?;
+    for (detail, expected) in [
+        (peanuts.clone(), 0),
+        (peanuts.also_woken_by(restaurant.clone()), 1),
+    ] {
+        let gist = trace_towards("About Ana", 1.0, [0.0, 1.0])?;
+        let (memory, _) = memory_of(engram_about(gist, [detail])?)?;
+        let woken = memory.wake(day(0)?, &restaurant, PLENTY)?;
+        assert_eq!(texts(&woken).len(), expected);
+    }
+    Ok(())
+}
+
+#[test]
+fn tight_budget_goes_to_the_better_match() -> TestResult {
+    let mut memory = empty(rules()?)?;
+    for (days, text, direction) in [(0, "further", [1.0, 0.5]), (1, "closer", ALONG)] {
+        let detail = trace_towards(text, 1.0, direction)?;
+        let gist = trace_towards(text, 1.0, direction)?;
+        form(&mut memory, day(days)?, 1, engram_about(gist, [detail])?)?;
+    }
+    let woken = memory.wake(day(1)?, &embedding(ALONG)?, TokenCount::new(20))?;
+    assert_eq!(texts(&woken), vec!["closer"]);
+    Ok(())
+}
+
+#[test]
+fn equal_matches_go_to_the_oldest_engram() -> TestResult {
+    let mut memory = empty(rules()?)?;
+    for (days, text) in [(0, "first"), (1, "second"), (2, "third")] {
+        let new = engram_about(trace(text, 1.0)?, [trace(text, 1.0)?])?;
+        form(&mut memory, day(days)?, 9, new)?;
+    }
+    let woken = memory.wake(day(2)?, &embedding(ALONG)?, TokenCount::new(40))?;
+    assert_eq!(texts(&woken), vec!["first", "second"]);
+    Ok(())
+}
+
+#[test]
+fn strength_matters_to_waking_as_much_as_the_rules_say() -> TestResult {
+    let probabilities = |ease: f64| -> Result<_, Box<dyn core::error::Error>> {
+        let waking = acton_engram::WakeSettings {
+            ease,
+            ..matching()?
+        };
+        let associations = crate::common::fixed_associations()?;
+        let rules = acton_engram::Rules::new(traces()?, associations, waking)?;
+        let (memory, _) = memory_with(rules, engram("One", [trace("detail", 1.0)?])?)?;
+        let mut seen = Vec::new();
+        for days in [0, 5] {
+            let woken = memory.wake(day(days)?, &embedding(ALONG)?, PLENTY)?;
+            let detail = woken.traces().last().ok_or("nothing woke")?;
+            seen.push((detail.probability().as_f64(), detail.strength().as_f64()));
+        }
+        let [(fresh, _), (faint, strength)] = seen[..] else {
+            return Err("expected two looks".into());
+        };
+        Ok((fresh, faint, strength))
+    };
+    let (fresh, faint, strength) = probabilities(0.0)?;
+    assert!((fresh - faint).abs() < 1e-12);
+    assert!(strength < 0.4);
+
+    let (fresh, faint, strength) = probabilities(1.0)?;
+    let odds = |probability: f64| probability / (1.0 - probability);
+    assert!((odds(faint) / odds(fresh) - strength).abs() < 1e-9);
+    Ok(())
+}
+
+#[test]
+fn detail_wakes_until_the_moment_it_fades() -> TestResult {
+    let (memory, _) = memory_of(dinner()?)?;
+    let at = memory.next_faint().ok_or("nothing is due to fade")?;
+    let just_before = Activity::new(at.as_f64().next_down())?;
+    for (activity, details) in [(just_before, 4), (at, 3)] {
+        let now = Now::new(date(0)?, activity);
+        let woken = memory.wake(now, &embedding(ALONG)?, PLENTY)?;
+        assert_eq!(texts(&woken).len(), details, "at activity {activity}");
+    }
+    Ok(())
+}
+
+#[test]
+fn waking_can_look_ahead_but_not_back() -> TestResult {
+    let (mut memory, _) = memory_of(dinner()?)?;
+    let cue = embedding(ALONG)?;
+    let _ = memory.wake(day(100)?, &cue, PLENTY)?;
+    assert_eq!(memory.fade(day(1)?), Ok(vec![]), "waking moved time on");
+    assert_eq!(
+        memory.wake(day(0)?, &cue, PLENTY),
+        Err(MemoryError::TimeWentBack {
+            latest: date(1)?,
+            given: date(0)?,
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn cue_from_another_embedding_model_is_refused() -> TestResult {
+    let (memory, _) = memory_of(dinner()?)?;
+    let cue = Embedding::new(vec![1.0; 3])?;
+    assert!(matches!(
+        memory.wake(day(0)?, &cue, PLENTY),
+        Err(MemoryError::WrongEmbeddingLength { .. })
+    ));
+    Ok(())
+}
+
+/// What is dormant can't be read, not even by printing the memory.
+#[test]
+fn printing_a_memory_shows_none_of_its_text() -> TestResult {
+    let (memory, id) = memory_of(dinner()?)?;
+    let printed = format!("{memory:?}");
+    assert!(printed.contains(memory.id().as_str()), "{printed}");
+    assert!(!printed.contains("Ana"), "{printed}");
+    assert!(!printed.contains(id.as_str()), "{printed}");
+    Ok(())
+}

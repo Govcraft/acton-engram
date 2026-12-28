@@ -2,7 +2,7 @@ use core::fmt;
 
 use crate::types::{Activity, Time};
 
-/// Why a piece is gone, and since when.
+/// Why a detail fell silent, and since when.
 ///
 /// The two reasons go by different clocks. Between two calls, time is taken to
 /// pass before activity goes up, so end dates come first in the order.

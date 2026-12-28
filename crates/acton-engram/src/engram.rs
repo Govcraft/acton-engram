@@ -1,349 +1,344 @@
-use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 
-use crate::change::Change;
-use crate::error::EngramError;
-use crate::experience::Experience;
+use crate::associations::Associations;
+use crate::cues::Cues;
 use crate::fade_reason::FadeReason;
-use crate::new_experience::NewExperience;
+use crate::new_detail::NewDetail;
+use crate::new_engram::NewEngram;
+use crate::new_trace::NewTrace;
 use crate::now::Now;
-use crate::piece::Piece;
-use crate::recalled::Recalled;
-use crate::rules::Rules;
-use crate::selection;
+use crate::rules::{FadeSettings, Rules};
+use crate::spreading;
 use crate::types::{
-    Activity, Credit, Embedding, ExperienceId, MissedChance, PieceId, PieceNumber, RandomBytes,
-    Time, TokenCount,
+    Activity, CreditTotal, EngramId, MemoryText, Pair, Probability, Strength, Time, TokenCount,
+    TraceId, TraceNumber,
 };
+use crate::vitality::Vitality;
+use crate::woken::WokenTrace;
 
-/// One memory: the experiences that are still alive, and the rules they fade
-/// by.
+/// A remembered pattern of associations, dormant until something wakes it.
 ///
-/// Every call that depends on time takes [`Now`], the caller's real time and
-/// activity. The same calls with the same arguments always give the same
-/// results. A call that returns an error changes nothing.
-///
-/// Keep a separate `Engram` for each person or project whose memories must not
-/// mix.
+/// The gist always has words, because its type has no silent form. A detail
+/// keeps its place when it falls silent, so a trace number always leads to the
+/// same trace.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Engram {
-    rules: Rules,
-    latest: Option<Now>,
-    alive: BTreeMap<ExperienceId, Experience>,
+    formed_at: Time,
+    gist: Dormant,
+    details: Vec<Detail>,
+    within: Associations<TraceNumber>,
+}
+
+/// A trace that still has words.
+#[derive(Debug, Clone, PartialEq)]
+struct Dormant {
+    text: MemoryText,
+    tokens: TokenCount,
+    cues: Cues,
+    vitality: Vitality,
+}
+
+/// A detail that has words, or only the cues that used to lead to them.
+#[derive(Debug, Clone, PartialEq)]
+enum Detail {
+    Dormant {
+        trace: Dormant,
+        ends_at: Option<Time>,
+    },
+    Silent {
+        cues: Cues,
+    },
+}
+
+/// A trace that has words at the moment of waking, and how likely it is to be
+/// needed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Living<'memory> {
+    number: TraceNumber,
+    trace: &'memory Dormant,
+    strength: Strength,
+    probability: Probability,
+}
+
+impl Living<'_> {
+    pub const fn number(&self) -> TraceNumber {
+        self.number
+    }
+
+    pub const fn tokens(&self) -> TokenCount {
+        self.trace.tokens
+    }
+
+    pub const fn probability(&self) -> Probability {
+        self.probability
+    }
+
+    /// Copies the trace out of the memory.
+    pub fn show(&self, engram: &EngramId) -> WokenTrace {
+        WokenTrace::new(
+            TraceId::new(engram.clone(), self.number),
+            self.trace.text.clone(),
+            self.probability,
+            self.strength,
+        )
+    }
+}
+
+impl Dormant {
+    fn form(new: NewTrace, now: Activity, rules: &FadeSettings) -> Self {
+        let (text, cues, tokens, viscosity) = new.into_parts();
+        Self {
+            text,
+            tokens,
+            cues,
+            vitality: Vitality::form(rules.formed, CreditTotal::NONE, viscosity, now, rules),
+        }
+    }
+}
+
+impl Detail {
+    fn form(new: NewDetail, now: Activity, rules: &FadeSettings) -> Self {
+        let (trace, ends_at) = new.into_parts();
+        Self::Dormant {
+            trace: Dormant::form(trace, now, rules),
+            ends_at,
+        }
+    }
+
+    const fn cues(&self) -> &Cues {
+        match self {
+            Self::Dormant { trace, .. } => &trace.cues,
+            Self::Silent { cues } => cues,
+        }
+    }
+
+    const fn dormant(&self) -> Option<&Dormant> {
+        match self {
+            Self::Dormant { trace, .. } => Some(trace),
+            Self::Silent { .. } => None,
+        }
+    }
+
+    /// Returns the trace if it still has words at `now`.
+    fn living(&self, now: Now) -> Option<&Dormant> {
+        match self.silence(now) {
+            Some(_) => None,
+            None => self.dormant(),
+        }
+    }
+
+    /// Returns why the detail has lost its words by `now` although nothing has
+    /// taken them away yet.
+    fn silence(&self, now: Now) -> Option<FadeReason> {
+        let Self::Dormant { trace, ends_at } = self else {
+            return None;
+        };
+        let ended = ends_at
+            .filter(|ends_at| *ends_at <= now.time)
+            .map(|at| FadeReason::EndDate { at });
+        let at = trace.vitality.faint_at();
+        let faint = (at <= now.activity).then_some(FadeReason::TooFaint { at });
+        ended.or(faint)
+    }
 }
 
 impl Engram {
-    /// Makes an empty memory.
-    #[must_use]
-    pub const fn new(rules: Rules) -> Self {
+    pub fn form(new: NewEngram, now: Now, rules: &Rules) -> Self {
+        let within = associate_all(&new, now.activity, rules.associations());
+        let (gist, details) = new.into_parts();
         Self {
-            rules,
-            latest: None,
-            alive: BTreeMap::new(),
+            formed_at: now.time,
+            gist: Dormant::form(gist, now.activity, rules.traces()),
+            details: details
+                .into_iter()
+                .map(|detail| Detail::form(detail, now.activity, rules.traces()))
+                .collect(),
+            within,
         }
     }
 
-    /// Adds an experience, and removes the one it replaces.
-    ///
-    /// If the replaced experience has already faded, the new one just forms.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`EngramError`] if either clock went back, an embedding has the
-    /// wrong length, a piece's end date isn't after `now`, or `random` repeats
-    /// the ID of an experience that is still alive.
-    pub fn remember(
-        &mut self,
-        now: Now,
-        random: RandomBytes,
-        new: NewExperience,
-    ) -> Result<Vec<Change>, EngramError> {
-        self.check_clocks(now)?;
-        self.check_pieces(now, &new)?;
-        let id = ExperienceId::new(now.time, random)?;
-        if self.alive.contains_key(&id) {
-            return Err(EngramError::DuplicateId { id });
-        }
-
-        let mut changes = self.fade(now)?;
-        let replaced = new
-            .replaces()
-            .and_then(|old| self.alive.remove_entry(old))
-            .map(|(old, _)| Change::Superseded {
-                old,
-                by: id.clone(),
-            });
-        changes.push(Change::Formed {
-            id: id.clone(),
-            pieces: new.piece_count(),
-        });
-        changes.extend(replaced);
-        let experience = Experience::form(new, now, self.rules.fading());
-        self.alive.insert(id, experience);
-        Ok(changes)
+    /// Lists the cues of every trace in order, the silent ones included.
+    pub fn cues(&self) -> impl Iterator<Item = &Cues> {
+        core::iter::once(&self.gist.cues).chain(self.details.iter().map(Detail::cues))
     }
 
-    /// Finds the pieces most likely to be needed to answer `cue`, grouped by
-    /// experience, oldest first.
-    ///
-    /// Pieces are chosen by the probability that each of their tokens buys.
-    /// The gists and pieces together never cost more than `budget`, and part of
-    /// it stays unspent when nothing else is likely enough.
-    ///
-    /// Recall changes nothing. To keep the pieces that helped, pass them to
-    /// [`Engram::reinforce`].
-    ///
-    /// # Errors
-    ///
-    /// Returns [`EngramError`] if either clock went back, or `cue` has the wrong
-    /// length.
-    pub fn recall(
-        &self,
-        now: Now,
-        cue: &Embedding,
-        budget: TokenCount,
-    ) -> Result<Vec<Recalled>, EngramError> {
-        self.check_clocks(now)?;
-        self.check_length(cue)?;
-        let candidates = self
-            .alive
-            .iter()
-            .flat_map(|(id, experience)| experience.candidates(id, now, cue, self.rules.matching()))
-            .collect();
-        Ok(selection::within_budget(candidates, budget)
-            .into_iter()
-            .filter_map(|(id, chosen)| {
-                let experience = self.alive.get(id)?;
-                Some(experience.recall(id, now, &chosen, self.rules.fading()))
-            })
-            .collect())
+    pub const fn within(&self) -> &Associations<TraceNumber> {
+        &self.within
     }
 
-    /// Strengthens pieces, each in proportion to its credit.
-    ///
-    /// The simplest credit is the probability that recall gave the piece.
-    /// Pieces that are already gone are skipped, because a piece can fade
-    /// between being recalled and earning credit. So is
-    /// [`Credit::NONE`]. A piece that is listed twice is strengthened twice.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`EngramError::TimeWentBack`] or
-    /// [`EngramError::ActivityWentBack`] if either clock went back.
-    pub fn reinforce(
-        &mut self,
-        now: Now,
-        credit: &[(PieceId, Credit)],
-    ) -> Result<Vec<Change>, EngramError> {
-        let mut changes = self.fade(now)?;
-        changes.extend(
-            credit
+    pub const fn within_mut(&mut self) -> &mut Associations<TraceNumber> {
+        &mut self.within
+    }
+
+    /// Returns whether anything is left at `now`. The gist stays for as long as
+    /// a detail does, even once it would be too faint by itself.
+    pub fn is_alive(&self, now: Now) -> bool {
+        !self.gist.vitality.is_faint(now.activity)
+            || self
+                .details
                 .iter()
-                .filter(|(_, credit)| *credit > Credit::NONE)
-                .filter_map(|(piece, credit)| self.strengthen(now, piece, *credit)),
-        );
-        Ok(changes)
+                .any(|detail| detail.living(now).is_some())
     }
 
-    /// Weakens pieces that had a chance to help and didn't, each in proportion
-    /// to its missed chance.
-    ///
-    /// Pass only pieces that were recalled for an answer that has been checked.
-    /// When pieces say nearly the same thing, check the answer without all of
-    /// them at once. Removing one changes nothing while the others remain.
-    ///
-    /// Pieces that are already gone are skipped, and so is
-    /// [`MissedChance::NONE`]. A piece that this makes too faint is gone at
-    /// once.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`EngramError::TimeWentBack`] or
-    /// [`EngramError::ActivityWentBack`] if either clock went back.
-    pub fn weaken(
-        &mut self,
-        now: Now,
-        missed: &[(PieceId, MissedChance)],
-    ) -> Result<Vec<Change>, EngramError> {
-        let mut changes = self.fade(now)?;
-        if self.rules.fading().missed_chance > Activity::NONE {
-            changes.extend(
-                missed
-                    .iter()
-                    .filter(|(_, missed)| *missed > MissedChance::NONE)
-                    .filter_map(|(piece, missed)| self.wear(now, piece, *missed)),
-            );
-            changes.extend(self.fade(now)?);
+    /// Returns whether every detail is silent and the gist is too faint to stay
+    /// by itself.
+    pub fn is_over(&self, now: Activity) -> bool {
+        self.gist.vitality.is_faint(now)
+            && self.details.iter().all(|detail| detail.dormant().is_none())
+    }
+
+    pub const fn gist_faint_at(&self) -> Activity {
+        self.gist.vitality.faint_at()
+    }
+
+    /// Lists the details that have lost their words by `now` although nothing
+    /// has taken them away yet.
+    pub fn silences(&self, now: Now) -> impl Iterator<Item = (TraceNumber, FadeReason)> {
+        numbered(&self.details)
+            .filter_map(move |(number, detail)| Some((number, detail.silence(now)?)))
+    }
+
+    /// Takes a detail's words away and keeps its cues. Returns whether it had
+    /// any words.
+    pub fn silence(&mut self, number: TraceNumber) -> bool {
+        let Some(detail) = place(number).and_then(|place| self.details.get_mut(place)) else {
+            return false;
+        };
+        let Detail::Dormant { trace, .. } = detail else {
+            return false;
+        };
+        let cues = trace.cues.clone();
+        *detail = Detail::Silent { cues };
+        true
+    }
+
+    /// Returns how alive a trace is, or `None` if it is silent.
+    pub fn vitality(&self, number: TraceNumber) -> Option<&Vitality> {
+        self.trace(number).map(|trace| &trace.vitality)
+    }
+
+    pub fn vitality_mut(&mut self, number: TraceNumber) -> Option<&mut Vitality> {
+        let Some(place) = place(number) else {
+            return Some(&mut self.gist.vitality);
+        };
+        match self.details.get_mut(place)? {
+            Detail::Dormant { trace, .. } => Some(&mut trace.vitality),
+            Detail::Silent { .. } => None,
         }
-        Ok(changes)
     }
 
-    /// Removes a whole experience, whatever its strength.
-    ///
-    /// Forgetting an experience that is already gone isn't an error, because it
-    /// may have faded since the caller last saw it.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`EngramError::TimeWentBack`] or
-    /// [`EngramError::ActivityWentBack`] if either clock went back.
-    pub fn forget(&mut self, now: Now, id: &ExperienceId) -> Result<Vec<Change>, EngramError> {
-        let mut changes = self.fade(now)?;
-        if let Some((id, _)) = self.alive.remove_entry(id) {
-            changes.push(Change::Forgotten { id });
-        }
-        Ok(changes)
+    /// Lists the traces that have words as of the last change.
+    pub fn numbers(&self) -> impl Iterator<Item = TraceNumber> {
+        let details = numbered(&self.details)
+            .filter(|(_, detail)| detail.dormant().is_some())
+            .map(|(number, _)| number);
+        core::iter::once(TraceNumber::GIST).chain(details)
     }
 
-    /// Removes the pieces that have faded by `now`.
-    ///
-    /// Each piece is reported with when it faded, not when it was noticed. End
-    /// dates come first, by time, then faint pieces, by activity. The other
-    /// calls that change a memory do this first, so calling it is only needed
-    /// to learn about fading as it happens. Calling it more often never changes
-    /// which pieces are alive.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`EngramError::TimeWentBack`] or
-    /// [`EngramError::ActivityWentBack`] if either clock went back.
-    pub fn fade(&mut self, now: Now) -> Result<Vec<Change>, EngramError> {
-        self.check_clocks(now)?;
-        self.latest = Some(now);
-        let mut faded = self.faded_by(now);
-        faded.sort_unstable();
-        Ok(faded
-            .into_iter()
-            .flat_map(|(reason, piece)| self.remove(reason, piece))
-            .collect())
-    }
-
-    /// Returns the next end date, or `None` if no living piece has one.
-    ///
-    /// A caller that wants to act on it can sleep until then.
-    #[must_use]
-    pub fn next_end_date(&self) -> Option<Time> {
-        self.living()
-            .filter_map(|piece| piece.content().ends_at())
-            .min()
-    }
-
-    /// Returns the activity at which the next piece will be too faint, or
-    /// `None` if nothing is alive.
-    ///
-    /// An end date can remove the piece sooner.
-    #[must_use]
-    pub fn next_faint(&self) -> Option<Activity> {
-        self.living().map(Piece::faint_at).min()
-    }
-
-    /// Lists the pieces that are alive as of the last change, oldest first.
-    pub fn pieces(&self) -> impl Iterator<Item = PieceId> {
-        self.alive.iter().flat_map(|(id, experience)| {
-            experience
-                .pieces()
-                .map(|(number, _)| PieceId::new(id.clone(), number))
+    pub fn end_dates(&self) -> impl Iterator<Item = Time> {
+        self.details.iter().filter_map(|detail| match detail {
+            Detail::Dormant { ends_at, .. } => *ends_at,
+            Detail::Silent { .. } => None,
         })
     }
 
-    fn living(&self) -> impl Iterator<Item = &Piece> {
-        self.alive
-            .values()
-            .flat_map(Experience::pieces)
-            .map(|(_, piece)| piece)
+    /// Lists when each trace with words, and each association inside the
+    /// engram, becomes too faint.
+    pub fn faint_moments(&self) -> impl Iterator<Item = Activity> {
+        let links = self.within.iter().map(|(_, link)| link.faint_at());
+        self.numbers()
+            .filter_map(|number| self.vitality(number))
+            .map(Vitality::faint_at)
+            .chain(links)
     }
 
-    fn faded_by(&self, now: Now) -> Vec<(FadeReason, PieceId)> {
-        self.alive
-            .iter()
-            .flat_map(|(id, experience)| {
-                experience.pieces().filter_map(move |(number, piece)| {
-                    let reason = piece.faded(now)?;
-                    Some((reason, PieceId::new(id.clone(), number)))
-                })
+    pub const fn formed_at(&self) -> Time {
+        self.formed_at
+    }
+
+    /// Returns how many details have lost their words by `now`.
+    pub fn silent(&self, now: Now) -> u16 {
+        count(
+            self.details
+                .iter()
+                .filter(|detail| detail.living(now).is_none()),
+        )
+    }
+
+    /// Returns the gist, given how far each trace of this engram woke.
+    pub fn living_gist(&self, now: Now, awake: &[f64], rules: &Rules) -> Living<'_> {
+        living(TraceNumber::GIST, &self.gist, now, awake, rules)
+    }
+
+    /// Lists the details that have words at `now`, given how far each trace of
+    /// this engram woke.
+    pub fn living_details<'memory>(
+        &'memory self,
+        now: Now,
+        awake: &[f64],
+        rules: &Rules,
+    ) -> Vec<Living<'memory>> {
+        numbered(&self.details)
+            .filter_map(|(number, detail)| {
+                Some(living(number, detail.living(now)?, now, awake, rules))
             })
             .collect()
     }
 
-    fn remove(
-        &mut self,
-        reason: FadeReason,
-        piece: PieceId,
-    ) -> impl Iterator<Item = Change> + use<> {
-        let id = piece.experience();
-        let ended = self
-            .alive
-            .get_mut(id)
-            .is_some_and(|experience| !experience.remove(piece.number()))
-            .then(|| self.alive.remove_entry(id))
-            .flatten()
-            .map(|(id, _)| Change::Ended { id });
-        core::iter::once(Change::PieceFaded { piece, reason }).chain(ended)
+    fn trace(&self, number: TraceNumber) -> Option<&Dormant> {
+        place(number).map_or(Some(&self.gist), |place| self.details.get(place)?.dormant())
     }
+}
 
-    fn strengthen(&mut self, now: Now, piece: &PieceId, credit: Credit) -> Option<Change> {
-        let done = self
-            .alive
-            .get_mut(piece.experience())?
-            .piece_mut(piece.number())?
-            .strengthen(now.activity, credit, self.rules.fading());
-        Some(Change::Reinforced {
-            piece: piece.clone(),
-            before: done.before,
-            after: done.after,
-            faint_at: done.faint_at,
-        })
-    }
-
-    fn wear(&mut self, now: Now, piece: &PieceId, missed: MissedChance) -> Option<Change> {
-        let done = self
-            .alive
-            .get_mut(piece.experience())?
-            .piece_mut(piece.number())?
-            .weaken(now.activity, missed, self.rules.fading());
-        Some(Change::Weakened {
-            piece: piece.clone(),
-            before: done.before,
-            after: done.after,
-            faint_at: done.faint_at,
-        })
-    }
-
-    fn check_clocks(&self, now: Now) -> Result<(), EngramError> {
-        match self.latest {
-            Some(latest) if now.time < latest.time => Err(EngramError::TimeWentBack {
-                latest: latest.time,
-                given: now.time,
-            }),
-            Some(latest) if now.activity < latest.activity => Err(EngramError::ActivityWentBack {
-                latest: latest.activity,
-                given: now.activity,
-            }),
-            _ => Ok(()),
-        }
-    }
-
-    fn check_pieces(&self, now: Now, new: &NewExperience) -> Result<(), EngramError> {
-        for (piece, number) in new.pieces().iter().zip(0..=u16::MAX) {
-            self.check_length(piece.embedding())?;
-            if let Some(ends_at) = piece.ends_at().filter(|ends_at| *ends_at <= now.time) {
-                return Err(EngramError::AlreadyEnded {
-                    piece: PieceNumber::new(number),
-                    ends_at,
-                    now: now.time,
-                });
+/// Associates every trace of a new engram with every other.
+fn associate_all(
+    new: &NewEngram,
+    now: Activity,
+    rules: &FadeSettings,
+) -> Associations<TraceNumber> {
+    let traces: Vec<_> = (0..=u16::MAX)
+        .map(TraceNumber::new)
+        .zip(new.traces().map(NewTrace::viscosity))
+        .collect();
+    let mut within = Associations::new();
+    for (place, (a, thickness)) in traces.iter().enumerate() {
+        for (b, other) in traces.iter().skip(place + 1) {
+            if let Some(pair) = Pair::new(*a, *b) {
+                within.form(pair, thickness.thicker(*other), now, rules);
             }
         }
-        Ok(())
     }
+    within
+}
 
-    fn check_length(&self, embedding: &Embedding) -> Result<(), EngramError> {
-        let expected = self.rules.matching().embedding_length;
-        let actual = embedding.length();
-        if actual == expected {
-            Ok(())
-        } else {
-            Err(EngramError::WrongEmbeddingLength { expected, actual })
-        }
+fn living<'memory>(
+    number: TraceNumber,
+    trace: &'memory Dormant,
+    now: Now,
+    awake: &[f64],
+    rules: &Rules,
+) -> Living<'memory> {
+    let awake = awake.get(usize::from(number.as_u16())).copied();
+    let strength = trace.vitality.strength_at(now.activity, rules.traces());
+    Living {
+        number,
+        trace,
+        strength,
+        probability: spreading::eased(awake.unwrap_or(0.0), strength, rules.waking().ease),
     }
+}
+
+/// Lists details with their numbers. The gist is 0, so they start at 1.
+fn numbered(details: &[Detail]) -> impl Iterator<Item = (TraceNumber, &Detail)> {
+    (1..=u16::MAX).map(TraceNumber::new).zip(details)
+}
+
+/// Returns a detail's place in the list, or `None` for the gist.
+fn place(number: TraceNumber) -> Option<usize> {
+    usize::from(number.as_u16()).checked_sub(1)
+}
+
+/// Counts traces, of which an engram never has more than a `u16` can hold.
+fn count<T>(traces: impl Iterator<Item = T>) -> u16 {
+    traces.fold(0, |count: u16, _| count.saturating_add(1))
 }

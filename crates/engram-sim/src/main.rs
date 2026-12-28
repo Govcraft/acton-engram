@@ -19,9 +19,9 @@ struct Options {
     #[arg(long, default_value_t = 0)]
     first_seed: u64,
     /// How many simulated days each seed lasts.
-    #[arg(long, default_value_t = 90)]
+    #[arg(long, default_value_t = 45)]
     days: u32,
-    /// The curve that pieces fade along. 1 is a plain exponential.
+    /// The curve that traces and associations fade along. 1 is a plain exponential.
     #[arg(long, default_value = "1", value_parser = parse_curve)]
     curve: Curve,
 }
