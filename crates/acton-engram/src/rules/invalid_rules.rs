@@ -30,6 +30,11 @@ pub enum InvalidRules {
         /// The rejected ease.
         ease: f64,
     },
+    /// The thrift isn't finite and at least 0.
+    Thrift {
+        /// The rejected thrift.
+        thrift: f64,
+    },
 }
 
 /// The error for a setting with which nothing could fade properly.
@@ -78,6 +83,10 @@ impl fmt::Display for InvalidRules {
                 f,
                 "ease {ease} is invalid; it must be finite and at least 0, so that stronger traces never wake less easily"
             ),
+            Self::Thrift { thrift } => write!(
+                f,
+                "thrift {thrift} is invalid; it must be finite and at least 0, so that a trace never gains from costing more"
+            ),
         }
     }
 }
@@ -106,7 +115,8 @@ impl core::error::Error for InvalidRules {
             Self::AssociationCeiling { .. }
             | Self::Slope { .. }
             | Self::Middle { .. }
-            | Self::Ease { .. } => None,
+            | Self::Ease { .. }
+            | Self::Thrift { .. } => None,
         }
     }
 }

@@ -82,6 +82,7 @@
 //!     middle: 0.7,
 //!     hops: Hops::new(1)?,
 //!     ease: 0.0,
+//!     thrift: 1.0,
 //!     least_probability: Probability::new(0.1)?,
 //!     missed_chance: Activity::NONE,
 //!     embedding_length: EmbeddingLength::new(2)?,

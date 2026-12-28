@@ -75,7 +75,7 @@ pub fn wake(
         .flat_map(Reached::candidates)
         .filter(|candidate| candidate.probability >= rules.waking().least_probability)
         .collect();
-    let chosen = selection::within_budget(candidates, budget);
+    let chosen = selection::within_budget(candidates, budget, rules.waking().thrift);
     reached
         .iter()
         .filter_map(|reached| {

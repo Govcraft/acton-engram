@@ -182,6 +182,7 @@ fn rules(version: &Version, length: usize) -> Result<Rules, ReplayError> {
         middle: version.middle,
         hops: Hops::new(hops)?,
         ease,
+        thrift: version.thrift,
         least_probability: Probability::new(version.least)?,
         missed_chance: Activity::NONE,
         embedding_length: EmbeddingLength::new(length)?,

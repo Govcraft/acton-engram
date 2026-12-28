@@ -75,7 +75,7 @@ impl<'recording> Simple<'recording> {
             .collect()
     }
 
-    /// The candidates that are likely enough, by probability per token.
+    /// The candidates that are likely enough, the most valuable first.
     fn by_value(&self, chances: &[f64]) -> Vec<Candidate> {
         let gist_of = |gist: usize| Some((gist, self.stored.get(gist)?.piece.tokens));
         self.alive()
@@ -83,7 +83,7 @@ impl<'recording> Simple<'recording> {
             .filter(|(_, chance)| **chance >= self.version.least)
             .map(|((trace, stored), chance)| Candidate {
                 trace,
-                value: chance / f64::from(stored.piece.tokens.max(1)),
+                value: chance / f64::from(stored.piece.tokens.max(1)).powf(self.version.thrift),
                 tokens: stored.piece.tokens,
                 gist: stored.gist.and_then(gist_of),
             })

@@ -13,6 +13,8 @@ pub struct Version {
     pub slope: f64,
     /// The similarity at which the probability is one half.
     pub middle: f64,
+    /// How much tokens count when choosing: by probability ÷ tokens^thrift.
+    pub thrift: f64,
     /// Traces with a lower probability stay out.
     pub least: f64,
 }
@@ -123,6 +125,7 @@ fn read(text: &str) -> Option<Version> {
         kind,
         slope: settings.take("slope")?,
         middle: settings.take("middle")?,
+        thrift: settings.take("thrift").unwrap_or(1.0),
         least: settings.take("least").unwrap_or(0.001),
     };
     settings.0.is_empty().then_some(version)

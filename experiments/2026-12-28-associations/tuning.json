@@ -1,0 +1,166 @@
+{
+ "locomo": [
+  {
+   "part": "plain and similarity",
+   "words": 0,
+   "settings": "plain slope=33.218 middle=0.7406",
+   "scores": [
+    70.14360313315926,
+    54.991296605744125
+   ]
+  },
+  {
+   "part": "plain and similarity",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406",
+   "scores": [
+    66.55352480417754,
+    50.900783289817234
+   ]
+  },
+  {
+   "part": "within",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406 hops=1 link=0.1",
+   "scores": [
+    67.20626631853784,
+    50.900783289817234
+   ]
+  },
+  {
+   "part": "within",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406 hops=1 link=0.25",
+   "scores": [
+    65.56570939947781,
+    48.07223681462141
+   ]
+  },
+  {
+   "part": "within",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406 hops=1 link=0.5",
+   "scores": [
+    61.81897284595299,
+    40.88337676240209
+   ]
+  },
+  {
+   "part": "within",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406 hops=1 link=0.75",
+   "scores": [
+    56.73629242819843,
+    31.810269712793733
+   ]
+  },
+  {
+   "part": "within",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406 hops=1 link=0.95",
+   "scores": [
+    52.18885979112271,
+    25.261096605744125
+   ]
+  },
+  {
+   "part": "within",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406 hops=2 link=0.1",
+   "scores": [
+    67.20626631853784,
+    50.900783289817234
+   ]
+  },
+  {
+   "part": "within",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406 hops=2 link=0.25",
+   "scores": [
+    65.56570939947781,
+    48.07223681462141
+   ]
+  },
+  {
+   "part": "within",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406 hops=2 link=0.5",
+   "scores": [
+    61.81897284595299,
+    40.88337676240209
+   ]
+  },
+  {
+   "part": "within",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406 hops=2 link=0.75",
+   "scores": [
+    56.73629242819843,
+    31.810269712793733
+   ]
+  },
+  {
+   "part": "within",
+   "words": 0,
+   "settings": "engram slope=33.218 middle=0.7406 hops=2 link=0.95",
+   "scores": [
+    52.18885979112271,
+    25.261096605744125
+   ]
+  },
+  {
+   "part": "graph",
+   "words": 0,
+   "settings": "graph slope=33.218 middle=0.7406 go_on=0.15",
+   "scores": [
+    68.07658825065275,
+    51.81462140992167
+   ]
+  },
+  {
+   "part": "graph",
+   "words": 0,
+   "settings": "graph slope=33.218 middle=0.7406 go_on=0.5",
+   "scores": [
+    67.46736292428197,
+    50.161009660574415
+   ]
+  },
+  {
+   "part": "graph",
+   "words": 0,
+   "settings": "graph slope=33.218 middle=0.7406 go_on=0.85",
+   "scores": [
+    60.49173185378591,
+    37.3585725848564
+   ]
+  },
+  {
+   "part": "recipe",
+   "words": 0,
+   "settings": "recipe slope=33.218 middle=0.7406 least=0",
+   "scores": [
+    75.91383812010444,
+    60.56570939947781
+   ]
+  },
+  {
+   "part": "keywords",
+   "words": 0.25,
+   "settings": "engram slope=32.803 middle=0.6186 hops=1 link=0.1",
+   "scores": [
+    70.99216736292428,
+    51.87119242819844
+   ]
+  },
+  {
+   "part": "keywords",
+   "words": 0.5,
+   "settings": "engram slope=26.317 middle=0.5377 hops=1 link=0.1",
+   "scores": [
+    64.84334203655354,
+    47.73716266318537
+   ]
+  }
+ ]
+}

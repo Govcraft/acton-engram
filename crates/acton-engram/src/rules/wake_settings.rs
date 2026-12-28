@@ -22,6 +22,11 @@ pub struct WakeSettings {
     /// `strength^ease`, so at 0 it doesn't matter. It must be finite and at
     /// least 0.
     pub ease: f64,
+    /// How much a trace's tokens count against it when not everything fits.
+    /// Traces are chosen by `probability ÷ tokens^thrift`: at 0 the likeliest
+    /// come first whatever they cost, and at 1 the ones that buy the most
+    /// probability with each token. It must be finite and at least 0.
+    pub thrift: f64,
     /// Traces less likely than this never wake by themselves, even with tokens
     /// to spare.
     pub least_probability: Probability,
@@ -44,6 +49,11 @@ impl WakeSettings {
         }
         if !self.ease.is_finite() || self.ease < 0.0 {
             return Err(InvalidRules::Ease { ease: self.ease });
+        }
+        if !self.thrift.is_finite() || self.thrift < 0.0 {
+            return Err(InvalidRules::Thrift {
+                thrift: self.thrift,
+            });
         }
         Ok(())
     }
