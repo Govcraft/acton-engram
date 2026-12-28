@@ -15,14 +15,17 @@ pub use match_settings::MatchSettings;
 ///
 /// ```
 /// use acton_engram::{
-///     Activity, EmbeddingLength, FadeSettings, MatchSettings, Probability, Rules, Strength,
+///     Activity, CreditTotal, Curve, EmbeddingLength, FadeSettings, MatchSettings, Probability,
+///     Rules, Strength,
 /// };
 ///
 /// let rules = Rules::new(
 ///     FadeSettings {
 ///         fade_activity: Activity::new(500.0)?,
+///         curve: Curve::EXPONENTIAL,
 ///         floor: Strength::new(0.05)?,
 ///         boost: Strength::new(0.5)?,
+///         boost_halves_at: CreditTotal::new(5.0)?,
 ///         ceiling: Strength::new(1.5)?,
 ///     },
 ///     MatchSettings {
@@ -69,7 +72,7 @@ impl Rules {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use crate::types::{Activity, EmbeddingLength, Probability, Strength};
+    use crate::types::{Activity, CreditTotal, Curve, EmbeddingLength, Probability, Strength};
     use alloc::boxed::Box;
     use core::error::Error;
 
@@ -78,8 +81,10 @@ pub mod tests {
     pub fn fading() -> Result<FadeSettings, Box<dyn Error>> {
         Ok(FadeSettings {
             fade_activity: Activity::new(5.0)?,
+            curve: Curve::EXPONENTIAL,
             floor: Strength::new(0.05)?,
             boost: Strength::new(0.5)?,
+            boost_halves_at: CreditTotal::new(5.0)?,
             ceiling: Strength::new(1.5)?,
         })
     }
@@ -102,6 +107,19 @@ pub mod tests {
         assert_eq!(
             Rules::new(fading, matching()?),
             Err(InvalidRules::NoFadeActivity)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn boost_that_would_never_add_anything_is_rejected() -> TestResult {
+        let fading = FadeSettings {
+            boost_halves_at: CreditTotal::NONE,
+            ..fading()?
+        };
+        assert_eq!(
+            Rules::new(fading, matching()?),
+            Err(InvalidRules::NoHalvingCredit)
         );
         Ok(())
     }

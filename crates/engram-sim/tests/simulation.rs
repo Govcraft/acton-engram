@@ -3,21 +3,35 @@
 use std::error::Error;
 use std::time::Duration;
 
-use acton_engram::{Activity, Change, FadeReason, PieceId, TokenCount};
+use acton_engram::{Activity, Change, Curve, FadeReason, PieceId, TokenCount};
 use engram_sim::shadow::{DisagreementKind, verify};
 use engram_sim::{Action, Fingerprint, Run, Script, check_seed, play};
 use rayon::prelude::*;
 
 type TestResult = Result<(), Box<dyn Error + Send + Sync>>;
 
-#[test]
-fn every_seed_keeps_the_rules() -> TestResult {
-    let script = Script::standard(45)?;
+fn check_seeds(curve: f64) -> TestResult {
+    let script = Script::standard(45)?.with_curve(Curve::new(curve)?)?;
     (0..100).into_par_iter().try_for_each(|seed| {
         check_seed(seed, &script)
             .map(|_| ())
             .map_err(|failure| format!("seed {seed}: {failure}").into())
     })
+}
+
+#[test]
+fn every_seed_keeps_the_rules() -> TestResult {
+    check_seeds(1.0)
+}
+
+#[test]
+fn every_seed_keeps_the_rules_when_strength_levels_off() -> TestResult {
+    check_seeds(0.7)
+}
+
+#[test]
+fn every_seed_keeps_the_rules_when_strength_drops_late() -> TestResult {
+    check_seeds(1.4)
 }
 
 #[test]
@@ -73,7 +87,16 @@ fn script_covers_every_kind_of_change() -> TestResult {
 #[test]
 fn every_machine_plays_the_same_run() -> TestResult {
     let run = play(2_027, &Script::standard(365)?)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "62946a29df26bbda");
+    assert_eq!(Fingerprint::of(&run).to_string(), "9debc560c9ca1798");
+    Ok(())
+}
+
+/// Other curves use a power function that the exponential one doesn't need.
+#[test]
+fn every_machine_plays_the_same_run_on_another_curve() -> TestResult {
+    let script = Script::standard(365)?.with_curve(Curve::new(0.8)?)?;
+    let run = play(2_027, &script)?;
+    assert_eq!(Fingerprint::of(&run).to_string(), "f19be8111816c083");
     Ok(())
 }
 
