@@ -1,0 +1,132 @@
+use std::error::Error;
+use std::fmt;
+
+use acton_engram::{
+    EngramError, InvalidActivity, InvalidEmbedding, InvalidEmbeddingLength, InvalidExperience,
+    InvalidMemoryText, InvalidProbability, InvalidRules, InvalidStrength, InvalidTime,
+    InvalidViscosity,
+};
+
+/// The error for a run that couldn't be played to its end.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum SimError {
+    /// A strength in the rules is invalid.
+    Strength(InvalidStrength),
+    /// The least probability in the rules is invalid.
+    Probability(InvalidProbability),
+    /// The embedding length in the rules is invalid.
+    EmbeddingLength(InvalidEmbeddingLength),
+    /// A viscosity level is invalid.
+    Viscosity(InvalidViscosity),
+    /// The rules can't run a memory.
+    Rules(InvalidRules),
+    /// The start time is invalid.
+    Time(InvalidTime),
+    /// An amount of activity is invalid.
+    Activity(InvalidActivity),
+    /// A made-up text is blank.
+    Text(InvalidMemoryText),
+    /// A made-up embedding is invalid.
+    Embedding(InvalidEmbedding),
+    /// A made-up experience is invalid.
+    Experience(InvalidExperience),
+    /// The memory refused a call that the script expected to work.
+    Memory(EngramError),
+}
+
+impl SimError {
+    fn cause(&self) -> &(dyn Error + 'static) {
+        match self {
+            Self::Strength(error) => error,
+            Self::Probability(error) => error,
+            Self::EmbeddingLength(error) => error,
+            Self::Viscosity(error) => error,
+            Self::Rules(error) => error,
+            Self::Time(error) => error,
+            Self::Activity(error) => error,
+            Self::Text(error) => error,
+            Self::Embedding(error) => error,
+            Self::Experience(error) => error,
+            Self::Memory(error) => error,
+        }
+    }
+}
+
+impl fmt::Display for SimError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "simulation stopped: {}", self.cause())
+    }
+}
+
+impl Error for SimError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        Some(self.cause())
+    }
+}
+
+impl From<InvalidStrength> for SimError {
+    fn from(error: InvalidStrength) -> Self {
+        Self::Strength(error)
+    }
+}
+
+impl From<InvalidProbability> for SimError {
+    fn from(error: InvalidProbability) -> Self {
+        Self::Probability(error)
+    }
+}
+
+impl From<InvalidEmbeddingLength> for SimError {
+    fn from(error: InvalidEmbeddingLength) -> Self {
+        Self::EmbeddingLength(error)
+    }
+}
+
+impl From<InvalidViscosity> for SimError {
+    fn from(error: InvalidViscosity) -> Self {
+        Self::Viscosity(error)
+    }
+}
+
+impl From<InvalidRules> for SimError {
+    fn from(error: InvalidRules) -> Self {
+        Self::Rules(error)
+    }
+}
+
+impl From<InvalidTime> for SimError {
+    fn from(error: InvalidTime) -> Self {
+        Self::Time(error)
+    }
+}
+
+impl From<InvalidActivity> for SimError {
+    fn from(error: InvalidActivity) -> Self {
+        Self::Activity(error)
+    }
+}
+
+impl From<InvalidMemoryText> for SimError {
+    fn from(error: InvalidMemoryText) -> Self {
+        Self::Text(error)
+    }
+}
+
+impl From<InvalidEmbedding> for SimError {
+    fn from(error: InvalidEmbedding) -> Self {
+        Self::Embedding(error)
+    }
+}
+
+impl From<InvalidExperience> for SimError {
+    fn from(error: InvalidExperience) -> Self {
+        Self::Experience(error)
+    }
+}
+
+impl From<EngramError> for SimError {
+    fn from(error: EngramError) -> Self {
+        Self::Memory(error)
+    }
+}

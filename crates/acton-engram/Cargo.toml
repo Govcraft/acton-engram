@@ -1,0 +1,17 @@
+[package]
+name = "acton-engram"
+version = "0.1.0"
+edition.workspace = true
+repository.workspace = true
+description = "A memory for AI agents that forgets details piece by piece"
+publish = false
+
+[dependencies]
+libm = "0.2"
+mti = { version = "2", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+proptest = "1.11.0"
+
+[lints]
+workspace = true

@@ -1,0 +1,57 @@
+name: Memory
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/memory.yml"
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CRATES: -p acton-engram -p engram-sim
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: thumbv7em-none-eabihf
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@nextest
+      - run: cargo fmt $CRATES --check
+      - run: cargo clippy $CRATES --all-targets -- -D warnings
+      - run: cargo nextest run $CRATES
+      - run: cargo test --doc -p acton-engram
+      - run: cargo doc --no-deps $CRATES
+        env:
+          RUSTDOCFLAGS: -D warnings
+      # A chip with no standard library has no clock for the memory to read.
+      - run: cargo build -p acton-engram --target thumbv7em-none-eabihf
+      - run: cargo run --release -p engram-sim -- --seeds 200
+
+  # The fingerprint test was recorded on x86-64 Linux. This is a different
+  # operating system on a different kind of processor.
+  other-machine:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@nextest
+      - run: cargo nextest run $CRATES
