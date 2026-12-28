@@ -1,0 +1,89 @@
+{
+  "about": "How each needed detail in ../embedding_models/phrases.json was learned, in a situation like the request and in one unlike it. Written by hand, before anything was embedded.",
+  "stories": [
+    {
+      "request": "Can you book a restaurant for Friday night?",
+      "needed": "allergic to peanuts",
+      "related": {"gist": "Dinner at the Thai place", "beside": ["the service was slow", "we shared the green curry"]},
+      "unrelated": {"gist": "Filling in the school form", "beside": ["the form was due on Monday", "it asked for two phone numbers"]}
+    },
+    {
+      "request": "Find me a flight to Denver for the conference.",
+      "needed": "has to have an aisle seat because of a bad knee",
+      "related": {"gist": "Booking the last work trip", "beside": ["the return ticket was refundable", "landed after midnight"]},
+      "unrelated": {"gist": "Going to the theater", "beside": ["the play was three hours long", "parked behind the library"]}
+    },
+    {
+      "request": "What should I get my sister for her birthday?",
+      "needed": "Ana just took up watercolor painting",
+      "related": {"gist": "Buying presents for the family", "beside": ["the scarf was returned", "gift wrap costs extra"]},
+      "unrelated": {"gist": "Clearing out the spare room", "beside": ["the shelves came down", "two boxes went to charity"]}
+    },
+    {
+      "request": "Plan a team lunch for Wednesday.",
+      "needed": "Priya is fasting for Ramadan",
+      "related": {"gist": "Eating out with the team", "beside": ["the long table was too loud", "everyone paid separately"]},
+      "unrelated": {"gist": "Swapping night shifts", "beside": ["the rota changed twice", "Leo took the Sunday"]}
+    },
+    {
+      "request": "Set up the new laptop for me.",
+      "needed": "prefers dark mode everywhere",
+      "related": {"gist": "Configuring the work computer", "beside": ["the keyboard layout is Swiss", "backups run at noon"]},
+      "unrelated": {"gist": "Visit to the eye doctor", "beside": ["the drops stung", "the next appointment is in a year"]}
+    },
+    {
+      "request": "Suggest a weekend hike.",
+      "needed": "recovering from ankle surgery",
+      "related": {"gist": "Turning back on the ridge trail", "beside": ["the path was icy near the top", "a bus runs back on Sundays"]},
+      "unrelated": {"gist": "Call with the insurance company", "beside": ["on hold for forty minutes", "the claim number starts with a seven"]}
+    },
+    {
+      "request": "Schedule the demo with the client.",
+      "needed": "never takes calls before 10 in the morning",
+      "related": {"gist": "Arranging the client meeting", "beside": ["they asked for a recording", "the invite went to the wrong address"]},
+      "unrelated": {"gist": "Walking the dog", "beside": ["the park gate was locked", "met a neighbor with a beagle"]}
+    },
+    {
+      "request": "Which database should this service use?",
+      "needed": "the team only knows Postgres",
+      "related": {"gist": "Choosing storage for the billing service", "beside": ["the load test ran overnight", "the old schema had no indexes"]},
+      "unrelated": {"gist": "Interviewing a new colleague", "beside": ["they can start in May", "the room was double booked"]}
+    },
+    {
+      "request": "Write a script to clean up old log files.",
+      "needed": "lost data once to a careless rm -rf",
+      "related": {"gist": "The server ran out of disk space", "beside": ["the logs filled the partition", "an alert fired at three in the morning"]},
+      "unrelated": {"gist": "Talking over coffee", "beside": ["the cafe closes at five", "the barista knew the order"]}
+    },
+    {
+      "request": "Recommend a movie for tonight.",
+      "needed": "the kids have nightmares after scary scenes",
+      "related": {"gist": "Watching a film with the family", "beside": ["the popcorn burned", "stopped halfway through"]},
+      "unrelated": {"gist": "Buying a night light", "beside": ["the first one was too bright", "it takes two batteries"]}
+    },
+    {
+      "request": "Order wine for the dinner party.",
+      "needed": "Marcus has been sober for two years",
+      "related": {"gist": "Drinks at the housewarming", "beside": ["the corkscrew broke", "there was too much ice"]},
+      "unrelated": {"gist": "Training for the marathon", "beside": ["the long run is on Saturdays", "new shoes gave him blisters"]}
+    },
+    {
+      "request": "Deploy the new version this afternoon.",
+      "needed": "releases are frozen until the audit ends",
+      "related": {"gist": "Shipping the last release", "beside": ["the rollback took ten minutes", "the changelog was missing a line"]},
+      "unrelated": {"gist": "Lunch with the finance team", "beside": ["the canteen had soup", "they are moving to the second floor"]}
+    }
+  ],
+  "other_gists": [
+    "News from friends",
+    "Around the house",
+    "Paperwork",
+    "Hobbies and habits",
+    "The weekend",
+    "Small repairs",
+    "Getting to work",
+    "Odds and ends",
+    "Trips and outings",
+    "Computers and gadgets"
+  ]
+}
