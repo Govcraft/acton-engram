@@ -59,6 +59,7 @@ None of the model runs had a written plan of the kind rule 1 asks for. The desig
 | [Whole words, Gemma](2026-12-28-gemma-whole-words/record.md) | 2026-12-28 | Gemma 4 26B-A4B | Is word-level surprise a useful order for whole words? | Phase 5 |
 | [Simple word rules](2026-12-28-gemma-simple-rules/record.md) | 2026-12-28 | Gemma 4 26B-A4B | Does surprise beat dropping short or common words? | Phase 6 |
 | [Missed chances](2026-12-28-missed-chances/result.md) | 2026-12-28 | none, made-up conversations | Does fading pieces that missed a chance to help find more needed pieces? | not part of these notes; [plan](2026-12-28-missed-chances/plan.md) committed first |
+| [When real details are needed again](2026-12-28-real-reuse/result.md) | 2026-12-28 | none, real ChatGPT logs from WildChat | Which pattern do real needs follow, and does fading or ranking by past use find more of them? | not part of these notes; [plan](2026-12-28-real-reuse/plan.md) committed first |
 | [Embedding models for recall](embedding_models/README.md) | 2026-12-28 | Harrier 0.6B, EmbeddingGemma 2, Qwen3-Embedding 0.6B and 4B | Which small local model finds the needed messages best? | not part of these notes; no plan was committed before the first run, and its README lists what was decided before and after seeing results |
 
 ## Checking the figures
