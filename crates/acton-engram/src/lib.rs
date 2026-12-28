@@ -3,8 +3,10 @@
 
 extern crate alloc;
 
+mod rules;
 mod types;
 
+pub use rules::{FadeSettings, InvalidRules, MatchSettings, Rules};
 pub use types::{
     Credit, Embedding, EmbeddingLength, ExperienceId, InvalidCredit, InvalidEmbedding,
     InvalidEmbeddingLength, InvalidExperienceId, InvalidMemoryText, InvalidProbability,
