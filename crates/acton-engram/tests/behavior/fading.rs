@@ -140,3 +140,20 @@ fn end_dates_are_reported_before_pieces_that_became_faint() -> TestResult {
     assert_eq!(numbers, vec![1, 0]);
     Ok(())
 }
+
+#[test]
+fn piece_that_is_both_faint_and_past_its_end_date_went_by_the_date() -> TestResult {
+    let coat = piece("the coat is at the cleaner", 1.0)?.ending_at(date(20)?);
+    let (mut memory, id) = memory_of(experience("Errands", vec![coat])?)?;
+
+    let changes = memory.fade(day(100)?)?;
+
+    assert_eq!(
+        changes.first(),
+        Some(&Change::PieceFaded {
+            piece: piece_id(id, 0),
+            reason: FadeReason::EndDate { at: date(20)? },
+        })
+    );
+    Ok(())
+}
