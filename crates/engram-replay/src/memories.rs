@@ -121,6 +121,9 @@ fn run(
             }
             news.splice(0..0, again);
         }
+        if version.whole {
+            news = step.needed.iter().chain(&step.fresh).copied().collect();
+        }
         if let (Some(mut gist), false) = (step.gist, news.is_empty()) {
             if version.free_gists {
                 gist.tokens = 0;
