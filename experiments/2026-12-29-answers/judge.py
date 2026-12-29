@@ -4,8 +4,8 @@
 # ///
 """Judges the answers of answers.py with a second model, and scores the versions.
 
-usage: uv run judge.py <locomo.json> <work folder> <judging server's URL> <judging model's name> <tuning or test>
-       uv run judge.py --by-hand <locomo.json> <work folder> <tuning or test>
+usage: uv run judge.py <data file> <work folder> <judging server's URL> <judging model's name> <part>
+       uv run judge.py --by-hand <data file> <work folder> <part>
 
 The server speaks the OpenAI chat interface, as llama-server and Ollama do. The
 judge never sees which version an answer came from, and equal answers to one
@@ -26,19 +26,22 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from data import load  # noqa: E402
+
 UNKNOWN = "the memory doesn't say"
-UNANSWERABLE = 5
-TUNING = 3
 MAIN = "whole-messages"
-PROMPT = """Decide if an answer to a question is right.
+PROMPT = """Decide if an answer to a question is right, incomplete or wrong.
 
 Question: {question}
 Correct answer: {correct}
 Answer to judge: {answer}
 
-It is right if it says the same as the correct answer, also in other words, in another date format, or with more detail that doesn't contradict it. If the correct answer lists several things, it needs all of them. It is wrong if it differs, contradicts, or leaves out part of the correct answer.
+- right: it says the same as the correct answer. Other words, another date format, or more detail that doesn't contradict the correct answer are fine.
+- incomplete: everything it says agrees with the correct answer, but part of the correct answer is missing. A time such as "last week", with nothing to count from, is incomplete.
+- wrong: it says something that differs from the correct answer or contradicts it, even if another part is right. A date that isn't the correct one, or lies outside the time that the correct answer gives, is wrong.
 
-Reply with one word: right or wrong."""
+Reply with one word: right, incomplete or wrong."""
 
 
 def words(text):
@@ -77,9 +80,9 @@ class Judge:
                                          {"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=600) as response:
             said = json.load(response)["choices"][0]["message"]["content"] or ""
-        verdicts = re.findall(r"\b(right|wrong)\b", said.lower())
+        verdicts = re.findall(r"\b(right|incomplete|wrong)\b", said.lower())
         return {"key": key, "question": question, "correct": correct, "answer": answer,
-                "said": said, "right": verdicts[-1] == "right" if verdicts else None}
+                "said": said, "verdict": verdicts[-1] if verdicts else None}
 
     def judge(self, items):
         with ThreadPoolExecutor(4) as pool, self.path.open("a") as file:
@@ -87,7 +90,7 @@ class Judge:
                 if found:
                     file.write(json.dumps(found) + "\n")
                     self.known[found["key"]] = found
-        return {(one["question"], one["correct"], one["answer"]): one["right"] for one in self.known.values()}
+        return {(one["question"], one["correct"], one["answer"]): one["verdict"] for one in self.known.values()}
 
 
 def difference(new, old, groups):
@@ -105,19 +108,18 @@ def main():
     by_hand = sys.argv[1] == "--by-hand"
     data, work = map(Path, sys.argv[2:4] if by_hand else sys.argv[1:3])
     part = sys.argv[-1]
-    raw = json.loads(data.read_text())
-    raw = raw[:TUNING] if part == "tuning" else raw[TUNING:]
     if by_hand:
         some = [json.loads(line) for line in (work / f"judged-{part}.jsonl").read_text().splitlines()]
         for one in random.Random(0).sample(some, min(100, len(some))):
-            print(json.dumps({k: one[k] for k in ("question", "correct", "answer", "right")}, ensure_ascii=False))
+            print(json.dumps({k: one[k] for k in ("question", "correct", "answer", "verdict")}, ensure_ascii=False))
         return
-    asked = lambda row: raw[row["conversation"]]["qa"][row["question"]]  # noqa: E731
+    conversations = load(data, part)
+    asked = lambda row: conversations[row["conversation"]]["questions"][row["question"]]  # noqa: E731
     versions = {path.stem: [json.loads(line) for line in path.read_text().splitlines()]
                 for path in sorted((work / part).glob("*.jsonl"))}
-    item = lambda row: (asked(row)["question"], str(asked(row)["answer"]), row["answer"])  # noqa: E731
+    item = lambda row: (asked(row)["text"], asked(row)["answer"], row["answer"])  # noqa: E731
     open_ones = {item(row) for rows in versions.values() for row in rows
-                 if row["category"] != UNANSWERABLE and not says_unknown(row["answer"])}
+                 if not row["unanswerable"] and not says_unknown(row["answer"])}
     verdicts = Judge(sys.argv[3], sys.argv[4], work / f"judged-{part}.jsonl").judge(open_ones)
     unclear = sum(verdicts[one] is None for one in open_ones)
     print(f"{len(open_ones)} answers judged, {unclear} without a clear verdict (counted as wrong)")
@@ -125,21 +127,24 @@ def main():
     for name, rows in versions.items():
         found = []
         for row in rows:
-            unknown, nothing_to_say = says_unknown(row["answer"]), row["category"] == UNANSWERABLE
-            right = unknown if nothing_to_say else not unknown and bool(verdicts[item(row)])
+            unknown, nothing_to_say = says_unknown(row["answer"]), row["unanswerable"]
+            verdict = None if unknown or nothing_to_say else verdicts[item(row)]
+            right = unknown if nothing_to_say else verdict == "right"
+            incomplete = verdict == "incomplete"
             shared = 0.0 if nothing_to_say else overlap(row["answer"], asked(row)["answer"])
-            found.append((row["conversation"], row["question"], row["category"], row["tokens"],
-                          int(right), int(not right and not unknown), round(shared, 4)))
+            found.append((row["conversation"], row["question"], nothing_to_say, row["tokens"],
+                          int(right), int(not (right or incomplete or unknown)), round(shared, 4), int(incomplete)))
         scores[name] = np.array(found, dtype=float)
-    lines = ["version,conversation,question,category,tokens,right,wrong,overlap"]
+    lines = ["version,conversation,question,unanswerable,tokens,right,wrong,overlap,incomplete"]
     lines += [f"{name},{','.join(f'{value:g}' for value in row)}" for name, rows in scores.items() for row in rows]
     (HERE / "raw").mkdir(exist_ok=True)
     (HERE / "raw" / f"{part}.csv").write_text("\n".join(lines) + "\n")
-    answerable = next(iter(scores.values()))[:, 2] != UNANSWERABLE
+    answerable = next(iter(scores.values()))[:, 2] == 0
     groups = next(iter(scores.values()))[:, 0]
-    print("\nright and LoCoMo's word score: questions that have an answer. wrong: all questions, and those without an answer")
+    print("\nright, incomplete and LoCoMo's word score: questions that have an answer. wrong: all questions, and those without an answer")
     for name, rows in scores.items():
-        print(f"{name:32} right {100 * rows[answerable, 4].mean():5.1f}%  words {100 * rows[answerable, 6].mean():5.1f}  "
+        print(f"{name:32} right {100 * rows[answerable, 4].mean():5.1f}%  incomplete "
+              f"{100 * rows[answerable, 7].mean():5.1f}%  words {100 * rows[answerable, 6].mean():5.1f}  "
               f"wrong {100 * rows[:, 5].mean():5.1f}%  {100 * rows[~answerable, 5].mean():5.1f}%  "
               f"tokens {rows[:, 3].mean():4.0f}")
     print(f"\nchanges from {MAIN} at the same budget")

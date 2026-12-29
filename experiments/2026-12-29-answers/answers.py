@@ -2,11 +2,12 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy==2.6.0", "snowballstemmer==3.0.1"]
 # ///
-"""Lets a model answer LoCoMo's questions from what each memory wakes.
+"""Lets a model answer questions about conversations from what each memory wakes.
 
-usage: uv run answers.py <locomo.json> <harrier.gguf> <work folder> <engram-replay>
-       <llama-server> <answering server's URL> <tuning or test> [options for llama-server]
+usage: uv run answers.py <data file> <harrier.gguf> <work folder> <engram-replay>
+       <llama-server> <answering server's URL> <part> [options for llama-server]
 
+The parts are tuning and test, of LoCoMo, and longmemeval. Tuning goes first.
 Embeds the texts once, then plays every version of versions.json at every budget.
 The answering server has to be running already, with the answering model. Answers
 are kept, so it can be stopped and started again. LoCoMo's licence forbids
@@ -28,36 +29,35 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "2026-12-28-associations")]
 import associations as first  # noqa: E402
+from data import load  # noqa: E402
 from pieces import pieces  # noqa: E402
 
 HARRIER = next(one for one in first.models.MODELS if one.name == "harrier-0.6b")
 KEYWORDS = 0.15  # their share of an embedding, chosen before on LoCoMo's tuning conversations
+EMBEDDED = 4000  # characters; the rest of a longer text isn't embedded
+AT_ONCE = 32768  # texts embedded between two savings
 TELLING = 0.01  # a word in more of the texts than this says little about where an answer is from
+MOST_DETAILS = 63
 UNKNOWN = "The memory doesn't say."
 PROMPT = f"""Below is what you remember of a conversation between {{people}}. "…" marks words you have forgotten.
 
 {{memory}}
 
-Answer the question from this memory alone, in as few words as you can. Don't guess. If the memory doesn't say, reply exactly: {UNKNOWN}
+Answer the question from this memory alone, in as few words as you can. The date in brackets is when the messages below it were written. Use it to say when something happened, but never more exactly than the memory does: with 9 June 2023 in brackets, "last year" is 2022, "yesterday" is 8 June 2023, and "last week" is the week before 9 June 2023. Don't guess. If the memory doesn't say, reply exactly: {UNKNOWN}
 
 Question: {{question}}"""
 
 
 class Conversation:
-    def __init__(self, sample, unit):
+    def __init__(self, one, unit):
         """`unit` is "whole" or "pieces". A place is a stored text's number."""
-        raw = sample["conversation"]
-        self.people = f"{raw['speaker_a']} and {raw['speaker_b']}"
+        self.people, self.questions = one["people"], one["questions"]
         self.messages, self.stored, self.where = [], [], {}
-        names = [name for name in raw if re.fullmatch(r"session_\d+", name)]
-        for name in sorted(names, key=lambda name: int(name.split("_")[1])):
-            for turn in raw[name]:
-                speaker, said = first.models.message_text(turn).split(": ", 1)
-                self.where[turn["dia_id"]] = len(self.messages)
-                parts = pieces(said) if unit == "pieces" else [" ".join(said.split())]
-                self.stored += [(len(self.messages), number, part) for number, part in enumerate(parts)]
-                self.messages.append((raw[f"{name}_date_time"], speaker, len(parts)))
-        self.questions = sample["qa"]
+        for name, when, speaker, said in one["turns"]:
+            self.where[name] = len(self.messages)
+            parts = pieces(said) if unit == "pieces" else [" ".join(said.split())]
+            self.stored += [(len(self.messages), number, part) for number, part in enumerate(parts)]
+            self.messages.append((when, speaker, len(parts)))
 
     def embedded(self, place):
         message, _, text = self.stored[place]
@@ -84,8 +84,7 @@ class Conversation:
         return "\n".join(lines) or "(nothing)"
 
     def evidence(self, question):
-        ids = first.models.evidence_ids(question.get("evidence", []))
-        wanted = {self.where[name] for name in ids if name in self.where}
+        wanted = {self.where[name] for name in question["needs"] if name in self.where}
         return {place for place, (message, *_) in enumerate(self.stored) if message in wanted}
 
 
@@ -115,7 +114,7 @@ class Model:
         if key not in self.known:
             reply = self.post("/v1/chat/completions", {
                 "messages": [{"role": "user", "content": prompt}], "temperature": 0, "seed": 0,
-                "max_tokens": 80, "chat_template_kwargs": {"enable_thinking": False}})
+                "max_tokens": 200, "chat_template_kwargs": {"enable_thinking": False}})
             text = (reply["choices"][0]["message"]["content"] or "").strip()
             with self.lock, self.path.open("a") as file:
                 file.write(json.dumps([key, text]) + "\n")
@@ -124,7 +123,11 @@ class Model:
 
 
 def record(conversations, unit, work, name, vectors, model, rarity):
-    """Writes the conversations for engram-replay, with every question as a message."""
+    """Writes the conversations for engram-replay, with every question as a message.
+
+    An engram's gist is the first words of its message. With the unit
+    "pieces-of-messages" it is the whole message, so a message can also wake its
+    pieces as a whole. No gist is ever shown, so none costs tokens."""
     texts, seen, lines = [], {}, []
 
     def row(text):
@@ -135,15 +138,19 @@ def record(conversations, unit, work, name, vectors, model, rarity):
 
     for number, one in enumerate(conversations):
         lines.append(f"U {number}")
-        last = None
+        last, details = None, 0
         for place, (message, _, text) in enumerate(one.stored):
-            if message != last:  # an engram is a message
-                gist = row(f"{one.messages[message][1]}: {first.opening(text)}")
+            details = 1 if message != last else details + 1
+            # An engram is a message, or as much of it as an engram can hold.
+            if details % MOST_DETAILS == 1:
+                whole = " ".join(part for number, _, part in one.stored[place:place + 1000] if number == message)
+                gist = whole if unit == "pieces-of-messages" else first.opening(text)
+                gist = row(f"{one.messages[message][1]}: {gist}")
                 lines += ["S 0 0", f"G 1 {gist}"]
                 last = message
             lines.append(f"F {place} {max(1, model.tokens(text))} {row(one.embedded(place))}")
         prompt = HARRIER.query_prompts["memory"]
-        lines += [f"M 0 0 {row(prompt + question['question'])}" for question in one.questions]
+        lines += [f"M 0 0 {row(prompt + question['text'])}" for question in one.questions]
     stems = first.stemmed([text.removeprefix(prompt) for text in texts])
     words = first.keywords(stems, rarity)
     joined = np.hstack([vectors(texts) * math.sqrt(1 - KEYWORDS), words * math.sqrt(KEYWORDS)])
@@ -196,15 +203,15 @@ def play(conversations, path, settings, budget, program, model, rarity, out):
                     places = woke()
                 row = ask(one, number, place, question, set(places), model)
                 rows.append(row)
-                say(" ".join(["used", *map(str, used(one, places, question["question"], row["answer"], rarity))]))
+                say(" ".join(["used", *map(str, used(one, places, question["text"], row["answer"], rarity))]))
     assert process.returncode == 0, command
     out.write_text("".join(json.dumps(row) + "\n" for row in rows))
 
 
 def ask(one, number, place, question, places, model):
     shown = one.shown(places)
-    prompt = PROMPT.format(people=one.people, memory=shown, question=question["question"])
-    return {"conversation": number, "question": place, "category": question["category"],
+    prompt = PROMPT.format(people=one.people, memory=shown, question=question["asked"])
+    return {"conversation": number, "question": place, "kind": question["kind"], "unanswerable": question["unanswerable"],
             "tokens": model.tokens(shown) if places else 0, "evidence": len(one.evidence(question)),
             "found": len(places & one.evidence(question)), "answer": model.answer(prompt)}
 
@@ -220,29 +227,32 @@ def main():
     data, harrier, work = map(Path, sys.argv[1:4])
     program, server, url, part = sys.argv[4:8]
     work.mkdir(parents=True, exist_ok=True)
-    _, checksum = first.models.LOCOMO
-    assert hashlib.sha256(data.read_bytes()).hexdigest() == checksum, "another file"
-    raw = json.loads(data.read_text())
-    tuning = first.TUNING_CONVERSATIONS
-    chosen = {"tuning": raw[:tuning], "test": raw[tuning:]}[part]
+    chosen = load(data, part)
     file = json.loads((HERE / "versions.json").read_text())
     model = Model(url, work / "answers.jsonl")
     assert hashlib.sha256(harrier.read_bytes()).hexdigest() == HARRIER.sha256, "another model"
     known = first.models.Vectors(work / "harrier.npz")
 
     def vectors(texts):
+        texts = [text[:EMBEDDED] for text in texts]
         missing = sorted(known.missing(texts), key=len)
         if missing:
-            options = ["-b", "2048", "-ub", "2048", *sys.argv[8:]]
+            options = ["-c", "8192", "-b", "4096", "-ub", "4096", *sys.argv[8:]]
             with first.models.Server(server, harrier, "last", 8199, options) as embedding:
-                known.add(missing, embedding.embed(missing))
+                for start in range(0, len(missing), AT_ONCE):
+                    some = missing[start:start + AT_ONCE]
+                    known.add(some, embedding.embed(some))
+                    print(f"embedded {start + len(some)} of {len(missing)}", flush=True)
         return known.of(texts)
 
     units = {unit: [Conversation(one, unit) for one in chosen] for unit in ("whole", "pieces")}
-    # How rare a word is always comes from the tuning conversations.
-    told = [one.embedded(place) for sample in raw[:tuning] for one in [Conversation(sample, "pieces")]
-            for place in range(len(one.stored))]
-    rarity = first.rare_stems(first.stemmed(told))
+    units["pieces-of-messages"] = units["pieces"]
+    # How rare a word is always comes from LoCoMo's tuning conversations.
+    kept = work / "rarity.json"
+    if part == "tuning":
+        told = [one.embedded(place) for one in units["pieces"] for place in range(len(one.stored))]
+        kept.write_text(json.dumps(first.rare_stems(first.stemmed(told))))
+    rarity = json.loads(kept.read_text())
     paths = {unit: record(some, unit, work, part, vectors, model, rarity) for unit, some in units.items()}
     out = work / part
     out.mkdir(exist_ok=True)
