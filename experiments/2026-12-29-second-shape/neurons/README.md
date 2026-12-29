@@ -144,4 +144,27 @@ The stronger the links, the better on LoCoMo and the worse on LongMemEval, as wi
 
 So a link that knows only the engram's shape helps where neighbours belong together and hurts where they don't. Telling those apart may take knowing what the details mean, which a model's written associations could add.
 
+## A model's written associations find what search misses
+
+Scored on 2026-12-29 with [`written_links.py`](written_links.py), after [the plan](../plan.md) fixed the comparison that counts. Gemma 4 had written 7,474 associations when the engrams formed: for each message that matters, the situations in which it would matter, with weights from 1 to 5. It saw one engram at a time, and no question or hint.
+
+Conversations 3 to 9, "by weight x1.0", without other links. Changes from nothing written, with 95% ranges over conversations:
+
+| | Nothing written | Written | Shuffled |
+|---|---|---|---|
+| Hints, 500 tokens: share of what was needed | 26.4% | **31.1%**, +4.6 [2.1, 7.1] | 23.2% |
+| Hints, 500 tokens: anything needed found | 44.3% | **53.6%**, +9.3 [5.7, 13.2] | 38.9% |
+| Hints, 200 tokens: share | 18.9% | 20.9%, +2.0 [−0.2, 3.8] | 15.4% |
+| Hints, 200 tokens: anything found | 34.3% | 37.1%, +2.9 [−2.1, 7.5] | 28.2% |
+| Questions, 500 tokens: share | 72.9% | 72.6%, −0.3 [−1.4, 0.7] | 67.3% |
+| Questions, 200 tokens: share | 60.3% | 58.5%, −1.8 [−3.3, −0.5] | 54.2% |
+
+- **It passes at 500 tokens and not at 200.** Hints gain, and they gain over the shuffled phrases too, so the gain comes from what was written. At 200 tokens questions lose, and the gain on hints could be chance.
+- **These are new hints.** Links inside an engram brought back more of a hint that had been found already. Written associations raise how often a hint is found at all, which nothing before them did.
+- **They add to the other links.** With equal links, written associations add +3.4 [2.1, 4.8] to the share for hints and +8.2 [5.7, 11.1] to anything found, at 500 tokens.
+- **The weights add nothing clear yet.** "All equal" does as well as "by weight".
+- **A gentler rule costs less** (exploration). The weights squared, at half strength, was the best on hints in conversations 0 to 2. With equal links, on conversations 3 to 9, it keeps +2.9 [1.2, 4.5] on hints and +5.0 [2.5, 8.2] on anything found, and questions change by +1.0 [0.7, 1.3] at 500 tokens and −0.2 [−1.0, 0.5] at 200.
+
+**Limits.** These conversations have been used before, and there are only seven, so the ranges are rough. The hints were made for a benchmark by joining remarks and situations that belong together, and Gemma may be good at just that kind. It needs new data.
+
 These are prototypes, kept as they ran. They read the work folder of [the first test](../../2026-12-28-associations/) at `/tmp/assoc`, and keep their own files in `/tmp/ll`. Order: `texts.py`, then `fair.py`, `gate.py`, `joint.py`, `jointrun.py`, `jointdiff.py`; for the chats `wtext.py`, `wprep.py`, `wrun.py`, `wdiff.py`. `wprep.py` and `wrun.py` need the texts of WildChat's tuning part, which aren't in this repository. The `.txt` files hold the output of each run. `crate_steps.py <data set> <engram-replay program>` scores a build of the crate.
