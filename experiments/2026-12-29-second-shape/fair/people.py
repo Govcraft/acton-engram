@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE.parents[1] / "2026-12-28-associations"))
 import associations as first  # noqa: E402
 
 NAME = "wildchat-later"
+MOST_DETAILS = 63  # what an engram can hold
 
 
 def files(work):
@@ -37,6 +38,16 @@ def might_count(spans):
             count, end = count + 1, stop
         end = max(end, stop)
     return count >= first.reuse.SESSIONS["replay"]
+
+
+def trimmed(lines):
+    """Without the details of a message past the most that an engram can hold."""
+    kept, count = [], 0
+    for line in lines:
+        count = count + 1 if line[0] in "NF" else 0 if line[0] == "M" else count
+        if count <= MOST_DETAILS or line[0] not in "NF":
+            kept.append(line)
+    return kept
 
 
 def main():
@@ -70,6 +81,9 @@ def main():
             first.write_person(replay, person, typed_by)
             kept, sessions = kept + 1, sessions + len(person)
     del users
+    before_trimming = len(replay.lines)
+    replay.lines = trimmed(replay.lines)
+    print(f"{before_trimming - len(replay.lines)} details left out of messages with too many", flush=True)
     print(f"{kept} people kept, {sessions} sessions, {len(replay.texts)} texts", flush=True)
 
     from huggingface_hub import snapshot_download
