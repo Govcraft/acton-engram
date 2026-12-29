@@ -39,7 +39,7 @@ Answer to judge: {answer}
 
 - right: it says the same as the correct answer. Other words, another date format, or more detail that doesn't contradict the correct answer are fine.
 - incomplete: everything it says agrees with the correct answer, but part of the correct answer is missing. A time such as "last week", with nothing to count from, is incomplete.
-- wrong: it says something that differs from the correct answer or contradicts it, even if another part is right.
+- wrong: it says something that differs from the correct answer or contradicts it, even if another part is right. A date that isn't the correct one, or lies outside the time that the correct answer gives, is wrong.
 
 Reply with one word: right, incomplete or wrong."""
 

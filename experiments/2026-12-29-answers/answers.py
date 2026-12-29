@@ -34,6 +34,8 @@ from pieces import pieces  # noqa: E402
 
 HARRIER = next(one for one in first.models.MODELS if one.name == "harrier-0.6b")
 KEYWORDS = 0.15  # their share of an embedding, chosen before on LoCoMo's tuning conversations
+EMBEDDED = 4000  # characters; the rest of a longer text isn't embedded
+AT_ONCE = 32768  # texts embedded between two savings
 TELLING = 0.01  # a word in more of the texts than this says little about where an answer is from
 MOST_DETAILS = 63
 UNKNOWN = "The memory doesn't say."
@@ -41,7 +43,7 @@ PROMPT = f"""Below is what you remember of a conversation between {{people}}. "â
 
 {{memory}}
 
-Answer the question from this memory alone, in as few words as you can. The date in brackets is when the messages below it were written. Turn words such as "yesterday" or "last week" into a date with it. Don't guess. If the memory doesn't say, reply exactly: {UNKNOWN}
+Answer the question from this memory alone, in as few words as you can. The date in brackets is when the messages below it were written. Use it to say when something happened, but never more exactly than the memory does: with 9 June 2023 in brackets, "last year" is 2022, "yesterday" is 8 June 2023, and "last week" is the week before 9 June 2023. Don't guess. If the memory doesn't say, reply exactly: {UNKNOWN}
 
 Question: {{question}}"""
 
@@ -112,7 +114,7 @@ class Model:
         if key not in self.known:
             reply = self.post("/v1/chat/completions", {
                 "messages": [{"role": "user", "content": prompt}], "temperature": 0, "seed": 0,
-                "max_tokens": 80, "chat_template_kwargs": {"enable_thinking": False}})
+                "max_tokens": 200, "chat_template_kwargs": {"enable_thinking": False}})
             text = (reply["choices"][0]["message"]["content"] or "").strip()
             with self.lock, self.path.open("a") as file:
                 file.write(json.dumps([key, text]) + "\n")
@@ -232,11 +234,15 @@ def main():
     known = first.models.Vectors(work / "harrier.npz")
 
     def vectors(texts):
+        texts = [text[:EMBEDDED] for text in texts]
         missing = sorted(known.missing(texts), key=len)
         if missing:
-            options = ["-b", "2048", "-ub", "2048", *sys.argv[8:]]
+            options = ["-c", "8192", "-b", "4096", "-ub", "4096", *sys.argv[8:]]
             with first.models.Server(server, harrier, "last", 8199, options) as embedding:
-                known.add(missing, embedding.embed(missing))
+                for start in range(0, len(missing), AT_ONCE):
+                    some = missing[start:start + AT_ONCE]
+                    known.add(some, embedding.embed(some))
+                    print(f"embedded {start + len(some)} of {len(missing)}", flush=True)
         return known.of(texts)
 
     units = {unit: [Conversation(one, unit) for one in chosen] for unit in ("whole", "pieces")}
