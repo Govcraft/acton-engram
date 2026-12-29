@@ -1,0 +1,10 @@
+words .25 50 link_0.1_0.5 31.7 vs old +2.6 [+1.7,+3.6] vs recipe +4.0 [+2.6,+5.5] wrong 4.1
+words .25 120 link_0.1_0.5 50.4 vs old +2.4 [+1.5,+3.4] vs recipe +4.1 [+2.5,+5.7] wrong 9.1
+words .25 50 link_0.25_0.5 31.7 vs old +2.6 [+1.8,+3.5] vs recipe +4.0 [+2.6,+5.5] wrong 4.1
+words .25 120 link_0.25_0.5 50.6 vs old +2.6 [+1.8,+3.5] vs recipe +4.3 [+2.7,+5.9] wrong 9.2
+words .25 50 link_0.5_0.5 31.3 vs old +2.2 [+1.4,+3.1] vs recipe +3.6 [+2.2,+5.2] wrong 4.2
+words .25 120 link_0.5_0.5 50.0 vs old +2.0 [+1.2,+2.9] vs recipe +3.7 [+2.1,+5.3] wrong 9.4
+words .25 50 link_0.95_0.95 31.1 vs old +2.0 [+1.0,+2.9] vs recipe +3.4 [+1.9,+4.9] wrong 4.3
+words .25 120 link_0.95_0.95 50.2 vs old +2.3 [+1.4,+3.2] vs recipe +3.9 [+2.3,+5.5] wrong 9.5
+words .25 50 plain 28.4 vs old -0.7 [-1.9,+0.5] vs recipe +0.7 [-0.5,+2.0] wrong 4.5
+words .25 120 plain 47.0 vs old -1.0 [-2.2,+0.2] vs recipe +0.6 [-0.6,+1.9] wrong 9.8
