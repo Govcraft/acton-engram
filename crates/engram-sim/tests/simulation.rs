@@ -135,7 +135,7 @@ fn associations_change_what_wakes() -> TestResult {
 #[test]
 fn every_machine_plays_the_same_run() -> TestResult {
     let run = play(2_027, &Script::standard(90)?)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "d0c1800acfd31f70");
+    assert_eq!(Fingerprint::of(&run).to_string(), "44b45f31cdb0dfa6");
     Ok(())
 }
 
@@ -144,7 +144,7 @@ fn every_machine_plays_the_same_run() -> TestResult {
 fn every_machine_plays_the_same_run_on_another_curve() -> TestResult {
     let script = Script::standard(90)?.with_curve(Curve::new(0.8)?)?;
     let run = play(2_027, &script)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "01399985e232960f");
+    assert_eq!(Fingerprint::of(&run).to_string(), "4451064d6484f46f");
     Ok(())
 }
 
@@ -288,7 +288,7 @@ fn second_model_notices_waking_that_hides_its_cost() -> TestResult {
 #[test]
 fn second_model_notices_a_wrong_probability() -> TestResult {
     let kind = objection(|run| {
-        let gist = &mut first_waking(run)?.engrams.first_mut()?.gist;
+        let gist = first_waking(run)?.engrams.first_mut()?.gist.as_mut()?;
         gist.probability = Probability::new(gist.probability.as_f64() * 0.999_999).ok()?;
         Some(())
     })?;

@@ -1,0 +1,27 @@
+160 people to learn from, 160 scored; 2377 cues
+                                             120    50   against meaning + words, 95% range over people
+recipe                                      49.5  30.3    -0.1 [-1.3,+1.2]   -0.4 [-1.4,+0.7]
+meaning + words                             49.6  30.6    +0.0 [+0.0,+0.0]   +0.0 [+0.0,+0.0]
++ past uses                                 52.8  33.3    +3.2 [+1.6,+5.0]   +2.7 [+1.0,+4.4]
++ links in engram                           51.2  30.3    +1.6 [-0.1,+3.6]   -0.3 [-1.5,+1.0]
++ links in engram, past uses                53.3  33.8    +3.7 [+1.7,+6.1]   +3.2 [+1.1,+5.2]
+neurons, fixed links                        49.2  30.8    -0.4 [-1.7,+0.9]   +0.1 [-0.7,+1.0]
+neurons, fixed links, engram, uses          53.3  33.6    +3.7 [+1.5,+6.2]   +2.9 [+0.8,+4.9]
+all, use links, half-life none              54.0  32.7    +4.4 [+2.3,+6.8]   +2.0 [-0.1,+4.1]
+all, use links, half-life 50                53.9  32.7    +4.4 [+2.2,+6.8]   +2.1 [-0.0,+4.1]
+all, use links, half-life 200               54.0  32.6    +4.4 [+2.3,+6.8]   +2.0 [-0.1,+4.1]
+all, every link fades, half-life 200        53.9  33.2    +4.3 [+2.1,+6.7]   +2.6 [+0.5,+4.6]
+meaning + words {'meaning': 0.55, 'words': 0.43}
++ past uses {'meaning': 0.55, 'words': 0.41, 'past uses': 0.33}
++ links in engram {'meaning': 0.1, 'words': 0.36, 'best in engram': 0.3, 'average of engram': 0.38}
++ links in engram, past uses {'meaning': 0.09, 'words': 0.34, 'past uses': 0.34, 'best in engram': 0.37, 'average of engram': 0.3}
+neurons, fixed links {'meaning': 0.57, 'words': 0.56, 'neurons': -0.23, 'spread: learned together': 0.13}
+neurons, fixed links, engram, uses {'meaning': 0.1, 'words': 0.57, 'neurons': -0.21, 'spread: learned together': -0.1, 'past uses': 0.36, 'best in engram': 0.4, 'average of engram': 0.32}
+all, use links, half-life none {'meaning': 0.12, 'words': 0.58, 'neurons': -0.24, 'spread: learned together': 0.02, 'spread: used together': -0.17, 'past uses': 0.39, 'best in engram': 0.39, 'average of engram': 0.31}
+all, use links, half-life 50 {'meaning': 0.12, 'words': 0.58, 'neurons': -0.23, 'spread: learned together': 0.01, 'spread: used together': -0.18, 'past uses': 0.39, 'best in engram': 0.4, 'average of engram': 0.3}
+all, use links, half-life 200 {'meaning': 0.12, 'words': 0.58, 'neurons': -0.24, 'spread: learned together': 0.02, 'spread: used together': -0.18, 'past uses': 0.39, 'best in engram': 0.39, 'average of engram': 0.31}
+all, every link fades, half-life 200 {'meaning': 0.11, 'words': 0.59, 'neurons': -0.22, 'spread: learned together': -0.06, 'spread: used together': -0.13, 'past uses': 0.39, 'best in engram': 0.4, 'average of engram': 0.32}
+
+real	0m21.776s
+user	1m9.257s
+sys	0m1.250s

@@ -46,11 +46,11 @@ fn only_associations_lead_from_the_restaurant_to_the_allergy() -> TestResult {
 }
 
 #[test]
-fn gists_cost_tokens_where_there_are_engrams() -> TestResult {
+fn only_the_graph_always_pays_for_gists() -> TestResult {
     let steps = "S 0 0\nG 4 1\nF 7 6 2\nQ 3\nN 7 0 0";
     for (version, tokens) in [
         ("plain", 6),
-        ("engram", 10),
+        ("engram", 6),
         ("engram free_gists=1", 6),
         ("graph go_on=0.5", 10),
         ("graph go_on=0.5 free_gists=1", 6),

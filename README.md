@@ -20,7 +20,7 @@ This is early work.
 | Fading | In real conversations, it kept the memory less than half as large. It found [as many needed pieces](experiments/2026-12-28-real-reuse/result.md) in one test and [about 1 point fewer](experiments/2026-12-28-associations/result.md) in the next. |
 | Fading faster what was shown and not needed | Helped in [made-up conversations](experiments/2026-12-28-missed-chances/result.md) and not in [real ones](experiments/2026-12-28-real-reuse/result.md), so leave it off. |
 | Waking more easily what was used before | The crate's setting for it, `ease`, found 1 to 2 points more of the needed details in [real conversations](experiments/2026-12-28-associations/result.md). |
-| Associations, and waking that spreads along them | [Tested](experiments/2026-12-28-associations/result.md). They find about 4 points more of the hints that don't resemble the message that needs them, and make no clear difference for ordinary questions. As built, the whole engram finds **fewer** needed details than a published recipe without associations, mostly because every engram that wakes must pay for its gist. That is being changed. |
+| Associations, and waking that spreads along them | [Tested](experiments/2026-12-28-associations/result.md). They find about 4 points more of the hints that don't resemble the message that needs them, and make no clear difference for ordinary questions. As built, the whole engram finds **fewer** needed details than a published recipe without associations, mostly because every engram that woke had to pay for its gist. A gist now has to earn its tokens like any detail, and the test will be repeated on new data. |
 | Choosing an embedding model for recall | Harrier 0.6B found the most needed messages in LoCoMo conversations. Similarity still misses links such as a restaurant booking and a peanut allergy. See [the comparison](experiments/embedding_models/README.md). |
 | Better answers for the same number of tokens | **Not tested yet.** This is the claim that the project exists to test. |
 | Losing words from a passage, the first experiment | Done. See [`experiment_one.md`](experiment_one.md) and [`EXPERIMENT_NOTES.md`](EXPERIMENT_NOTES.md), whose dated corrections narrow several early claims. |
@@ -32,7 +32,7 @@ Every experiment has a record of its plan, setup, outputs and results in [`exper
 An **engram** is a gist and its details. Each of these is a **trace**: a short text, what it costs, and the cues that can trigger it. Every trace in an engram is associated with every other.
 
 1. **Form.** The caller describes an engram, and it goes dormant. Nothing dormant can be read.
-2. **Wake.** A cue wakes the traces that match it. Waking spreads along associations, weaker with each one it crosses. What is most likely to be needed for each token comes back, within a budget.
+2. **Wake.** A cue wakes the traces that match it. Waking spreads along associations, weaker with each one it crosses. What is most likely to be needed for each token comes back, within a budget. A gist has to earn its place like any detail.
 3. **Settle.** What woke goes dormant again, changed by its use. Traces that helped grow stronger, and traces that helped together become associated, also across engrams.
 4. **Fade.** Traces and associations weaken with disuse. A detail that fades falls silent: its words are gone, but its cues can still wake the rest.
 

@@ -131,7 +131,8 @@
 //! let [dinner] = woken.engrams() else {
 //!     return Err("expected the dinner to wake".into());
 //! };
-//! assert_eq!(dinner.gist.text().as_str(), "Dinner at the Thai place on 5th");
+//! let gist = dinner.gist.as_ref().ok_or("expected the gist to wake")?;
+//! assert_eq!(gist.text().as_str(), "Dinner at the Thai place on 5th");
 //! assert_eq!(dinner.details[0].text().as_str(), "Ana is allergic to peanuts");
 //! assert_eq!(dinner.silent, 1); // the weather
 //!

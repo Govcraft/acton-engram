@@ -26,7 +26,8 @@ fn old_engram_costs_fewer_tokens_and_says_how_much_is_silent() -> TestResult {
         let [dinner] = woken.engrams() else {
             return Err(format!("expected one engram on day {days}").into());
         };
-        assert_eq!(dinner.gist.text().as_str(), "Dinner with Ana");
+        let gist = dinner.gist.as_ref().map(|gist| gist.text().as_str());
+        assert_eq!(gist, Some("Dinner with Ana"));
         assert_eq!(dinner.formed_at, date(0)?);
         assert_eq!(dinner.tokens, woken.tokens());
         seen.push((dinner.tokens.as_u32(), dinner.silent));
@@ -39,7 +40,7 @@ fn old_engram_costs_fewer_tokens_and_says_how_much_is_silent() -> TestResult {
 }
 
 #[test]
-fn waking_pays_for_each_gist_once_and_stays_within_budget() -> TestResult {
+fn waking_stays_within_budget_and_says_what_it_left_out() -> TestResult {
     let (memory, _) = memory_of(dinner()?)?;
     let counts = [
         (3, None),
@@ -93,28 +94,35 @@ fn only_traces_likely_to_be_needed_wake() -> TestResult {
 }
 
 #[test]
-fn detail_brings_a_gist_that_the_cue_does_not_match() -> TestResult {
+fn detail_wakes_without_a_gist_that_the_cue_does_not_match() -> TestResult {
     let gist = trace_towards("Dinner with Ana", 1.0, [0.0, 1.0])?;
     let (memory, _) = memory_of(engram_about(gist, [trace("peanuts", 1.0)?])?)?;
 
+    for budget in [PLENTY, TokenCount::new(10)] {
+        let woken = memory.wake(day(0)?, &embedding(ALONG)?, budget)?;
+        assert_eq!(texts(&woken), vec!["peanuts"]);
+        assert_eq!(
+            woken.tokens(),
+            TokenCount::new(10),
+            "nobody pays for the gist"
+        );
+        assert!(woken.engrams().iter().all(|engram| engram.gist.is_none()));
+    }
+    let too_small = memory.wake(day(0)?, &embedding(ALONG)?, TokenCount::new(9))?;
+    assert_eq!(too_small.engrams(), []);
+    Ok(())
+}
+
+#[test]
+fn gist_wakes_without_details_that_the_cue_does_not_match() -> TestResult {
+    let detail = trace_towards("peanuts", 1.0, [0.0, 1.0])?;
+    let (memory, _) = memory_of(engram_about(trace("Dinner with Ana", 1.0)?, [detail])?)?;
     let woken = memory.wake(day(0)?, &embedding(ALONG)?, PLENTY)?;
-
-    assert_eq!(woken.traces().count(), 2);
-    assert_eq!(woken.tokens(), TokenCount::new(20));
-    let least = matching()?.least_probability;
-    assert!(
-        woken
-            .engrams()
-            .iter()
-            .all(|engram| engram.gist.probability() < least)
-    );
-
-    let too_small = memory.wake(day(0)?, &embedding(ALONG)?, TokenCount::new(19))?;
-    assert_eq!(
-        too_small.engrams(),
-        [],
-        "a detail can't come without its gist"
-    );
+    let [dinner] = woken.engrams() else {
+        return Err("expected one engram".into());
+    };
+    assert!(dinner.gist.is_some());
+    assert_eq!((dinner.details.len(), dinner.left_out), (0, 1));
     Ok(())
 }
 

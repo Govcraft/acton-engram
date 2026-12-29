@@ -8,15 +8,15 @@ use acton_engram::{
 };
 
 use crate::common::{
-    ALONG, PLENTY, TestResult, date, day, dinner, embedding, empty, engram, form, matching, random,
-    rules, settle, trace, trace_towards, traces,
+    ALONG, PLENTY, TestResult, date, day, dinner, embedding, empty, engram, engram_about, form,
+    matching, memory_of, random, rules, settle, trace, trace_towards, traces,
 };
 
 const SECRET: &str = "Ana is allergic to peanuts";
 const USED: Verdict = Verdict::Used(Credit::FULL);
 
 /// The save of [`eventful_and_awake`] that an earlier build made.
-const RECORDED: &[u8] = include_bytes!("../recorded/memory-3.engram");
+const RECORDED: &[u8] = include_bytes!("../recorded/memory-4.engram");
 
 /// Everything that changing one byte can make impossible.
 const REFUSED: [&str; 44] = [
@@ -279,6 +279,26 @@ fn what_is_awake_comes_back_in_the_order_given() -> TestResult {
         loaded.iter().map(used).collect::<Vec<_>>(),
         [used(&other), used(&settled)]
     );
+    Ok(())
+}
+
+/// A detail that woke by itself says so after the load, and what it earned
+/// counts the same.
+#[test]
+fn detail_awake_without_its_gist_comes_back_without_it() -> TestResult {
+    let gist = trace_towards("Dinner with Ana", 1.0, [0.0, 1.0])?;
+    let (mut memory, _) = memory_of(engram_about(gist, [trace("peanuts", 1.0)?])?)?;
+    let woken = memory.wake(day(1)?, &embedding(ALONG)?, PLENTY)?;
+    assert!(woken.engrams().iter().all(|engram| engram.gist.is_none()));
+
+    let saved = memory.save_with(&[&woken], &[])?;
+    let (mut loaded, mut awake, _) = Memory::load_with(&saved)?;
+    let again = awake.pop().ok_or("nothing was awake")?;
+
+    assert_eq!(again, woken);
+    let _ = memory.settle(day(1)?, woken)?;
+    let _ = loaded.settle(day(1)?, again)?;
+    assert_eq!(loaded, memory);
     Ok(())
 }
 
@@ -596,7 +616,7 @@ fn recorded_memory_still_loads() -> TestResult {
     let saved = eventful_and_awake()?;
     let recorded = SavedMemory::from_bytes(RECORDED.to_vec());
     if saved != recorded {
-        let path = std::env::temp_dir().join("memory-3.engram");
+        let path = std::env::temp_dir().join("memory-4.engram");
         std::fs::write(&path, saved.into_bytes())?;
         return Err(format!("the bytes differ; see {}", path.display()).into());
     }

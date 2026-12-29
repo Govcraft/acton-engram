@@ -131,25 +131,28 @@ impl<'memory> Reached<'memory> {
                 number: living.number(),
                 probability: living.probability(),
                 tokens: living.tokens(),
-                gist_tokens: self.gist.tokens(),
             })
     }
 
-    /// Copies the gist and the chosen details out of the memory.
+    /// Copies the chosen traces out of the memory.
     fn show(&self, now: Now, chosen: impl Fn(TraceNumber) -> bool) -> WokenEngram {
         let (shown, left_out): (Vec<&Living<'_>>, Vec<&Living<'_>>) = self
             .details
             .iter()
             .partition(|detail| chosen(detail.number()));
+        let gist = Some(&self.gist).filter(|gist| chosen(gist.number()));
         WokenEngram {
             id: self.id.clone(),
             formed_at: self.engram.formed_at(),
-            gist: self.gist.show(self.id),
+            gist: gist.map(|gist| gist.show(self.id)),
             silent: self.engram.silent(now),
             left_out: u16::try_from(left_out.len()).unwrap_or(u16::MAX),
-            tokens: shown.iter().fold(self.gist.tokens(), |total, detail| {
-                total.saturating_add(detail.tokens())
-            }),
+            tokens: gist
+                .iter()
+                .chain(&shown)
+                .fold(TokenCount::ZERO, |total, trace| {
+                    total.saturating_add(trace.tokens())
+                }),
             details: shown.iter().map(|detail| detail.show(self.id)).collect(),
         }
     }

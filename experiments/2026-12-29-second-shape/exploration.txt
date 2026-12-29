@@ -1,0 +1,41 @@
+WildChat's tuning part, 120 and 50 tokens:
+  plain: 43.8 26.0
+  recipe: 46.3 27.7
+  recipe-without-half-lives: 46.6 27.8
+  plain-keywords-0.25: 46.3 28.0
+  plain-keywords-0.5: 48.8 29.9
+
+locomo-tuning, 383 cues, found and wrong at the cut-off from LoCoMo's tuning part:
+  similarity: 32.6 found, 2.0 wrong
+  against all: 47.0 found, 2.0 wrong
+  below the best: 47.8 found, 2.0 wrong
+  against the 50 most similar: 53.7 found, 2.0 wrong
+  rank: 48.3 found, 1.4 wrong
+
+wildchat-tuning, 9066 cues, found and wrong at the cut-off from LoCoMo's tuning part:
+  similarity: 1.7 found, 0.6 wrong
+  against all: 10.3 found, 5.6 wrong
+  below the best: 7.5 found, 1.5 wrong
+  against the 50 most similar: 9.9 found, 2.3 wrong
+  rank: 9.3 found, 1.8 wrong
+
+locomo-test, 1153 cues, found and wrong at the cut-off from LoCoMo's tuning part:
+  similarity: 35.9 found, 2.2 wrong
+  against all: 44.4 found, 2.2 wrong
+  below the best: 46.2 found, 1.9 wrong
+  against the 50 most similar: 51.0 found, 1.9 wrong
+  rank: 45.9 found, 1.4 wrong
+
+plus, 401 cues, found and wrong at the cut-off from LoCoMo's tuning part:
+  similarity: 0.0 found, 0.0 wrong
+  against all: 20.7 found, 3.7 wrong
+  below the best: 18.1 found, 3.1 wrong
+  against the 50 most similar: 17.0 found, 2.2 wrong
+  rank: 14.8 found, 1.7 wrong
+
+stories-related, 12 cues, found and wrong at the cut-off from LoCoMo's tuning part:
+  similarity: 0.0 found, 0.0 wrong
+  against all: 16.7 found, 1.2 wrong
+  below the best: 8.3 found, 1.7 wrong
+  against the 50 most similar: 25.0 found, 2.2 wrong
+  rank: 8.3 found, 1.9 wrong

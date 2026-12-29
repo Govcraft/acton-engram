@@ -161,6 +161,7 @@ This is score 3: what each version finds with the cut-off that gave 2 wrong wake
 | Plan | committed in `329230e`, with dated changes in `3baf513`, `ea93004` and `696bec8` |
 | Settings | [`settings.json`](settings.json), committed in `4236b69`. Every score behind them is in [`tuning.json`](tuning.json) |
 | Test | 2026-12-29, 01:29 to 02:19 UTC, from commit `4236b69` |
+| Running it again | Use commit `b462e4a` or earlier. After it, a gist has to earn its tokens in the crate, so the versions named `engram` find other things |
 | Replay program | `engram-replay`, sha256 `c68e1cca…8578c`, built with rustc 1.101.0 |
 | Machine | x86-64 Linux, 4 cores, 16 GB, no GPU |
 | Inputs | [`inputs.sha256`](inputs.sha256), written by `associations.py`, which names every dataset and its version |

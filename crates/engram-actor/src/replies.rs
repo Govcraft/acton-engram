@@ -30,11 +30,11 @@ impl Awake {
         }
     }
 
-    /// Lists every woken trace. Each engram's gist comes before its details.
+    /// Lists every woken trace. A gist comes before the details of its engram.
     pub fn traces(&self) -> impl Iterator<Item = &AwakeTrace> {
         self.engrams
             .iter()
-            .flat_map(|engram| std::iter::once(&engram.gist).chain(&engram.details))
+            .flat_map(|engram| engram.gist.iter().chain(&engram.details))
     }
 }
 
@@ -48,15 +48,15 @@ pub struct AwakeEngram {
     pub id: EngramId,
     /// When it formed.
     pub formed_at: Time,
-    /// What it was about.
-    pub gist: AwakeTrace,
+    /// What it was about, if that woke. A detail can wake without it.
+    pub gist: Option<AwakeTrace>,
     /// The details that woke, in their original order.
     pub details: Vec<AwakeTrace>,
     /// How many of its details have lost their words for good.
     pub silent: u16,
     /// How many of its details still have words but didn't wake.
     pub left_out: u16,
-    /// What the gist and the woken details cost together.
+    /// What all that woke of it costs together.
     pub tokens: TokenCount,
 }
 
@@ -65,7 +65,7 @@ impl From<&WokenEngram> for AwakeEngram {
         Self {
             id: woken.id.clone(),
             formed_at: woken.formed_at,
-            gist: AwakeTrace::from(&woken.gist),
+            gist: woken.gist.as_ref().map(AwakeTrace::from),
             details: woken.details.iter().map(AwakeTrace::from).collect(),
             silent: woken.silent,
             left_out: woken.left_out,

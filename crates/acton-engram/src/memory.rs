@@ -253,10 +253,10 @@ impl Memory {
     /// Wakes the traces most likely to be needed for `cue`.
     ///
     /// A trace can wake because the cue matches it, or because the cue matches
-    /// something it is associated with. Traces are then chosen by the
-    /// probability that each of their tokens buys, and every engram that wakes
-    /// brings its gist. The text together never costs more than `budget`, and
-    /// part of it stays unspent when nothing else is likely enough.
+    /// something it is associated with. Traces are then chosen by their
+    /// probability and their tokens, gists and details alike. The text together
+    /// never costs more than `budget`, and part of it stays unspent when nothing
+    /// else is likely enough.
     ///
     /// Waking changes nothing. To make what helped last longer, pass the result
     /// to [`Memory::settle`].
