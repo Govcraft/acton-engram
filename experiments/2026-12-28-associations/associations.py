@@ -367,21 +367,44 @@ FEWEST = 5  # needed details, for a person of WildChat to count
 
 
 def run(work, name, versions, budgets, words=0):
-    """Plays a recording and returns {(version, budget): rows}."""
+    """Plays a recording and returns {(version, budget): rows}.
+
+    The rows are kept, so that a run that stops can go on where it was."""
     base = work / f"{name}{f'-words{words}' if words else ''}"
-    out = work / "rows.csv"
-    command = ["cargo", "run", "-q", "--release", "-p", "engram-replay", "--", "--out", out]
-    command += ["--recording", f"{base}.events", f"{base}.vectors", work / f"{name}.terms"]
-    for budget in budgets:
-        command += ["--budget", budget]
+    files = [f"{base}.events", f"{base}.vectors", str(work / f"{name}.terms")]
+    subprocess.run(["cargo", "build", "-q", "--release", "-p", "engram-replay"], check=True, cwd=ROOT)
+    program = ROOT / "target" / "release" / "engram-replay"
+    same = hashlib.sha256(program.read_bytes())
+    for file in files:
+        same.update(f"{file} {os.stat(file).st_size} {os.stat(file).st_mtime_ns}".encode())
+    kept = {}
     for version, settings in versions.items():
-        command += ["--version-of", f"{version} {settings}"]
-    subprocess.run(list(map(str, command)), check=True, cwd=ROOT)
-    found = collections.defaultdict(list)
-    with out.open() as file:
-        for row in csv.DictReader(file):
-            key = row.pop("version"), int(row.pop("budget"))
-            found[key].append({name: float(value) for name, value in row.items()})
+        for budget in budgets:
+            key = same.copy()
+            key.update(f"{settings} {budget}".encode())
+            kept[version, budget] = work / "rows" / f"{key.hexdigest()}.csv"
+    missing = {version for (version, _), path in kept.items() if not path.exists()}
+    if missing:
+        out = work / "rows.csv"
+        command = [program, "--out", out, "--recording", *files]
+        for budget in budgets:
+            command += ["--budget", budget]
+        for version in versions:
+            if version in missing:
+                command += ["--version-of", f"{version} {versions[version]}"]
+        subprocess.run(list(map(str, command)), check=True, cwd=ROOT)
+        header, *rows = out.read_text().splitlines(keepends=True)
+        (work / "rows").mkdir(exist_ok=True)
+        lines = collections.defaultdict(list)
+        for row in rows:
+            version, budget, rest = row.split(",", 2)
+            lines[version, int(budget)].append(rest)
+        for key, some in lines.items():
+            kept[key].write_text(header.split(",", 2)[2] + "".join(some))
+    found = {}
+    for key, path in kept.items():
+        with path.open() as file:
+            found[key] = [{name: float(value) for name, value in row.items()} for row in csv.DictReader(file)]
     return found
 
 

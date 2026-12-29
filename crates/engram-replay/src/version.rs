@@ -108,7 +108,7 @@ fn read(text: &str) -> Option<Version> {
         },
         "engram" => Kind::Engram {
             hops: match settings.take("hops") {
-                None => 0,
+                None | Some(0.0) => 0,
                 Some(1.0) => 1,
                 Some(2.0) => 2,
                 Some(_) => return None,
@@ -159,6 +159,11 @@ mod tests {
     fn version_with_an_unknown_setting_is_refused() {
         let good = "search plain slope=5 middle=1";
         assert!(good.parse::<Version>().is_ok_and(|v| v.kind == Kind::Plain));
+        assert!(
+            "whole engram slope=5 middle=1 hops=0"
+                .parse::<Version>()
+                .is_ok()
+        );
         assert!(format!("{good} hop=1").parse::<Version>().is_err());
         assert!("search plain slope=5".parse::<Version>().is_err());
     }
