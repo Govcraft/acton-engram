@@ -1,0 +1,66 @@
+{
+ "locomo": {
+  "versions": {
+   "plain": "plain slope=33.218 middle=0.7406 thrift=0",
+   "similarity": "engram slope=33.218 middle=0.7406 thrift=0",
+   "within": "engram slope=33.218 middle=0.7406 thrift=0 hops=1 link=0.25",
+   "graph": "graph slope=33.218 middle=0.7406 thrift=0 go_on=0.5",
+   "similarity-free-gists": "engram slope=33.218 middle=0.7406 thrift=0 free_gists=1",
+   "whole-free-gists": "engram slope=33.218 middle=0.7406 thrift=0 hops=1 link=0.25 free_gists=1",
+   "graph-free-gists": "graph slope=33.218 middle=0.7406 thrift=0 go_on=0.5 free_gists=1",
+   "recipe": "recipe slope=33.218 middle=0.7406 least=0",
+   "keywords": "engram slope=32.803 middle=0.6186 thrift=0 hops=1 link=0.25"
+  },
+  "quiet": {
+   "plain": "plain slope=33.218 middle=0.7406 thrift=0 least=0.06524741",
+   "similarity": "engram slope=33.218 middle=0.7406 thrift=0 least=0.061844989",
+   "within": "engram slope=33.218 middle=0.7406 thrift=0 hops=1 link=0.25 least=0.076619543",
+   "graph": "graph slope=33.218 middle=0.7406 thrift=0 go_on=0.5 least=0.07070521",
+   "similarity-free-gists": "engram slope=33.218 middle=0.7406 thrift=0 free_gists=1 least=0.06524741",
+   "whole-free-gists": "engram slope=33.218 middle=0.7406 thrift=0 hops=1 link=0.25 free_gists=1 least=0.083028597",
+   "graph-free-gists": "graph slope=33.218 middle=0.7406 thrift=0 go_on=0.5 free_gists=1 least=0.076619543",
+   "recipe": "recipe slope=33.218 middle=0.7406 least=0.017568054",
+   "keywords": "engram slope=32.803 middle=0.6186 thrift=0 hops=1 link=0.25 least=0.117600627"
+  },
+  "words": {
+   "keywords": 0.25
+  }
+ },
+ "wildchat": {
+  "versions": {
+   "plain": "plain slope=5.925 middle=1.2645 thrift=1",
+   "similarity": "engram slope=5.925 middle=1.2645 thrift=1",
+   "within": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95",
+   "use": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5",
+   "strength": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5 ease=2",
+   "fading": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000",
+   "no-associations": "engram slope=5.925 middle=1.2645 thrift=1 hops=0 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000",
+   "full-credit": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000 full_credit=1",
+   "graph": "graph slope=5.925 middle=1.2645 thrift=0.5 go_on=0.85",
+   "similarity-free-gists": "engram slope=5.925 middle=1.2645 thrift=1 free_gists=1",
+   "whole-free-gists": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000 free_gists=1",
+   "graph-free-gists": "graph slope=5.925 middle=1.2645 thrift=0.5 go_on=0.85 free_gists=1",
+   "recipe": "recipe slope=5.925 middle=1.2645 least=0 half_life=180",
+   "keywords": "engram slope=7.068 middle=1.0148 thrift=1 hops=1 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000"
+  },
+  "quiet": {
+   "plain": "plain slope=5.925 middle=1.2645 thrift=1 least=0.012740049",
+   "similarity": "engram slope=5.925 middle=1.2645 thrift=1 least=0.006699864",
+   "within": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 least=0.015783603",
+   "use": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5 least=0.015783603",
+   "strength": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5 ease=2 least=0.01621196",
+   "fading": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000 least=0.011143566",
+   "no-associations": "engram slope=5.925 middle=1.2645 thrift=1 hops=0 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000 least=0.005125924",
+   "full-credit": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000 full_credit=1 least=0.015366564",
+   "graph": "graph slope=5.925 middle=1.2645 thrift=0.5 go_on=0.85 least=0.014180405",
+   "similarity-free-gists": "engram slope=5.925 middle=1.2645 thrift=1 free_gists=1 least=0.012740049",
+   "whole-free-gists": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000 free_gists=1 least=0.014960544",
+   "graph-free-gists": "graph slope=5.925 middle=1.2645 thrift=0.5 go_on=0.85 free_gists=1 least=0.020630034",
+   "recipe": "recipe slope=5.925 middle=1.2645 half_life=180 least=0.018534566",
+   "keywords": "engram slope=7.068 middle=1.0148 thrift=1 hops=1 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000 least=0.011445996"
+  },
+  "words": {
+   "keywords": 0.5
+  }
+ }
+}
