@@ -77,3 +77,35 @@ uv run fair/score_chats.py WORK wildchat-few ENGRAM_REPLAY learning/raw learning
 ```
 
 The programs and texts stay in the work folders, never in the repository.
+
+### Result: a gain on both main measures
+
+Scored once on 2026-12-29 with the program of commit `de97ca5`. 728 of the 1,825 people have 5 or more needed details. Share of the needed details found at 120 tokens:
+
+| Version | Found | The crate finds more by |
+|---|---|---|
+| **The crate** | **61.4%** | |
+| **Whole messages** (main) | 48.4% | **13.0 [11.5, 14.5]** |
+| **Similarity plus keywords** (main) | 57.9% | **3.5 [2.4, 4.5]** |
+| SurrealDB's recipe | 54.1% | 7.3 [6.1, 8.5] |
+| Whole messages with the recipe | 46.8% | 14.6 [13.1, 16.1] |
+| The crate as in the fair test | 58.2% | 3.1 [2.2, 4.1] |
+| The crate without learning | 59.1% | 2.2 [1.4, 3.1] |
+| The crate without recognizing | 60.1% | 1.2 [0.8, 1.7] |
+| The crate without links | 61.6% | −0.2 [−0.7, 0.3] |
+| The crate without fading | 61.7% | −0.3 [−0.6, −0.1] |
+
+**Most of the lead over whole messages comes from keeping small details.** Similarity plus keywords keeps them too, and already finds 9.5 points more than whole messages. The rest is the crate's own.
+
+**It doesn't find something for more messages.** At 120 tokens the crate finds anything needed for 70.5% of the messages that need something, and similarity plus keywords for 70.4%. The difference is 0.2 [−1.0, 1.4]. There the crate finds more of what a message needs, not more messages. With only 50 tokens it does find something for more messages, 54.8% against 51.9%.
+
+**Fading costs a little** and links add nothing, as on the used chats.
+
+Checksums of the recording (SHA-256):
+
+- `wildchat-few.events`: `201997b4d7091faef920b12935e55048ee93482174b14b7e390248bf56856670`
+- `wildchat-few.terms`: `e1b5a7e52ea312453ac6c5cc1485d8cc62eb975175eb7de9085e170dc5918b9d`
+- `wildchat-few.vectors`: `67790a1b4707b6f793987243c29535ad909461c608ec6fb1bddbd0c723290138`
+- `wildchat-few-words0.5.vectors`: `23cd070d55675dead289463ab5fcd02b3f516ad5a5dba13c07901ac88fed5532`
+
+All numbers, also at 50 tokens, are in [`raw/wildchat-few.txt`](raw/wildchat-few.txt). The scores for each person are in the two CSV files beside it.
