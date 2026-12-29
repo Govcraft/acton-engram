@@ -385,7 +385,7 @@ def run(work, name, versions, budgets, words=0):
             kept[version, budget] = work / "rows" / f"{key.hexdigest()}.csv"
     missing = {version for (version, _), path in kept.items() if not path.exists()}
     if missing:
-        out = work / "rows.csv"
+        out = work / f"rows-{os.getpid()}.csv"  # two steps can run side by side
         command = [program, "--out", out, "--recording", *files]
         for budget in budgets:
             command += ["--budget", budget]
@@ -394,6 +394,7 @@ def run(work, name, versions, budgets, words=0):
                 command += ["--version-of", f"{version} {versions[version]}"]
         subprocess.run(list(map(str, command)), check=True, cwd=ROOT)
         header, *rows = out.read_text().splitlines(keepends=True)
+        out.unlink()
         (work / "rows").mkdir(exist_ok=True)
         lines = collections.defaultdict(list)
         for row in rows:
