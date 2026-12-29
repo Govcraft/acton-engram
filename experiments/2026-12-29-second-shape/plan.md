@@ -121,6 +121,8 @@ InMind becomes a fourth if we get it. Smaller budgets, 200 and 50 tokens, and th
 | The crate with each of its parts switched off | What each part is worth |
 | Similarity, keywords and written associations without an engram | Only if the crate uses written associations |
 
+**The versions as they are scored** are in [`fair/settings.json`](fair/settings.json), fixed on 2026-12-29 with the crate as of `4d90de9` (PR 22) and before any score. Compared with the table above, there is no version with written associations, because they haven't earned their place yet. The graph is scored with keywords too, because without a cut-off it is the strongest rival we know of. The texts are embedded on a graphics card with the same model file, because our computer would need half a day.
+
 **What counts as a gain.** The crate finds more than similarity plus keywords, and the 95% range of the difference stays above 0. It is worked out for each measure by drawing questions or people again 10,000 times. With three main measures, one could pass by luck, so the result names all three whatever they show, and a range that only just clears 0 on one of them is called weak. If the crate gains on none, associations haven't earned their place, and we say so.
 
 **What this can't show.** Whether a model answers better with what woke. That needs model runs, and comes after.

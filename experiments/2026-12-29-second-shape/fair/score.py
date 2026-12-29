@@ -1,6 +1,10 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["numpy==2.6.0", "snowballstemmer==3.0.1"]
+# ///
 """The fair test on LongMemEval-S: every version of settings.json, scored once.
 
-usage: score.py <work folder of prepare.py> <engram-replay program> [--rehearse]
+usage: uv run score.py <work folder of prepare.py> <engram-replay program> [--rehearse]
 
 A rehearsal uses random embeddings and random needed messages, so it shows that
 everything runs without showing a score.
