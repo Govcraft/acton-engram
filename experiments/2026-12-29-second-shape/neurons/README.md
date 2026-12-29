@@ -132,6 +132,16 @@ Scripts: `standing_fit.py` `flow.py`, `anyhit.py`, `plain1.py`, `plain2.py`, `jg
 
 Weights from how alike two details are don't help either (three tuning conversations and LongMemEval). The threshold keeps most of the gain on questions, +2.2 [1.5, 2.9] and +2.0 [0.8, 2.9], and shows no harm on LongMemEval, +0.2 [−0.7, 1.2] and −0.2 [−1.7, 1.3]. It loses most of what links gave on hints. It was picked from 22 kinds on used data, so it needs new data before it counts.
 
+**Links that act like a neuron.** Here everything that arrives is added up before the detail's own threshold, so a neighbour far from the cue stays asleep unless a lot arrives. Changes from having no links, at 500 and 200 tokens:
+
+| Strength | LoCoMo, seven conversations: questions | The same: hints | LongMemEval |
+|---|---|---|---|
+| 16 | +1.5 / +1.0 | +1.4 / +1.2 | +0.6 / −0.4 |
+| 32 | +2.8 / +1.9 | +3.0 / +1.6 | +0.3 / −1.9 |
+| 64 | +3.5 / +1.9 | +6.2 / +5.5 | −1.0 / −6.8 |
+
+The stronger the links, the better on LoCoMo and the worse on LongMemEval, as with equal links. A strength of 16 gains a little on LoCoMo without clear harm on LongMemEval (+0.6 [−0.2, 1.5] and −0.4 [−1.7, 0.8]). That is a safer rule than equal links, but a small gain.
+
 So a link that knows only the engram's shape helps where neighbours belong together and hurts where they don't. Telling those apart may take knowing what the details mean, which a model's written associations could add.
 
 These are prototypes, kept as they ran. They read the work folder of [the first test](../../2026-12-28-associations/) at `/tmp/assoc`, and keep their own files in `/tmp/ll`. Order: `texts.py`, then `fair.py`, `gate.py`, `joint.py`, `jointrun.py`, `jointdiff.py`; for the chats `wtext.py`, `wprep.py`, `wrun.py`, `wdiff.py`. `wprep.py` and `wrun.py` need the texts of WildChat's tuning part, which aren't in this repository. The `.txt` files hold the output of each run. `crate_steps.py <data set> <engram-replay program>` scores a build of the crate.
