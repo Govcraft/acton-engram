@@ -47,7 +47,29 @@ The crate itself, on the first test's data with the first test's settings (`crat
 | Hints, 500 | 22.2% | 22.6% | **23.1%** | 19.1% | 26.4% | −3.4 [−6.8, −0.1] |
 | Hints, 200 | 18.5% | 19.3% | **19.7%** | 15.8% | 17.1% | +2.6 [−0.5, +5.9] |
 
-What it finds more, it pays for with more details that weren't needed: 8.7 for each message in real chats at 120 tokens, against 5.2 in the first test. Its budget is the same. The gap to the recipe that is left is about what keyword search is worth, and the crate has none yet.
+What it finds more, it pays for with more details that weren't needed: 8.7 for each message in real chats at 120 tokens, against 5.2 in the first test. Its budget is the same. The gap to the recipe that is left is about what keyword search is worth, and these versions have none.
+
+## The crate with its links weakened and keywords in its embeddings
+
+On the joint memories, where questions and about 40 hints are asked of the same memory. The crate wasn't changed for this: it judges matches against their rivals (PR 19), and the caller mixes keywords into the embeddings it hands over. Each memory counts for itself how rare a word is.
+
+Two settings were chosen on conversations 0 to 2: the strength of the links inside an engram (0.1, where the first test used 0.25), and how much keywords count in the embedding (15%). These are the scores on conversations 3 to 9, with the 95% range of the difference to SurrealDB's recipe:
+
+| Version | Questions, 500 | Questions, 200 | Hints, 500 | Hints, 200 |
+|---|---|---|---|---|
+| SurrealDB's recipe | 72.0% | 57.5% | 29.6% | 20.4% |
+| Crate, first test's rules for matching | 69.8% | 54.7% | 21.6% | 16.6% |
+| Crate, no links, with keywords | 72.8%, +0.7 [−0.6, +2.1] | 60.5%, +3.0 [+1.1, +5.1] | 26.4%, −3.2 [−5.5, −1.4] | 18.9%, −1.4 [−3.0, +0.2] |
+| Crate, links, no keywords | 70.8%, −1.3 [−3.0, +0.6] | 55.3%, −2.2 [−4.8, +0.7] | 34.1%, +4.5 [+2.7, +7.0] | 22.0%, +1.6 [−0.9, +4.5] |
+| **Crate, links and keywords** | **74.8%, +2.8 [+1.0, +4.3]** | **60.8%, +3.3 [+1.1, +5.8]** | **30.9%, +1.2 [−1.4, +4.3]** | **21.2%, +0.9 [−2.1, +4.5]** |
+
+**What the links are worth.** With keywords, adding links finds +2.1 [+0.7, +3.5] and +0.4 [−0.3, +1.1] points more for questions, and +4.5 [+2.3, +6.8] and +2.3 [+0.2, +4.6] for hints.
+
+**Keywords help questions and hurt hints.** A hint shares no words with the message that needs it, so keywords only add noise there. One share for both is a compromise, as it was for the learned weights above.
+
+**Why this isn't proof yet.** Conversations 3 to 9 weren't used to choose these two settings, but earlier versions were scored on them, and the rules were changed after that. There are only seven. The table's versions differ from the recipe in more than one way, so only the comparison with and without links isolates the associations.
+
+Scripts: `standing_fit.py`, `usual.py`, `joint_crate.py`, `joint_words.py`, `joint_words_score.py`; output in `joint_crate.txt`.
 
 ## Limits
 
