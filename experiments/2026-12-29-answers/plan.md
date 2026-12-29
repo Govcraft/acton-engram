@@ -14,12 +14,18 @@ LoCoMo: 10 long conversations with 1,986 questions. In 446 of them the question 
 - **Not unused data.** We have scored what memories *find* on all ten, and chose settings on them. No model has answered from them. If the result is good, it needs repeating on conversations we have never used.
 - Its licence forbids commercial use, so neither its text nor anything written from it goes into the repository.
 
+**LongMemEval-S is the second data set**, added on 2026-12-29 before any answer. It has 414 questions that we can use, each with a history of its own of about 50 sessions. In 30 of them nobody ever said the answer.
+
+- Only what the person said is stored, as in [the fair test](../2026-12-29-second-shape/plan.md#a-fair-test). So the 56 questions about the assistant's words are left out. So are the 30 about preferences, because their answers describe a good reply and aren't facts.
+- We have scored once what memories find on it, and chose no settings on it. No model has answered from it here.
+- Each history has one question, so nothing can be learned from use. The crate's version for it is chosen before it is asked, like all others.
+
 ## What is stored
 
 Every version stores the same messages, and each shown message pays for its speaker and date.
 
 - **Whole messages** keep each message as one text.
-- **Pieces** split a message at the ends of sentences and clauses. A piece never cuts a name, date, amount or dose. For the crate, a message is an engram and its pieces are the details.
+- **Pieces** split a message at the ends of sentences and clauses. A piece never cuts a name, date, amount or dose. Text without any such place in 40 words, which is mostly pasted, is cut there. For the crate, a message is an engram and its pieces are the details.
 
 ## Versions
 
@@ -44,19 +50,19 @@ Every answer is **right**, **wrong** or **doesn't know**. The fixed sentence is 
 
 ## Main measures
 
-At 300 tokens, the crate minus whole messages:
+At 300 tokens, the crate minus whole messages, for each data set:
 
 1. The share of right answers, on questions that have an answer.
 2. The share of wrong answers, on all questions. A wrong answer is an invention. On questions without an answer, every reply but the fixed sentence is wrong.
 
-The 95% ranges come from drawing conversations again, and then questions within them.
+The 95% ranges come from drawing conversations again, and then questions within them. In LongMemEval every question has its own conversation.
 
-**It counts as a gain** if the range for right answers stays above 0. **It counts as inventing more** if the range for wrong answers stays above 0. If that range contains 0, we give it and say how much more inventing it still allows. We don't call it "no more".
+**It counts as a gain** on a data set if the range for right answers stays above 0. **It counts as inventing more** if the range for wrong answers stays above 0. If that range contains 0, we give it and say how much more inventing it still allows. We don't call it "no more".
 
 Both are reported whatever they show, with every version and both budgets.
 
 ## Limits known now
 
-- With seven test conversations the ranges will be wide.
+- With seven test conversations of LoCoMo the ranges will be wide.
 - Nothing here has long gaps or changes of mind, so it says little about fading.
 - One answering model.

@@ -4,8 +4,8 @@
 # ///
 """Judges the answers of answers.py with a second model, and scores the versions.
 
-usage: uv run judge.py <locomo.json> <work folder> <judging server's URL> <judging model's name> <tuning or test>
-       uv run judge.py --by-hand <locomo.json> <work folder> <tuning or test>
+usage: uv run judge.py <data file> <work folder> <judging server's URL> <judging model's name> <part>
+       uv run judge.py --by-hand <data file> <work folder> <part>
 
 The server speaks the OpenAI chat interface, as llama-server and Ollama do. The
 judge never sees which version an answer came from, and equal answers to one
@@ -26,9 +26,10 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from data import load  # noqa: E402
+
 UNKNOWN = "the memory doesn't say"
-UNANSWERABLE = 5
-TUNING = 3
 MAIN = "whole-messages"
 PROMPT = """Decide if an answer to a question is right.
 
@@ -105,19 +106,18 @@ def main():
     by_hand = sys.argv[1] == "--by-hand"
     data, work = map(Path, sys.argv[2:4] if by_hand else sys.argv[1:3])
     part = sys.argv[-1]
-    raw = json.loads(data.read_text())
-    raw = raw[:TUNING] if part == "tuning" else raw[TUNING:]
     if by_hand:
         some = [json.loads(line) for line in (work / f"judged-{part}.jsonl").read_text().splitlines()]
         for one in random.Random(0).sample(some, min(100, len(some))):
             print(json.dumps({k: one[k] for k in ("question", "correct", "answer", "right")}, ensure_ascii=False))
         return
-    asked = lambda row: raw[row["conversation"]]["qa"][row["question"]]  # noqa: E731
+    conversations = load(data, part)
+    asked = lambda row: conversations[row["conversation"]]["questions"][row["question"]]  # noqa: E731
     versions = {path.stem: [json.loads(line) for line in path.read_text().splitlines()]
                 for path in sorted((work / part).glob("*.jsonl"))}
-    item = lambda row: (asked(row)["question"], str(asked(row)["answer"]), row["answer"])  # noqa: E731
+    item = lambda row: (asked(row)["text"], asked(row)["answer"], row["answer"])  # noqa: E731
     open_ones = {item(row) for rows in versions.values() for row in rows
-                 if row["category"] != UNANSWERABLE and not says_unknown(row["answer"])}
+                 if not row["unanswerable"] and not says_unknown(row["answer"])}
     verdicts = Judge(sys.argv[3], sys.argv[4], work / f"judged-{part}.jsonl").judge(open_ones)
     unclear = sum(verdicts[one] is None for one in open_ones)
     print(f"{len(open_ones)} answers judged, {unclear} without a clear verdict (counted as wrong)")
@@ -125,17 +125,17 @@ def main():
     for name, rows in versions.items():
         found = []
         for row in rows:
-            unknown, nothing_to_say = says_unknown(row["answer"]), row["category"] == UNANSWERABLE
+            unknown, nothing_to_say = says_unknown(row["answer"]), row["unanswerable"]
             right = unknown if nothing_to_say else not unknown and bool(verdicts[item(row)])
             shared = 0.0 if nothing_to_say else overlap(row["answer"], asked(row)["answer"])
-            found.append((row["conversation"], row["question"], row["category"], row["tokens"],
+            found.append((row["conversation"], row["question"], nothing_to_say, row["tokens"],
                           int(right), int(not right and not unknown), round(shared, 4)))
         scores[name] = np.array(found, dtype=float)
-    lines = ["version,conversation,question,category,tokens,right,wrong,overlap"]
+    lines = ["version,conversation,question,unanswerable,tokens,right,wrong,overlap"]
     lines += [f"{name},{','.join(f'{value:g}' for value in row)}" for name, rows in scores.items() for row in rows]
     (HERE / "raw").mkdir(exist_ok=True)
     (HERE / "raw" / f"{part}.csv").write_text("\n".join(lines) + "\n")
-    answerable = next(iter(scores.values()))[:, 2] != UNANSWERABLE
+    answerable = next(iter(scores.values()))[:, 2] == 0
     groups = next(iter(scores.values()))[:, 0]
     print("\nright and LoCoMo's word score: questions that have an answer. wrong: all questions, and those without an answer")
     for name, rows in scores.items():
