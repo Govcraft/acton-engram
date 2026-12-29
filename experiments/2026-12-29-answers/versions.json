@@ -1,0 +1,32 @@
+{
+ "budgets": [
+  300,
+  120
+ ],
+ "versions": {
+  "whole-messages": {
+   "unit": "whole",
+   "settings": "plain slope=36.054 middle=0.6527 least=0 thrift=0"
+  },
+  "pieces": {
+   "unit": "pieces",
+   "settings": "plain slope=36.054 middle=0.6527 least=0 thrift=0"
+  },
+  "pieces-thrift": {
+   "unit": "pieces",
+   "settings": "plain slope=36.054 middle=0.6527 least=0 thrift=0.5"
+  },
+  "crate": {
+   "unit": "pieces",
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.25"
+  },
+  "crate-without-links": {
+   "unit": "pieces",
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3"
+  },
+  "crate-without-learning": {
+   "unit": "pieces",
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0 hops=1 link=0.25"
+  }
+ }
+}
