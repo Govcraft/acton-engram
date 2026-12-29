@@ -43,17 +43,17 @@ Questions are asked in LoCoMo's order, and the crate learns between them. **A pi
 ## Answers
 
 - The model is Gemma 4 26B-A4B on llama-server, without sampling. The file's checksum and the server's version are recorded.
-- It is told to answer from the memory alone, and to reply with one fixed sentence if the memory doesn't say.
+- It is told to answer from the memory alone, to turn words such as "last week" into dates, and to reply with one fixed sentence if the memory doesn't say.
 - 300 tokens of memory is the main budget, and 120 the second.
 
-Every answer is **right**, **wrong** or **doesn't know**. The fixed sentence is found by comparing text. A second model, from another maker, judges the rest. It sees the question, the correct answer and the answer, and not which version it came from. We check 100 of its judgements by hand and report how often we disagree. LoCoMo's own word score is reported beside it, because it needs no judge.
+Every answer is **right**, **incomplete**, **wrong** or **doesn't know**. Incomplete means that nothing in it is false but part is missing. We added that after [the first tuning run](tuning.md), where it had counted as wrong. The fixed sentence is found by comparing text. A second model, from another maker, judges the rest. It sees the question, the correct answer and the answer, and not which version it came from. We check 100 of its judgements by hand and report how often we disagree. LoCoMo's own word score is reported beside it, because it needs no judge.
 
 ## Main measures
 
 At 300 tokens, the crate minus whole messages, for each data set:
 
 1. The share of right answers, on questions that have an answer.
-2. The share of wrong answers, on all questions. A wrong answer is an invention. On questions without an answer, every reply but the fixed sentence is wrong.
+2. The share of wrong answers, on all questions. A wrong answer is an invention. An incomplete one isn't. On questions without an answer, every reply but the fixed sentence is wrong.
 
 The 95% ranges come from drawing conversations again, and then questions within them. In LongMemEval every question has its own conversation.
 

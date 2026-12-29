@@ -12,21 +12,29 @@
    "unit": "pieces",
    "settings": "plain slope=36.054 middle=0.6527 least=0 thrift=0"
   },
-  "pieces-thrift": {
-   "unit": "pieces",
-   "settings": "plain slope=36.054 middle=0.6527 least=0 thrift=0.5"
-  },
   "crate": {
    "unit": "pieces",
-   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.25"
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.25 passed_on=0.5"
   },
-  "crate-without-links": {
+  "crate-link-0.5": {
    "unit": "pieces",
-   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3"
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.5 passed_on=0.5"
   },
-  "crate-without-learning": {
+  "crate-link-1": {
    "unit": "pieces",
-   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0 hops=1 link=0.25"
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=1 passed_on=0.9"
+  },
+  "crate-message-gist": {
+   "unit": "pieces-of-messages",
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.25 passed_on=0.5"
+  },
+  "crate-message-gist-link-0.5": {
+   "unit": "pieces-of-messages",
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.5 passed_on=0.5"
+  },
+  "crate-message-gist-link-1": {
+   "unit": "pieces-of-messages",
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=1 passed_on=0.9"
   }
  }
 }

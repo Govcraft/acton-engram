@@ -41,7 +41,7 @@ PROMPT = f"""Below is what you remember of a conversation between {{people}}. "â
 
 {{memory}}
 
-Answer the question from this memory alone, in as few words as you can. Don't guess. If the memory doesn't say, reply exactly: {UNKNOWN}
+Answer the question from this memory alone, in as few words as you can. The date in brackets is when the messages below it were written. Turn words such as "yesterday" or "last week" into a date with it. Don't guess. If the memory doesn't say, reply exactly: {UNKNOWN}
 
 Question: {{question}}"""
 
@@ -121,7 +121,11 @@ class Model:
 
 
 def record(conversations, unit, work, name, vectors, model, rarity):
-    """Writes the conversations for engram-replay, with every question as a message."""
+    """Writes the conversations for engram-replay, with every question as a message.
+
+    An engram's gist is the first words of its message. With the unit
+    "pieces-of-messages" it is the whole message, so a message can also wake its
+    pieces as a whole. No gist is ever shown, so none costs tokens."""
     texts, seen, lines = [], {}, []
 
     def row(text):
@@ -137,7 +141,9 @@ def record(conversations, unit, work, name, vectors, model, rarity):
             details = 1 if message != last else details + 1
             # An engram is a message, or as much of it as an engram can hold.
             if details % MOST_DETAILS == 1:
-                gist = row(f"{one.messages[message][1]}: {first.opening(text)}")
+                whole = " ".join(part for number, _, part in one.stored[place:place + 1000] if number == message)
+                gist = whole if unit == "pieces-of-messages" else first.opening(text)
+                gist = row(f"{one.messages[message][1]}: {gist}")
                 lines += ["S 0 0", f"G 1 {gist}"]
                 last = message
             lines.append(f"F {place} {max(1, model.tokens(text))} {row(one.embedded(place))}")
@@ -234,6 +240,7 @@ def main():
         return known.of(texts)
 
     units = {unit: [Conversation(one, unit) for one in chosen] for unit in ("whole", "pieces")}
+    units["pieces-of-messages"] = units["pieces"]
     # How rare a word is always comes from LoCoMo's tuning conversations.
     kept = work / "rarity.json"
     if part == "tuning":
