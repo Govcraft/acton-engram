@@ -19,7 +19,7 @@ const USED: Verdict = Verdict::Used(Credit::FULL);
 const RECORDED: &[u8] = include_bytes!("../recorded/memory-5.engram");
 
 /// Everything that changing one byte can make impossible.
-const REFUSED: [&str; 44] = [
+const REFUSED: [&str; 45] = [
     "a credit is out of range",
     "a credit total in the rules is out of range",
     "a credit total is out of range",
@@ -38,6 +38,7 @@ const REFUSED: [&str; 44] = [
     "a trace is associated with itself",
     "a trace was used that can't exist",
     "a trace woke that isn't there",
+    "an engram woke without any trace",
     "a used engram has no valid ID",
     "a value is neither there nor missing",
     "a verdict is of no known kind",

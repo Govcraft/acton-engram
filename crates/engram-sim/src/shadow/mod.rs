@@ -556,6 +556,15 @@ impl Shadow<'_> {
             .flat_map(SeenEngram::traces)
             .map(|trace| &trace.id)
             .collect();
+        // A gist whose engram has details with words only gets what they leave, so
+        // those tokens were there for any detail.
+        let to_details = seen
+            .engrams
+            .iter()
+            .filter_map(|engram| Some((self.engrams.get(&engram.id)?, engram.gist.as_ref()?)))
+            .filter(|(engram, _)| engram.traces.iter().any(|t| t.is_living_detail(now)))
+            .filter_map(|(engram, _)| Some(engram.traces.first()?.tokens))
+            .fold(left, TokenCount::saturating_add);
         for engram in self.engrams.values().filter(|engram| engram.is_alive(now)) {
             for trace in &engram.traces {
                 let could_wake = (trace.is_gist() || trace.is_living_detail(now))
@@ -563,6 +572,7 @@ impl Shadow<'_> {
                     && expected
                         .get(&trace.id)
                         .is_some_and(|chance| *chance > least);
+                let left = if trace.is_gist() { left } else { to_details };
                 if could_wake && trace.tokens <= left {
                     return Err(DisagreementKind::LeftOut {
                         trace: trace.id.clone(),

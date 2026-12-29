@@ -42,29 +42,46 @@ fn old_engram_costs_fewer_tokens_and_says_how_much_is_silent() -> TestResult {
 #[test]
 fn waking_stays_within_budget_and_says_what_it_left_out() -> TestResult {
     let (memory, _) = memory_of(dinner()?)?;
+    // How many details woke, and whether the gist did. It gets what they leave.
     let counts = [
         (3, None),
-        (4, Some(0)),
-        (13, Some(0)),
-        (14, Some(1)),
-        (23, Some(1)),
-        (24, Some(2)),
-        (44, Some(4)),
+        (4, Some((0, true))),
+        (9, Some((0, true))),
+        (10, Some((1, false))),
+        (14, Some((1, true))),
+        (20, Some((2, false))),
+        (40, Some((4, false))),
+        (44, Some((4, true))),
     ];
     for (budget, expected) in counts {
         let budget = TokenCount::new(budget);
         let woken = memory.wake(day(0)?, &embedding(ALONG)?, budget)?;
-        let details = woken
-            .engrams()
-            .first()
-            .map(|engram| (engram.details.len(), engram.left_out));
-        let expected = match expected {
-            Some(count) => Some((count, 4 - u16::try_from(count)?)),
-            None => None,
-        };
-        assert_eq!(details, expected, "with {budget}");
+        let engram = woken.engrams().first();
+        let seen = engram.map(|engram| (engram.details.len(), engram.gist.is_some()));
+        assert_eq!(seen, expected, "with {budget}");
+        if let Some(engram) = engram {
+            assert_eq!(engram.details.len() + usize::from(engram.left_out), 4);
+        }
         assert!(woken.tokens() <= budget);
     }
+    Ok(())
+}
+
+/// Nothing else is left of the old engram, so its gist is worth as much as a
+/// detail that matches less.
+#[test]
+fn gist_with_only_silent_details_does_not_wait() -> TestResult {
+    let mut memory = empty(rules()?)?;
+    let old = engram_about(trace("old", 16.0)?, [trace("soon silent", 1.0)?])?;
+    form(&mut memory, day(0)?, 1, old)?;
+    let further = trace_towards("further", 1.0, [1.0, 0.5])?;
+    let gist = trace_towards("new", 1.0, [1.0, 0.5])?;
+    form(&mut memory, day(20)?, 2, engram_about(gist, [further])?)?;
+
+    let woken = memory.wake(day(20)?, &embedding(ALONG)?, TokenCount::new(10))?;
+
+    let texts: Vec<_> = woken.traces().map(|trace| trace.text().as_str()).collect();
+    assert_eq!(texts, vec!["old"]);
     Ok(())
 }
 
@@ -150,7 +167,7 @@ fn tight_budget_goes_to_the_better_match() -> TestResult {
         let gist = trace_towards(text, 1.0, direction)?;
         form(&mut memory, day(days)?, 1, engram_about(gist, [detail])?)?;
     }
-    let woken = memory.wake(day(1)?, &embedding(ALONG)?, TokenCount::new(20))?;
+    let woken = memory.wake(day(1)?, &embedding(ALONG)?, TokenCount::new(10))?;
     assert_eq!(texts(&woken), vec!["closer"]);
     Ok(())
 }
@@ -190,7 +207,7 @@ fn equal_matches_go_to_the_oldest_engram() -> TestResult {
         let new = engram_about(trace(text, 1.0)?, [trace(text, 1.0)?])?;
         form(&mut memory, day(days)?, 9, new)?;
     }
-    let woken = memory.wake(day(2)?, &embedding(ALONG)?, TokenCount::new(40))?;
+    let woken = memory.wake(day(2)?, &embedding(ALONG)?, TokenCount::new(20))?;
     assert_eq!(texts(&woken), vec!["first", "second"]);
     Ok(())
 }

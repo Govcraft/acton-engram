@@ -13,6 +13,8 @@ pub struct Candidate<'memory> {
     pub number: TraceNumber,
     pub probability: Probability,
     pub tokens: TokenCount,
+    /// Whether it only gets what the others leave.
+    pub waits: bool,
 }
 
 impl Candidate<'_> {
@@ -22,11 +24,11 @@ impl Candidate<'_> {
         self.probability.as_f64() / libm::pow(tokens, thrift)
     }
 
-    /// Best value first. Equal values go by ID, so the oldest comes first.
+    /// Those that wait come last, and otherwise the best value first. Equal values go by ID, so the oldest comes first.
     fn best_first(&self, other: &Self, thrift: f64) -> Ordering {
-        other
-            .value(thrift)
-            .total_cmp(&self.value(thrift))
+        self.waits
+            .cmp(&other.waits)
+            .then_with(|| other.value(thrift).total_cmp(&self.value(thrift)))
             .then_with(|| self.engram.cmp(other.engram))
             .then_with(|| self.number.cmp(&other.number))
     }
@@ -34,8 +36,8 @@ impl Candidate<'_> {
 
 /// Chooses the most valuable traces for this `thrift`, until no more fit.
 ///
-/// A gist is chosen like any other trace. A trace that doesn't fit is passed
-/// over, so a smaller one can still use what is left.
+/// A trace that doesn't fit is passed over, so a smaller one can still use what
+/// is left.
 pub fn within_budget(
     mut candidates: Vec<Candidate<'_>>,
     budget: TokenCount,

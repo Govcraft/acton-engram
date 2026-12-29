@@ -34,6 +34,21 @@ Last row minus similarity plus keywords, with 95% ranges: questions +2.7 [0.8, 4
 
 Links between keywords that are learned from use add +0.7 [-0.3, 1.7] at 120 tokens and lose 1.1 [0.1, 2.3] at 50, against the fourth row. Letting them fade changes nothing at 120 tokens. So here, keyword links that learn and fade don't beat fixed ones.
 
+## The crate, step by step
+
+The crate itself, on the first test's data with the first test's settings (`crate_steps.py`, scores in `crate_steps.txt`). It is the share of needed details found, and the last column compares the newest crate with the recipe, with its 95% range. The rules were changed after seeing these data, so this shows what each change does and doesn't prove a gain.
+
+| Data, tokens | First test | A gist has to earn its place | Details choose first | Plain search | SurrealDB's recipe | Against the recipe |
+|---|---|---|---|---|---|---|
+| Real chats, 120 | 34.5% | 38.7% | **44.5%** | 43.7% | 45.5% | −1.0 [−1.9, −0.1] |
+| Real chats, 50 | 16.5% | 22.0% | **27.1%** | 27.3% | 28.4% | −1.3 [−2.1, −0.5] |
+| LoCoMo, 500 | 67.9% | 69.7% | **69.9%** | 69.9% | 72.2% | −2.3 [−4.2, −0.5] |
+| LoCoMo, 200 | 52.6% | 54.8% | **55.0%** | 55.6% | 57.8% | −2.8 [−5.6, +0.5] |
+| Hints, 500 | 22.2% | 22.6% | **23.1%** | 19.1% | 26.4% | −3.4 [−6.8, −0.1] |
+| Hints, 200 | 18.5% | 19.3% | **19.7%** | 15.8% | 17.1% | +2.6 [−0.5, +5.9] |
+
+What it finds more, it pays for with more details that weren't needed: 8.7 for each message in real chats at 120 tokens, against 5.2 in the first test. Its budget is the same. The gap to the recipe that is left is about what keyword search is worth, and the crate has none yet.
+
 ## Limits
 
 - Only seven conversations are scored on LoCoMo. The ranges draw conversations again and then cues, and are rough with so few.
@@ -43,4 +58,4 @@ Links between keywords that are learned from use add +0.7 [-0.3, 1.7] at 120 tok
 
 ## Running it
 
-These are prototypes, kept as they ran. They read the work folder of [the first test](../../2026-12-28-associations/) at `/tmp/assoc`, and keep their own files in `/tmp/ll`. Order: `texts.py`, then `fair.py`, `gate.py`, `joint.py`, `jointrun.py`, `jointdiff.py`; for the chats `wtext.py`, `wprep.py`, `wrun.py`, `wdiff.py`. `wprep.py` and `wrun.py` need the texts of WildChat's tuning part, which aren't in this repository. The `.txt` files hold the output of each run.
+These are prototypes, kept as they ran. They read the work folder of [the first test](../../2026-12-28-associations/) at `/tmp/assoc`, and keep their own files in `/tmp/ll`. Order: `texts.py`, then `fair.py`, `gate.py`, `joint.py`, `jointrun.py`, `jointdiff.py`; for the chats `wtext.py`, `wprep.py`, `wrun.py`, `wdiff.py`. `wprep.py` and `wrun.py` need the texts of WildChat's tuning part, which aren't in this repository. The `.txt` files hold the output of each run. `crate_steps.py <data set> <engram-replay program>` scores a build of the crate.
