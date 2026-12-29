@@ -1,0 +1,111 @@
+{
+  "clone": {
+    "repository": "github.com/Govcraft/engram",
+    "branch": "claude/project-thread-4q6bfe",
+    "commit": "e6bbc1f271252e7b5c2532e0e8d078be16a0c672",
+    "tree_clean": true,
+    "associate_py_sha256": "71503f54d87ebbb8aec215aba6a7be213fda4f195fd720b8b1101d7c5b5ad1a6"
+  },
+  "command": "uv run experiments/2026-12-29-second-shape/associate.py --server http://127.0.0.1:18892 --work <temp>/work --out <temp>/associations.jsonl [--limit 20 for the trial]",
+  "model": {
+    "file": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+    "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f",
+    "quantization": "Q4_K_M (server reports 'Q4_K - Medium')"
+  },
+  "server": {
+    "program": "llama.cpp llama-server",
+    "version": "1.1.1-dev (build 0, commit unknown), built with GNU 16.2.1 for Linux x86_64",
+    "binary_sha256": "24797a9c993b68c681cbd1b891abf248ec702b8bda2041d65b630c2df3f5397c",
+    "options": [
+      "-m",
+      "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+      "--lora-scaled",
+      "writing.gguf:0",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18892",
+      "-ngl",
+      "99",
+      "-c",
+      "131072",
+      "-np",
+      "6",
+      "--kv-unified",
+      "--reasoning",
+      "off",
+      "--jinja",
+      "--chat-template-file",
+      "gemma4-chat-template.jinja",
+      "--top-k",
+      "64",
+      "--alias",
+      "gemma4-communication",
+      "--mmproj",
+      "mmproj-F16.gguf",
+      "--no-mmproj-offload"
+    ],
+    "started": "2026-12-27T16:38:44-06:00",
+    "chat_template_sha256": "f569559d8868b12e484924833f021d644f0c26445d759437df62a5b9b174d3a2",
+    "note": "Already running for other work; used as it was, not started, changed or stopped by this run. 6 slots sharing 131072 tokens; this run sent 4 requests at a time and nothing else used the server during the full run.",
+    "lora": {
+      "file": "writing.gguf",
+      "scale": 0,
+      "note": "A writing adapter, loaded at scale 0, so not applied. The scale was read from the server before and after the run."
+    }
+  },
+  "gpu": {
+    "name": "NVIDIA RTX PRO 5000 Blackwell Generation Laptop GPU",
+    "driver": "615.78.08"
+  },
+  "times": {
+    "trial_start": "2026-12-28T21:11:56-06:00",
+    "trial_end": "2026-12-28T21:12:25-06:00",
+    "full_start": "2026-12-28T21:12:53-06:00",
+    "full_end": "2026-12-28T21:54:02-06:00",
+    "script_seconds": {
+      "trial": 23,
+      "full": 2468
+    }
+  },
+  "tokens": {
+    "source": "per-request lines in the server's log; prompt = tokens in the slot at the end, minus generated, plus one (the last generated token is not counted in the slot; checked against one reply that reported its own usage)",
+    "trial": {
+      "requests": 20,
+      "prompt": 9512,
+      "completion": 3791,
+      "prompt_evaluated_not_from_cache": 9065
+    },
+    "full": {
+      "requests": 1474,
+      "prompt": 583033,
+      "completion": 223495,
+      "prompt_evaluated_not_from_cache": 527706
+    },
+    "total": {
+      "prompt": 592545,
+      "completion": 227286
+    }
+  },
+  "output": {
+    "file": "associations.jsonl",
+    "sha256": "1637092fc99acdf11dbe6aad0985f4788e7d13fe485c3b663f04556ba424a733",
+    "lines": 1494,
+    "trial_lines": 20,
+    "failed": 0,
+    "finish_stop": 1494,
+    "empty_lists": 117,
+    "associations": 7474
+  },
+  "notes": [
+    "The trial's 20 lines are the first 20 lines of the file; the full run carried on from them.",
+    "Local paths are cut to file names in this copy of the record."
+  ],
+  "repeats": {
+    "asked_again": 1,
+    "temperature": 0,
+    "different_weights": "at least 2",
+    "different_phrasings": "at least 2",
+    "note": "One engram from the trial was asked again by hand and compared with its line in the file. Only part of the second reply was compared, so the counts are lower limits. The run does not repeat exactly, probably because the server batches several requests together. The second reply is not in the file and had no reasoning text."
+  }
+}
