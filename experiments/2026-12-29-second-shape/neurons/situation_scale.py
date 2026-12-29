@@ -2,11 +2,13 @@
 
 usage: situation_scale.py <associations.jsonl> <work folder> [--server <llama-server> <harrier.gguf> options...]
 
-`written_links.py` judged situations with a scale that nobody had fitted, and a
-far more generous one than traces get: at 2 spreads above the rivals, a
-situation counted for 0.88 and a trace for 0.08. This fits the two numbers of
-that scale on conversations 0 to 2, and scores them on conversations 3 to 9.
+`written_links.py` judged situations on the scale that had been fitted to
+memories. This fits the two numbers of that scale to situations, on
+conversations 0 to 2, and scores them on conversations 3 to 9.
 Everything else is as it was there. Embeddings are kept in the work folder.
+
+The run of 2026-12-29 called "slope 1, middle 0" "the old scale", because its
+author had misread which one the earlier script used. The numbers are the same.
 """
 import sys,collections,pickle,numpy as np
 from scipy.optimize import minimize
@@ -64,7 +66,7 @@ if __name__=='__main__':
     stem=dict(zip([*stored,*cues],first.stemmed([*stored,*cues])));print(len(phrases),'situations,',len(stored),'texts,',len(cues),'cues')
     rows={(s,part,kind):list(cued(by,some,kind,vec,stem,prompt)) for s,(by,_) in both.items() for part,some in(('0 to 2',memories[:3]),('3 to 9',memories[3:])) for kind in('questions','hints')}
     fit,now,before,nothing=fitted([rows[False,'0 to 2',k] for k in('questions','hints')])
-    print(f'fitted on conversations 0 to 2: slope {fit[0]:.3f}, middle {fit[1]:.3f}; cost {now:.3f}, with the old scale {before:.3f}, with nothing written {nothing:.3f}')
-    scales={'the old scale':(1,0,1,1),"the traces' scale":(*OWN,1,1),'fitted':fit,'fitted, all weights equal':(*fit[:2],0,.6),'fitted, weights squared':(*fit[:2],2,1)}
+    print(f'fitted on conversations 0 to 2: slope {fit[0]:.3f}, middle {fit[1]:.3f}; cost {now:.3f}, at slope 1 and middle 0 {before:.3f}, with nothing written {nothing:.3f}')
+    scales={'slope 1, middle 0':(1,0,1,1),"the traces' scale":(*OWN,1,1),'fitted':fit,'fitted, all weights equal':(*fit[:2],0,.6),'fitted, weights squared':(*fit[:2],2,1)}
     for m in(1,2,3):scales[f'slope 1.106, middle {m}']=(OWN[0],m,1,1)
     for (s,part,kind),r in rows.items():W.table(f"{'SHUFFLED' if s else 'AS WRITTEN'}, conversations {part}, {kind}",*score(r,scales))
