@@ -1,5 +1,12 @@
 # Result: associations help where similarity fails, but the engram loses more by paying for gists
 
+> **Corrected on 2026-12-29.** Two things on this page about LoCoMo-Plus, the hints, are misleading.
+>
+> - **Associations didn't find more hints. They brought back more of each hint that similarity had already found.** Every detail of a hint's engram counts as needed there, so once one wakes, waking the others scores points. Counting whether any of a hint was found, waking that spreads inside an engram finds slightly fewer: 53.4% against 55.9% at 500 tokens, and 43.1% against 45.1% at 200, both without the cut-off below.
+> - **Plain search was held back by our cut-off, and the recipe wasn't.** Everything below a probability of 0.001 stayed silent, except in the recipe. Without that cut-off, plain search finds 34.3% and 26.8% of the hints' details, and not 19.1% and 15.8%. That is more than the recipe's 26.4% and 17.1%. For LoCoMo's questions it makes no real difference (70.2% and 55.8%).
+>
+> The text below is as it was. The scripts are `plain1.py`, `plain2.py` and `anyhit.py` in [the next exploration](../2026-12-29-second-shape/neurons/README.md).
+
 Associations found more of the hints that don't resemble the message that needs them. On ordinary questions about the past they made no clear difference. In real chats every part of the engram except fading helped at the same number of tokens, but with a limit on wrong wakes associations found fewer.
 
 As built, the engram finds fewer needed details than SurrealDB's recipe on all three sets at the larger token budget, and at the smaller one on all but LoCoMo-Plus, where there is no clear difference. It finds fewer than plain similarity search on two of the three. The main cause is that an engram has to show its gist whenever any part of it wakes. In real chats those tokens cost 14 points, about twice what the other parts gain.

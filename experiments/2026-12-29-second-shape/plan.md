@@ -95,13 +95,17 @@ The first two are needed for a result. InMind ([arXiv:2607.24368](https://arxiv.
 
 ### Details, fixed on 2026-12-29 before any of this data was downloaded
 
-**Memories.** For LongMemEval, one memory for each question: the sessions of its history in order, six messages to an engram, one detail for each message, as for LoCoMo. A message longer than 60 tokens is split at the ends of sentences into details of up to 60 tokens. If the message is marked as needed, all of its parts count as needed, and the score is the share of needed messages of which at least one part wakes. Abstention questions have nothing to find and are left out. WildChat is prepared exactly as in the first test.
+**Memories.** For LongMemEval, one memory for each question: the sessions of its history in order, six messages to an engram, one detail for each message, as for LoCoMo. A message longer than 60 tokens is split at the ends of sentences into details of up to 60 tokens. If a message is marked as needed, all of its parts count as needed, and the score is the share of needed messages of which at least one part wakes. Abstention questions have nothing to find and are left out. WildChat is prepared exactly as in the first test.
+
+**Changed on 2026-12-29, after counting the data's sizes and before scoring anything:** only what the person said is stored, not the assistant's answers. The answers hold 26 million words against 4 million, and the embedding model would need about half a day for them on our computer. So the 56 questions about what the assistant said have nothing to find and are left out. An engram is then up to six of the person's messages from one session. This matches the real chats, whose details also come only from what people typed. It says nothing about remembering the assistant's own words.
 
 **Main measures.** All are the share of needed details found, at 500 tokens for LongMemEval and 120 for WildChat:
 
 1. LongMemEval, all question types except preferences
 2. **LongMemEval, preference questions.** They ask for advice without saying that a remark from long ago matters, which is the allergy problem. There are only about 30, so the range will be wide
 3. WildChat, later people
+
+**Added on 2026-12-29, before anything was scored:** for each measure we also count how often anything needed was found at all. On LoCoMo-Plus, links brought back more of the hints that similarity had found but found no more hints, and the first score hid that. A gain that shows only in the first score is described that way. The rivals also have no cut-off, because ours had held plain search back.
 
 InMind becomes a fourth if we get it. Smaller budgets, 200 and 50 tokens, and the search at about 2 wrong wakes are reported too.
 
