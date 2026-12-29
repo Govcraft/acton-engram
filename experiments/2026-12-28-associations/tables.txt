@@ -1,0 +1,139 @@
+
+## wildchat-test
+
+| Version | Found, 120 | Found, 50 | Wrong, 120 | Wrong, 50 | Held | Found, quiet | Wrong, quiet |
+|---|---|---|---|---|---|---|---|
+| fading | 34.5 | 16.5 | 5.22 | 1.94 | 275 | 16.3 | 2.04 |
+| full-credit | 22.1 | 10.5 | 5.42 | 2.00 | 281 | 14.9 | 2.09 |
+| graph | 35.5 | 17.7 | 5.01 | 1.84 | 637 | 16.3 | 2.07 |
+| graph-free-gists | 47.0 | 28.9 | 9.14 | 4.14 | 627 | 13.0 | 2.12 |
+| keywords | 36.1 | 17.6 | 5.26 | 1.95 | 274 | 15.7 | 2.13 |
+| no-associations | 30.7 | 14.6 | 3.96 | 1.48 | 276 | 18.7 | 1.97 |
+| plain | 43.7 | 27.3 | 9.22 | 4.16 | 630 | 11.4 | 2.05 |
+| recipe | 45.5 | 28.4 | 8.02 | 3.45 | 625 | 21.9 | 1.81 |
+| similarity | 29.3 | 14.0 | 3.89 | 1.47 | 643 | 17.4 | 2.02 |
+| similarity-free-gists | 43.7 | 27.3 | 9.22 | 4.16 | 630 | 11.4 | 2.05 |
+| strength | 35.9 | 17.3 | 5.39 | 2.02 | 637 | 16.1 | 2.12 |
+| use | 33.8 | 16.2 | 5.41 | 2.02 | 638 | 15.5 | 2.10 |
+| whole-free-gists | 44.5 | 27.1 | 8.74 | 4.02 | 272 | 14.0 | 2.09 |
+| within | 33.4 | 16.1 | 5.40 | 2.02 | 639 | 15.4 | 2.10 |
+
+| Compared | 120 tokens | 50 tokens | Quiet |
+|---|---|---|---|
+| similarity against plain | -14.4 (-15.1 to -13.8) | -13.3 (-14.0 to -12.6) | +6.0 (+5.4 to +6.7) |
+| within against similarity | +4.2 (+3.5 to +4.9) | +2.1 (+1.6 to +2.7) | -2.0 (-2.7 to -1.3) |
+| use against within | +0.3 (+0.2 to +0.5) | +0.1 (+0.0 to +0.1) | +0.1 (+0.0 to +0.1) |
+| strength against use | +2.1 (+1.8 to +2.5) | +1.1 (+0.9 to +1.4) | +0.6 (+0.4 to +0.9) |
+| fading against strength | -1.4 (-1.9 to -1.0) | -0.8 (-1.2 to -0.4) | +0.1 (-0.4 to +0.6) |
+| fading against plain | -9.2 (-10.0 to -8.4) | -10.8 (-11.5 to -10.0) | +4.9 (+4.1 to +5.7) |
+| fading against graph | -1.0 (-1.7 to -0.4) | -1.2 (-1.7 to -0.7) | -0.0 (-0.6 to +0.5) |
+| fading against recipe | -11.0 (-11.9 to -10.1) | -11.9 (-12.7 to -11.1) | -5.7 (-6.7 to -4.7) |
+| fading against no-associations | +3.8 (+3.2 to +4.4) | +1.9 (+1.3 to +2.4) | -2.5 (-3.2 to -1.8) |
+| fading against full-credit | +12.4 (+11.4 to +13.4) | +6.0 (+5.3 to +6.8) | +1.4 (+0.9 to +2.0) |
+| within against plain | -10.2 (-11.0 to -9.4) | -11.2 (-11.9 to -10.4) | +4.1 (+3.4 to +4.7) |
+| within against graph | -2.1 (-2.6 to -1.5) | -1.6 (-2.1 to -1.1) | -0.9 (-1.3 to -0.5) |
+| within against recipe | -12.0 (-12.9 to -11.2) | -12.2 (-13.1 to -11.4) | -6.5 (-7.5 to -5.5) |
+| similarity-free-gists against plain | +0.0 (+0.0 to +0.0) | +0.0 (+0.0 to +0.0) | +0.0 (+0.0 to +0.0) |
+| whole-free-gists against similarity-free-gists | +0.8 (+0.0 to +1.6) | -0.2 (-0.8 to +0.5) | +2.6 (+1.9 to +3.3) |
+| whole-free-gists against plain | +0.8 (+0.0 to +1.6) | -0.2 (-0.8 to +0.5) | +2.6 (+1.9 to +3.3) |
+| whole-free-gists against graph-free-gists | -2.5 (-3.2 to -1.8) | -1.7 (-2.3 to -1.1) | +1.0 (+0.4 to +1.6) |
+| whole-free-gists against recipe | -1.0 (-1.9 to -0.1) | -1.2 (-2.0 to -0.5) | -8.0 (-9.0 to -6.9) |
+| keywords against fading | +1.6 (+1.1 to +2.1) | +1.1 (+0.7 to +1.5) | -0.6 (-1.1 to -0.1) |
+
+## locomo-test
+
+| Version | Found, 500 | Found, 200 | Wrong, 500 | Wrong, 200 | Held | Found, quiet | Wrong, quiet |
+|---|---|---|---|---|---|---|---|
+| graph | 70.1 | 54.6 | 9.30 | 3.40 | 634 | 37.5 | 2.22 |
+| graph-free-gists | 72.1 | 58.1 | 11.38 | 4.54 | 634 | 36.9 | 2.16 |
+| keywords | 67.1 | 51.8 | 11.74 | 4.38 | 634 | 52.4 | 6.11 |
+| plain | 69.9 | 55.6 | 10.81 | 4.37 | 634 | 38.7 | 2.19 |
+| recipe | 72.2 | 57.8 | 11.97 | 4.63 | 634 | 52.2 | 1.99 |
+| similarity | 67.3 | 52.2 | 8.22 | 3.03 | 634 | 38.9 | 2.12 |
+| similarity-free-gists | 69.9 | 55.6 | 10.81 | 4.37 | 634 | 38.7 | 2.19 |
+| whole-free-gists | 69.9 | 55.0 | 11.55 | 4.65 | 634 | 36.5 | 2.28 |
+| within | 67.9 | 52.6 | 9.48 | 3.46 | 634 | 37.4 | 2.36 |
+
+| Compared | 500 tokens | 200 tokens | Quiet |
+|---|---|---|---|
+| similarity against plain | -2.6 (-3.3 to -1.6) | -3.3 (-4.6 to -2.3) | +0.1 (-0.2 to +0.4) |
+| within against similarity | +0.6 (+0.1 to +1.1) | +0.4 (-0.4 to +1.2) | -1.5 (-2.3 to -0.8) |
+| within against plain | -2.0 (-2.8 to -1.0) | -3.0 (-4.5 to -1.7) | -1.4 (-2.4 to -0.5) |
+| within against graph | -2.2 (-2.6 to -1.8) | -2.0 (-3.3 to -0.3) | -0.1 (-0.6 to +0.5) |
+| within against recipe | -4.3 (-6.0 to -2.5) | -5.2 (-7.9 to -2.4) | -14.9 (-18.4 to -10.1) |
+| similarity-free-gists against plain | +0.0 (+0.0 to +0.0) | +0.0 (+0.0 to +0.0) | +0.0 (+0.0 to +0.0) |
+| whole-free-gists against similarity-free-gists | +0.0 (-0.8 to +0.9) | -0.6 (-1.2 to +0.1) | -2.2 (-3.3 to -1.1) |
+| whole-free-gists against plain | +0.0 (-0.8 to +0.9) | -0.6 (-1.2 to +0.1) | -2.2 (-3.3 to -1.1) |
+| whole-free-gists against graph-free-gists | -2.2 (-2.9 to -1.5) | -3.0 (-4.3 to -1.6) | -0.4 (-1.1 to +0.2) |
+| whole-free-gists against recipe | -2.3 (-4.2 to -0.5) | -2.8 (-5.6 to +0.5) | -15.7 (-19.2 to -11.1) |
+| keywords against within | -0.8 (-3.1 to +1.7) | -0.8 (-2.4 to +1.1) | +15.0 (+12.7 to +17.2) |
+
+## plus
+
+| Version | Found, 500 | Found, 200 | Wrong, 500 | Wrong, 200 | Held | Found, quiet | Wrong, quiet |
+|---|---|---|---|---|---|---|---|
+| graph | 25.2 | 21.4 | 5.06 | 2.34 | 590 | 0.0 | 0.03 |
+| graph-free-gists | 26.6 | 21.6 | 5.77 | 2.82 | 590 | 0.0 | 0.03 |
+| keywords | 18.6 | 15.1 | 5.85 | 2.62 | 590 | 0.0 | 0.01 |
+| plain | 19.1 | 15.8 | 5.55 | 2.74 | 590 | 0.0 | 0.03 |
+| recipe | 26.4 | 17.1 | 10.49 | 4.21 | 590 | 2.0 | 1.14 |
+| similarity | 18.1 | 14.8 | 4.76 | 2.24 | 590 | 0.0 | 0.03 |
+| similarity-free-gists | 19.1 | 15.8 | 5.55 | 2.74 | 590 | 0.0 | 0.03 |
+| whole-free-gists | 23.1 | 19.7 | 5.91 | 2.83 | 590 | 0.0 | 0.02 |
+| within | 22.2 | 18.5 | 5.16 | 2.36 | 590 | 0.0 | 0.03 |
+
+| Compared | 500 tokens | 200 tokens | Quiet |
+|---|---|---|---|
+| similarity against plain | -1.0 (-2.0 to +0.0) | -1.0 (-2.2 to +0.1) | +0.0 (+0.0 to +0.0) |
+| within against similarity | +4.1 (+3.0 to +5.2) | +3.6 (+2.6 to +4.5) | +0.0 (+0.0 to +0.0) |
+| within against plain | +3.1 (+1.9 to +4.4) | +2.6 (+0.9 to +4.2) | +0.0 (+0.0 to +0.0) |
+| within against graph | -3.0 (-4.0 to -2.1) | -3.0 (-3.9 to -2.2) | +0.0 (+0.0 to +0.0) |
+| within against recipe | -4.2 (-7.5 to -1.2) | +1.4 (-1.6 to +4.5) | -2.0 (-3.4 to -0.8) |
+| similarity-free-gists against plain | +0.0 (+0.0 to +0.0) | +0.0 (+0.0 to +0.0) | +0.0 (+0.0 to +0.0) |
+| whole-free-gists against similarity-free-gists | +4.0 (+2.9 to +5.0) | +3.9 (+2.5 to +5.4) | +0.0 (+0.0 to +0.0) |
+| whole-free-gists against plain | +4.0 (+2.9 to +5.0) | +3.9 (+2.5 to +5.4) | +0.0 (+0.0 to +0.0) |
+| whole-free-gists against graph-free-gists | -3.5 (-4.2 to -2.7) | -1.9 (-3.4 to -0.5) | +0.0 (+0.0 to +0.0) |
+| whole-free-gists against recipe | -3.4 (-6.8 to -0.1) | +2.6 (-0.5 to +5.9) | -2.0 (-3.4 to -0.8) |
+| keywords against within | -3.6 (-6.2 to -1.2) | -3.4 (-5.5 to -1.4) | +0.0 (+0.0 to +0.0) |
+
+within against random links: +4.6 (+3.3 to +6.0), +2.7 (+1.3 to +4.3)
+
+related stories, of 12:
+  graph: 2 found [7, 12], 0.4 wrong
+  graph-free-gists: 2 found [7, 12], 0.4 wrong
+  graph-free-gists-quiet: 0 found [], 0.0 wrong
+  graph-quiet: 0 found [], 0.0 wrong
+  keywords: 1 found [7], 0.8 wrong
+  keywords-quiet: 0 found [], 0.0 wrong
+  plain: 0 found [], 0.1 wrong
+  plain-quiet: 0 found [], 0.0 wrong
+  recipe: 6 found [2, 3, 4, 8, 9, 12], 8.4 wrong
+  recipe-quiet: 2 found [2, 9], 2.7 wrong
+  similarity: 0 found [], 0.1 wrong
+  similarity-free-gists: 0 found [], 0.1 wrong
+  similarity-free-gists-quiet: 0 found [], 0.0 wrong
+  similarity-quiet: 0 found [], 0.0 wrong
+  whole-free-gists: 2 found [7, 12], 0.4 wrong
+  whole-free-gists-quiet: 0 found [], 0.0 wrong
+  within: 2 found [7, 12], 0.4 wrong
+  within-quiet: 0 found [], 0.0 wrong
+
+unrelated stories, of 12:
+  graph: 0 found [], 0.3 wrong
+  graph-free-gists: 0 found [], 0.3 wrong
+  graph-free-gists-quiet: 0 found [], 0.0 wrong
+  graph-quiet: 0 found [], 0.0 wrong
+  keywords: 0 found [], 1.0 wrong
+  keywords-quiet: 0 found [], 0.0 wrong
+  plain: 0 found [], 0.1 wrong
+  plain-quiet: 0 found [], 0.0 wrong
+  recipe: 5 found [2, 4, 8, 9, 12], 8.5 wrong
+  recipe-quiet: 2 found [2, 9], 2.7 wrong
+  similarity: 0 found [], 0.1 wrong
+  similarity-free-gists: 0 found [], 0.1 wrong
+  similarity-free-gists-quiet: 0 found [], 0.0 wrong
+  similarity-quiet: 0 found [], 0.0 wrong
+  whole-free-gists: 0 found [], 0.3 wrong
+  whole-free-gists-quiet: 0 found [], 0.0 wrong
+  within: 0 found [], 0.3 wrong
+  within-quiet: 0 found [], 0.0 wrong

@@ -1,0 +1,82 @@
+
+related stories without a least probability, 60 tokens:
+  plain: 7 found [2, 3, 5, 8, 9, 10, 12], 9.0 wrong
+  similarity: 4 found [8, 9, 10, 12], 3.7 wrong
+  within: 9 found [3, 4, 5, 6, 7, 8, 9, 10, 12], 4.9 wrong
+  graph: 10 found [2, 3, 4, 5, 6, 7, 8, 9, 10, 12], 5.2 wrong
+  recipe: 6 found [2, 3, 4, 8, 9, 12], 8.4 wrong
+  whole-free-gists: 10 found [3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 8.8 wrong
+  graph-free-gists: 12 found [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 8.4 wrong
+  within-link-0.5: 11 found [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 5.7 wrong
+  within-link-0.75: 12 found [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 6.0 wrong
+  within-link-0.95: 11 found [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 6.2 wrong
+
+unrelated stories without a least probability, 60 tokens:
+  plain: 6 found [3, 5, 8, 9, 10, 12], 8.8 wrong
+  similarity: 3 found [8, 9, 12], 3.7 wrong
+  within: 3 found [8, 9, 12], 5.2 wrong
+  graph: 3 found [8, 9, 12], 5.2 wrong
+  recipe: 5 found [2, 4, 8, 9, 12], 8.5 wrong
+  whole-free-gists: 3 found [8, 9, 12], 8.8 wrong
+  graph-free-gists: 4 found [8, 9, 10, 12], 8.8 wrong
+  within-link-0.5: 3 found [8, 9, 12], 6.1 wrong
+  within-link-0.75: 3 found [8, 9, 12], 6.7 wrong
+  within-link-0.95: 3 found [8, 9, 12], 6.8 wrong
+
+LoCoMo-Plus without a least probability, 500 and 200 tokens:
+  plain: found 34.3 26.8, wrong 10.5 4.5
+  similarity: found 31.3 23.7, wrong 8.2 3.2
+  within: found 37.4 27.4, wrong 8.7 3.4
+  graph: found 41.8 33.3, wrong 8.7 3.3
+  recipe: found 26.4 17.1, wrong 10.5 4.2
+  whole-free-gists: found 40.8 31.5, wrong 10.8 4.6
+  graph-free-gists: found 44.8 37.2, wrong 10.8 4.5
+  within-link-0.5: found 35.7 27.7, wrong 9.7 3.7
+  within-link-0.75: found 32.7 25.3, wrong 10.7 3.9
+  within-link-0.95: found 29.9 23.9, wrong 11.1 4.1
+  similarity against plain: -3.0 (-5.4 to -0.9), -3.1 (-4.7 to -1.6)
+  within against similarity: +6.1 (+3.8 to +8.2), +3.7 (+1.6 to +5.9)
+  within against plain: +3.1 (-0.4 to +6.4), +0.6 (-1.4 to +2.8)
+  within against recipe: +11.0 (+8.0 to +13.9), +10.3 (+7.1 to +13.2)
+  within against graph: -4.4 (-5.5 to -3.2), -5.9 (-8.4 to -3.6)
+  whole-free-gists against plain: +6.5 (+4.2 to +8.5), +4.7 (+2.6 to +6.6)
+  whole-free-gists against recipe: +14.3 (+12.1 to +16.6), +14.5 (+11.4 to +17.2)
+  whole-free-gists against graph-free-gists: -4.0 (-5.6 to -2.4), -5.6 (-8.0 to -3.4)
+
+LoCoMo's test part without a least probability, 500 and 200 tokens:
+  plain: found 70.2 55.8, wrong 11.2 4.6
+  similarity: found 67.7 52.5, wrong 8.3 3.1
+  within: found 68.2 52.8, wrong 9.5 3.5
+  graph: found 70.4 54.7, wrong 9.3 3.4
+  recipe: found 72.2 57.8, wrong 12.0 4.6
+  whole-free-gists: found 70.2 55.2, wrong 11.7 4.8
+  graph-free-gists: found 72.1 58.6, wrong 11.6 4.7
+  within-link-0.5: found 66.3 50.6, wrong 10.4 3.8
+  within-link-0.75: found 64.0 46.8, wrong 10.9 4.0
+  within-link-0.95: found 62.6 44.1, wrong 11.2 4.2
+
+Each conversation's own rare words, LoCoMo's tuning part, share 0.25:
+  plain-keywords-0.25: found 76.0 62.7, wrong 11.1 4.6
+  engram-keywords-0.25: found 74.7 59.5, wrong 10.0 3.7
+
+Each conversation's own rare words, LoCoMo's tuning part, share 0.5:
+  plain-keywords-0.5: found 69.9 56.2, wrong 12.7 5.4
+  engram-keywords-0.5: found 70.0 52.3, wrong 10.8 4.1
+
+The better share, 0.25, on LoCoMo's test part:
+  plain-keywords-0.25: found 73.0 61.0, wrong 11.7 4.7
+  engram-keywords-0.25: found 73.8 56.8, wrong 10.4 3.9
+  plain-keywords-0.25 against plain: +3.1 (+1.1 to +4.9), +5.4 (+3.1 to +7.5)
+  plain-keywords-0.25 against within: +5.1 (+3.2 to +6.9), +8.4 (+5.8 to +10.9)
+  plain-keywords-0.25 against recipe: +0.8 (-0.1 to +1.6), +3.2 (+2.1 to +4.8)
+  engram-keywords-0.25 against plain: +3.9 (+2.1 to +6.0), +1.2 (-1.5 to +3.7)
+  engram-keywords-0.25 against within: +5.9 (+4.7 to +7.4), +4.2 (+2.0 to +6.3)
+  engram-keywords-0.25 against recipe: +1.6 (-0.1 to +3.6), -1.0 (-3.0 to +1.1)
+
+Plain search on LoCoMo that wakes a fixed number of messages:
+  tuning, 2 messages: found 48.3, wrong 1.44
+  tuning, 3 messages: found 54.7, wrong 2.35
+  tuning, 4 messages: found 59.4, wrong 3.29
+  test, 2 messages: found 45.9, wrong 1.43
+  test, 3 messages: found 51.7, wrong 2.35
+  test, 4 messages: found 56.1, wrong 3.28
