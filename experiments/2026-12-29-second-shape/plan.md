@@ -57,6 +57,20 @@ Version 2 is a rival as much as a version: searching text that a model wrote for
 
 **A control, added before any association had been read.** A stand-in run with four made-up phrases scored up to 37.5% on hints, only because the phrases sat on the first message of each engram, where hints are. So each score is repeated with the phrases shuffled between messages, with counts and weights kept in place. Only the gain over the shuffled run counts as knowledge.
 
+## After that: associations from a background pass, as in sleep
+
+Added on 2026-12-29, before any written association had been scored. People are thought to rework the day's memories during sleep. An agent can do that as an ongoing background process: a model looks at several engrams together and adds, reweights or drops the links between them. Writing at formation sees one engram, so it can't link two.
+
+If associations written at formation beat the shuffled control, the background pass is compared with them at an equal number of tokens spent on writing:
+
+1. written once, at formation
+2. written by the background pass alone
+3. written at formation, then reworked by the background pass
+
+The pass sees only engrams that already exist at that point, never a later question or cue. Which engrams it looks at together is part of its design, and gets written down here before it runs.
+
+For the crate this means that links can arrive after an engram has formed. They come in as plain input, with the time given by the caller, so the crate still calls no model and a saved run replays the same. The actor that owns the memory would run the pass.
+
 ## A fair test
 
 The new rules were chosen after seeing the first test's scores. So that data is used up, and from now on it counts as tuning data. The new versions are judged on data that nothing here has been run on:
