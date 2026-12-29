@@ -67,6 +67,8 @@ Version 2 is a rival as much as a version: searching text that a model wrote for
 
 **A control, added before any association had been read.** A stand-in run with four made-up phrases scored up to 37.5% on hints, only because the phrases sat on the first message of each engram, where hints are. So each score is repeated with the phrases shuffled between messages, with counts and weights kept in place. Only the gain over the shuffled run counts as knowledge.
 
+**The comparison that counts, fixed on 2026-12-29 before any written association was read or scored.** `neurons/written_links.py` scores them under the crate's own rule: a cue wakes a written phrase by how it stands among the 50 best phrases, and what wakes is passed to its message, times the weight. Written associations help if "written, by weight x1.0" finds more than "nothing written" and more than the same run shuffled, on conversations 3 to 9, for hints without a loss on questions. Both "share found" and "found at all" are reported, and the other rows are exploration. This data has been used before, so a gain still needs new data.
+
 ## After that: associations from a background pass, as in sleep
 
 Added on 2026-12-29, before any written association had been scored. People are thought to rework the day's memories during sleep. An agent can do that as an ongoing background process: a model looks at several engrams together and adds, reweights or drops the links between them. Writing at formation sees one engram, so it can't link two.
