@@ -71,6 +71,8 @@ Two settings were chosen on conversations 0 to 2: the strength of the links insi
 
 **Judging meaning and words separately doesn't help.** We also gave a cue two senses, meaning alone and meaning with 15% keywords, each judged against its own rivals, and took the better match. On the tuning conversations this looked good. On the other seven it only traded questions for hints: −0.8 to −3.3 points for questions, and +0.4 to +2.7 for hints that could be chance. So one embedding with both is enough (`senses.py`, `senses_test.py`).
 
+**Hints that add up don't help either.** In the crate, a trace takes the best route to it. We tried letting the chances of its neighbours add up, and letting their drive add up as in a neuron, on the tuning conversations. The best of 13 ways averaged 48.6% over the four scores, against 48.3% for the best route, which is less than chance would give among so many tries. The best route stays (`add_up.py`, `add_up.txt`).
+
 Scripts: `standing_fit.py`, `usual.py`, `joint_crate.py`, `joint_words.py`, `joint_words_score.py`; output in `joint_crate.txt`.
 
 ## Limits
