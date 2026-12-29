@@ -1,0 +1,58 @@
+# Plan: does the engram find more once its two weak rules are gone?
+
+Started on 2026-12-29, after [the first test of associations](../2026-12-28-associations/result.md), and before any of the data below was downloaded. The settings and the exact versions get added, with a date, before anything here is scored.
+
+## Why
+
+The first test found two rules that cost more than associations bring:
+
+1. **An engram that wakes always shows its gist.** In real chats that lost 14 points.
+2. **One fitted curve turns every similarity into a probability.** A similarity of 0.7 means something else for each cue. One cut-off for all of them silenced nearly every detail for requests that resemble nothing in the memory.
+
+It also left a gap to SurrealDB's recipe that these two don't explain.
+
+## What explains the gap to the recipe
+
+Keywords. [`exploration.py`](exploration.py) takes the recipe apart on the tuning data of the first test:
+
+| WildChat, tuning | Found, 120 tokens | Found, 50 tokens |
+|---|---|---|
+| Plain search | 43.8% | 26.0% |
+| The recipe | 46.3% | 27.7% |
+| The recipe without its half-lives | 46.6% | 27.8% |
+| Plain search with keywords in the embedding (share 0.5) | 48.8% | 29.9% |
+
+On LoCoMo's tuning part, plain search with keywords finds 76.0% and 62.7%, and the recipe 75.9% and 60.6%. So the recipe does well because it looks for words as well as meaning. Its decay adds nothing here.
+
+## The two new rules
+
+Also explored, and not settled: [keywords as neurons](neurons/README.md) with links between them.
+
+**A gist earns its place.** It is chosen like any other trace, by its own probability and its own tokens. A detail can wake without it.
+
+**A match is judged against its rivals.** The probability comes from how far a similarity stands out from those of the 50 most similar traces for the same cue, in units of their spread. This is what plain search finds when its cut-off gives 2 wrong wakes for each message on LoCoMo's tuning part, and the same cut-off is used everywhere:
+
+| Judged by | LoCoMo, tuning | WildChat, tuning | LoCoMo, test | LoCoMo-Plus |
+|---|---|---|---|---|
+| Similarity itself | 32.6% (2.0 wrong) | 1.7% (0.6) | 35.9% (2.2) | 0.0% (0.0) |
+| The 50 most similar | **53.7% (2.0)** | **9.9% (2.3)** | **51.0% (1.9)** | **17.0% (2.2)** |
+
+One cut-off now means nearly the same thing in all four sets. The last two had been scored by the first test, so they can't confirm anything.
+
+Still to be settled on tuning data: what to do in a small memory, where there aren't 50 rivals, and how strong associations should be on the new scale.
+
+## A fair test
+
+The new rules were chosen after seeing the first test's scores. So that data is used up, and from now on it counts as tuning data. The new versions are judged on data that nothing here has been run on:
+
+| Data | What it shows | Why it is new |
+|---|---|---|
+| LongMemEval-S, cleaned, 500 questions | Ordinary questions about long histories, with the needed turns marked | Never used in this project |
+| WildChat-4.8M, only conversations dated after the last one in WildChat-1M, from people who aren't in WildChat-1M | Real chats, with use and time | Later people and conversations |
+| InMind, 125 tasks, if we can get the data | Needs that share no words or meaning with the memory, such as a nut allergy and macarons | Made by others for exactly this problem |
+
+The first two are needed for a result. InMind ([arXiv:2607.24368](https://arxiv.org/abs/2607.24368)) reports that six memory systems brought back the needed memory in at most 12% of its tasks. Its memories are single remarks with nothing learned beside them, so we expect associations alone to help little there.
+
+**Versions:** the crate as the first test ran it, the crate with each new rule alone, with both, and with both and keywords. The rivals are plain search, plain search with keywords, the lasting graph, and SurrealDB's recipe. Every rival gets keywords or free gists wherever we do.
+
+**Scores and rules** are those of the first plan. The question that counts is whether the engram with both rules and keywords finds more than plain search with the same keywords. If it doesn't, associations haven't earned their place on that data, and we say so.

@@ -1,0 +1,46 @@
+# Keywords as neurons: exploration, not a result
+
+Written on 2026-12-29. Everything here was tried on data that earlier tests had already used, so it can suggest a design and can't confirm one.
+
+**The idea.** Each keyword is a neuron with its own word vector. A cue wakes the neurons near its own keywords. That activity spreads through the engrams whose keywords match it best, and rarer keywords count for more. The few overall weights (how much meaning, exact words, neurons, spread, past use and the rest of the engram count) are learned from example cues, with the same procedure for every version ([`learn.py`](learn.py)).
+
+## What we found
+
+**1. Hints: most of the first gain came from the shape of the test.** LoCoMo-Plus plants one hint in a conversation, as one extra engram of one or two short details. The conversation's own engrams hold about 5.4 longer ones. Weights learned there can find the hint by its shape. With separate conversations for learning and scoring, `fair.py` gave 43.0% against 31.1% for similarity plus keywords, and `gate.py` up to 58.9% against 37.0%. **Don't quote those numbers.**
+
+`joint.py` removes the giveaway. It puts all the hints of a conversation, about 40, into one memory and asks both the questions and the hints there. Learned on conversations 0 to 2, scored on 3 to 9, details found within 500 and 200 tokens:
+
+| Version | Questions | Hints |
+|---|---|---|
+| SurrealDB's recipe | 72.0%, 57.5% | 29.6%, 20.4% |
+| Similarity plus keywords | 71.7%, 59.0% | 31.2%, 22.5% |
+| Links in the engram, two ways of waking | 73.4%, 62.1% | 32.3%, 24.6% |
+| Links in the engram and neurons, two ways of waking | **74.4%, 62.9%** | **34.5%, 24.8%** |
+
+Last row minus similarity plus keywords, with 95% ranges: questions +2.7 [0.8, 4.8] and +3.9 [1.2, 6.6], hints +3.2 [-1.2, 7.9] and +2.3 [-1.4, 6.6]. Neurons add +1.0 [-0.8, 2.6] and +0.7 [-0.8, 2.4] on questions, so their own share is unclear.
+
+**2. Two ways of waking beat one.** Questions and hints want different weights. Learning one set for each and giving each half the probability (`gate.py`, `jointrun.py`) serves both better than one compromise. Letting the cue decide between them was worse on hints once the giveaway was gone.
+
+**3. Real chats: past use brings the gain.** `wrun.py` learns on 160 people of WildChat's tuning part and scores 160 others. The 20 people with more than 600 details are left out to keep it quick. Details found within 120 and 50 tokens, with the difference to similarity plus keywords:
+
+| Version | Found | Difference |
+|---|---|---|
+| Similarity plus keywords | 49.6%, 30.6% | |
+| SurrealDB's recipe | 49.5%, 30.3% | -0.1, -0.4 |
+| Past uses added | 52.8%, 33.3% | +3.2 [1.6, 5.0], +2.7 [1.0, 4.4] |
+| Links in the engram and past uses added | 53.3%, 33.8% | +3.7 [1.7, 6.1], +3.2 [1.1, 5.2] |
+| Neurons too, links fixed | 53.3%, 33.6% | +3.7, +2.9 |
+| Neurons too, links learned from use | 54.0%, 32.7% | +4.4, +2.0 |
+
+Links between keywords that are learned from use add +0.7 [-0.3, 1.7] at 120 tokens and lose 1.1 [0.1, 2.3] at 50, against the fourth row. Letting them fade changes nothing at 120 tokens. So here, keyword links that learn and fade don't beat fixed ones.
+
+## Limits
+
+- Only seven conversations are scored on LoCoMo. The ranges draw conversations again and then cues, and are rough with so few.
+- The seven conversations had been seen in earlier explorations, which shaped the versions tried here.
+- `wrun.py` learns from candidates that one hand-set version brought up.
+- Several versions were tried and all are in the output files. No correction was made for that.
+
+## Running it
+
+These are prototypes, kept as they ran. They read the work folder of [the first test](../../2026-12-28-associations/) at `/tmp/assoc`, and keep their own files in `/tmp/ll`. Order: `texts.py`, then `fair.py`, `gate.py`, `joint.py`, `jointrun.py`, `jointdiff.py`; for the chats `wtext.py`, `wprep.py`, `wrun.py`, `wdiff.py`. `wprep.py` and `wrun.py` need the texts of WildChat's tuning part, which aren't in this repository. The `.txt` files hold the output of each run.

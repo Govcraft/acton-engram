@@ -1,0 +1,19 @@
+                                               questions         hints  mean of four
+meaning + words: one set of weights          71.4   59.1   31.1   25.5      46.8
+meaning + words: two ways, half each         71.8   58.4   35.0   25.9      47.8
+meaning + words: two ways, cue decides       71.2   57.8   37.0   27.1      48.3
++ engram: one set of weights                 68.1   56.1   41.2   33.0      49.6
++ engram: two ways, half each                71.7   59.7   49.3   40.2      55.2
++ engram: two ways, cue decides              71.1   59.8   53.0   44.5      57.1
+everything: one set of weights               70.2   57.7   43.0   35.9      51.7
+everything: two ways, half each              73.6   60.3   54.8   45.0      58.4
+everything: two ways, cue decides            73.8   60.9   58.9   51.8      61.3
+gate right on scored questions, hints: [('meaning + words', [0.75, 0.89]), ('+ engram', [0.75, 0.89]), ('everything', [0.75, 0.89])]
+('everything', 'two ways, half each') - ('meaning + words', 'one set of weights') : +2.2 [+0.1,+4.2] | +1.2 [-0.9,+3.3] | +23.8 [+18.4,+30.0] | +19.5 [+13.7,+25.0]
+('everything', 'two ways, cue decides') - ('meaning + words', 'two ways, cue decides') : +2.6 [+0.0,+4.9] | +3.0 [+0.3,+5.9] | +22.0 [+15.7,+27.9] | +24.6 [+17.5,+32.0]
+('everything', 'two ways, half each') - ('meaning + words', 'two ways, half each') : +1.8 [-0.2,+3.8] | +1.9 [-0.5,+4.1] | +19.8 [+14.8,+25.4] | +19.1 [+13.2,+24.8]
+('+ engram', 'two ways, half each') - ('meaning + words', 'two ways, half each') : -0.0 [-2.1,+2.0] | +1.2 [-1.2,+3.4] | +14.3 [+8.8,+19.8] | +14.3 [+9.5,+19.5]
+
+real	0m5.990s
+user	0m11.820s
+sys	0m0.205s
