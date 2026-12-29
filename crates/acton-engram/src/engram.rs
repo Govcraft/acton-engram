@@ -222,6 +222,11 @@ impl Engram {
         })
     }
 
+    /// Returns the words of a trace, or `None` if they are gone.
+    pub fn text(&self, number: TraceNumber) -> Option<&MemoryText> {
+        self.trace(number).map(|trace| &trace.text)
+    }
+
     /// Returns whether the engram has a trace with this number, silent or not.
     pub fn has(&self, number: TraceNumber) -> bool {
         usize::from(number.as_u16()) <= self.details.len()

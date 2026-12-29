@@ -1,6 +1,7 @@
 //! Turning a memory into bytes, and back.
 //!
-//! The bytes are, in this order: the version, the memory, and a checksum of both.
+//! The bytes are, in this order: the version, the memory, what was awake, and a
+//! checksum of all that.
 //! Every number is written lowest byte first, and a fraction as its exact bits.
 //! Each type writes and reads its own fields, next to where they are declared.
 
@@ -16,7 +17,7 @@ pub use writer::Writer;
 
 /// The version that every saved memory begins with. Raise it when anything that
 /// is written changes.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 /// Says what can't be right about bytes that aren't damaged.
 pub const fn impossible(what: &'static str) -> InvalidSave {

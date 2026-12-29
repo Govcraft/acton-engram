@@ -27,21 +27,6 @@ fn verdict(judged: &Judged) -> Verdict {
     }
 }
 
-/// Makes an engram again without what it was associated with, which the actor
-/// takes as a ticket.
-fn unassociated(engram: &NewEngram) -> Result<NewEngram, Failure> {
-    let mut details = engram.details().iter().cloned();
-    let first = details.next().ok_or("an engram has a detail")?;
-    let mut new = NewEngram::new(engram.gist().clone(), first);
-    for detail in details {
-        new = new.with(detail)?;
-    }
-    Ok(match engram.replaces() {
-        Some(old) => new.replacing(old.clone()),
-        None => new,
-    })
-}
-
 /// Repeats one step of a simulation.
 async fn repeat(
     place: &Place,
@@ -80,7 +65,7 @@ async fn repeat(
             };
             tell(actor, settle).await?.changes
         }
-        Action::Form { new, .. } => {
+        Action::Form { new, alongside } => {
             let formed = step.changes.iter().find_map(|change| match change {
                 Change::Formed { id, .. } => Some(id),
                 _ => None,
@@ -88,9 +73,11 @@ async fn repeat(
             place
                 .bytes
                 .choose(drawn(formed.ok_or("no engram formed")?)?);
-            let form = match Form::new(NewEngram::clone(new)) {
-                Ok(form) => form,
-                Err(_) => Form::new(unassociated(new)?)?.alongside(settled()?),
+            let form = Form::new(NewEngram::clone(new))?;
+            let form = if alongside.is_empty() {
+                form
+            } else {
+                form.alongside(settled()?)
             };
             tell(actor, form).await?.changes
         }

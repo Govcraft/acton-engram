@@ -63,11 +63,22 @@ A memory has to survive a restart. `Memory::save` copies it into a `SavedMemory`
 | Old saves are never misread | A save in another form is refused by its version. A recorded save must keep loading, and every machine must write the same bytes |
 | `SavedMemory` doesn't show text | It has no function that returns a trace, and printing it shows only its length |
 
-Three things the types can't do here:
+Three things to know:
 
 - **The bytes hold text, and they aren't encrypted.** That dormant text can't be read is a rule about the crate's functions. Someone who opens the file can read it.
 - **Loading can make a second owner.** Loading the same bytes twice gives two memories with one ID, and what woke in one can be settled in the other. The caller has to let go of the old one.
-- **What is awake isn't saved.** A `Woken` belongs to the caller. It can still be settled after the memory is loaded again in the same program, but it doesn't survive a restart.
+- **What is awake isn't part of a memory.** A `Woken` belongs to the caller, and `Memory::save` leaves it out.
+
+A caller with several conversations may never have a moment with nothing awake. `Memory::save_with` therefore saves a memory together with any `Woken` and `Settled` that came from it, and `Memory::load_with` gives all of them back in the same order.
+
+| Rule | How it is kept |
+|---|---|
+| Within one memory, a waking still settles at most once | What was awake can only be loaded together with a memory of its own, never into one that is in use |
+| Nothing awake is lost by accident | `Memory::load` refuses bytes that hold something awake |
+| Words that were forgotten stay forgotten | The words of what is awake aren't saved. They are read from the memory, and a trace that has lost its words comes back as `[forgotten]`. Settling skips it, as it did before |
+| It settles exactly as it would have | The simulator saves and loads between every waking and its settling, and between every settling and what forms alongside it |
+
+The list of changes in a `Settled` isn't saved. It is a report that the caller has had, and it can be thousands of lines long.
 
 An embedding of 1,024 numbers takes 4 KB, so embeddings make up most of a save. Silent details keep theirs. Forgetting an engram removes its text and its embeddings from the next save.
 
