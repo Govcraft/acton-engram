@@ -5,6 +5,7 @@
 """The fair test on later real chats: every version of settings.json, scored once.
 
 usage: uv run score_chats.py <work folder> <recording> <engram-replay program> <output folder>
+       [settings file]
 
 The recording is wildchat-later. To check this script, use wildchat-tuning from
 the first test's work folder, whose scores are known.
@@ -23,7 +24,6 @@ sys.path.insert(0, str(HERE.parents[1] / "2026-12-28-associations"))
 import associations as first  # noqa: E402
 
 BUDGETS = (120, 50)
-RIVAL = "similarity-plus-keywords"  # the comparison that counts
 
 
 def play(program, work, recording, share, versions, out):
@@ -47,7 +47,12 @@ def play(program, work, recording, share, versions, out):
 def main():
     work, recording, program, out = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4])
     out.mkdir(parents=True, exist_ok=True)
-    settings = json.loads((HERE / "settings.json").read_text())["wildchat"]
+    if sys.argv[5:]:
+        file = json.loads(Path(sys.argv[5]).read_text())
+        settings, mains = file["versions"], file["main"]  # the comparisons that count
+    else:
+        settings = json.loads((HERE / "settings.json").read_text())["wildchat"]
+        mains = ["similarity-plus-keywords"]
     found = {}
     for share in sorted({one["words"] for one in settings.values()}):
         some = {v: one["settings"] for v, one in settings.items() if one["words"] == share}
@@ -72,7 +77,7 @@ def main():
                 if version != "crate":
                     gain = 100 * (shares["crate"] - other)
                     low, high = np.quantile(gain[places].mean(axis=1), [0.025, 0.975])
-                    main_one = " *" if version == RIVAL else ""
+                    main_one = " *" if version in mains else ""
                     line += f"   the crate finds {gain.mean():+.1f} [{low:+.1f}, {high:+.1f}]{main_one}"
                 print(line)
 

@@ -4,7 +4,10 @@
 # ///
 """The people that chats.py found, as memories for engram-replay.
 
-usage: uv run people.py <work folder of chats.py> <work folder of the first test>
+usage: uv run people.py <work folder of chats.py> <work folder of the first test> [name least most]
+
+Without the last three it takes everyone with ten or more sessions. With them it
+takes people with `least` to `most` sessions, and files them under `name`.
 
 Prepares them exactly as the first test did. How rare a word is still comes
 from the first test's tuning people, so nothing here is learned from the new
@@ -30,14 +33,14 @@ def files(work):
         yield pickle.loads(path.read_bytes())[4]
 
 
-def might_count(spans):
+def might_count(spans, least):
     """Whether there are enough sessions, before looking at what was typed."""
     count, end = 0, None
     for start, stop in sorted(spans):
         if end is None or start - end > first.reuse.SESSION_GAP:
             count, end = count + 1, stop
         end = max(end, stop)
-    return count >= first.reuse.SESSIONS["replay"]
+    return count >= least
 
 
 def trimmed(lines):
@@ -52,12 +55,14 @@ def trimmed(lines):
 
 def main():
     work, before = Path(sys.argv[1]), Path(sys.argv[2])
+    name, least, most = sys.argv[3:] or (NAME, first.reuse.SESSIONS["replay"], sys.maxsize)
+    least, most = int(least), int(most)
     gc.disable()  # millions of small objects, and none in a circle
     spans = collections.defaultdict(list)
     for found in files(work):
         for key, start, stop, _, _ in found:
             spans[key].append((start, stop))
-    chosen = {key for key, some in spans.items() if might_count(some)}
+    chosen = {key for key, some in spans.items() if might_count(some, least)}
     print(f"{len(spans)} people, {len(chosen)} with enough sessions", flush=True)
     users = collections.defaultdict(list)
     for found in files(work):
@@ -76,7 +81,7 @@ def main():
     replay, kept, sessions = first.Replay(tokens), 0, 0
     for key in sorted(users):
         person = first.people(users.pop(key))
-        if len(person) >= first.reuse.SESSIONS["replay"]:
+        if least <= len(person) <= most:
             replay.add("U", kept)
             first.write_person(replay, person, typed_by)
             kept, sessions = kept + 1, sessions + len(person)
@@ -89,11 +94,11 @@ def main():
     from huggingface_hub import snapshot_download
     from model2vec import StaticModel
 
-    name, revision = first.reuse.MODEL
-    model = StaticModel.from_pretrained(snapshot_download(name, revision=revision))
+    embedder, revision = first.reuse.MODEL
+    model = StaticModel.from_pretrained(snapshot_download(embedder, revision=revision))
     vectors = model.encode(replay.texts).astype("<f4")
     vectors[~vectors.any(axis=1)] = 1.0  # no known words: like nothing in particular
-    replay.write(work / NAME, first.models.unit(vectors), rarity)
+    replay.write(work / name, first.models.unit(vectors), rarity)
 
 
 if __name__ == "__main__":

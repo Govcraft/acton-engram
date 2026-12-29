@@ -22,6 +22,9 @@ pub struct Version {
     /// Whether a detail that is told again, and that the memory still has, is
     /// recognized instead of stored a second time.
     pub once: bool,
+    /// Whether a message is kept as one text with everything in it, found by the
+    /// message itself, and shown or dropped as a whole.
+    pub whole: bool,
 }
 
 /// How a version remembers.
@@ -159,7 +162,12 @@ fn read(text: &str) -> Option<Version> {
         least: settings.take("least").unwrap_or(0.001),
         free_gists: settings.take("free_gists").is_some(),
         once: settings.take("once").is_some(),
+        whole: settings.take("whole").is_some(),
     };
+    let a_list = matches!(version.kind, Kind::Plain | Kind::Recipe { .. });
+    if version.whole && (version.once || !a_list) {
+        return None;
+    }
     settings.0.is_empty().then_some(version)
 }
 
@@ -195,5 +203,16 @@ mod tests {
         );
         assert!(format!("{good} hop=1").parse::<Version>().is_err());
         assert!("search plain slope=5".parse::<Version>().is_err());
+    }
+
+    #[test]
+    fn only_a_list_can_keep_whole_messages() {
+        let whole =
+            |kind: &str| format!("whole {kind} slope=5 middle=1 whole=1").parse::<Version>();
+        assert!(whole("plain").is_ok_and(|version| version.whole));
+        assert!(whole("recipe").is_ok_and(|version| version.whole));
+        assert!(whole("engram").is_err());
+        assert!(whole("plain once=1").is_err());
+        assert!(whole("graph go_on=0.5").is_err());
     }
 }

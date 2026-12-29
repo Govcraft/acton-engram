@@ -77,6 +77,25 @@ fn detail_that_did_not_wake_is_stored_again() -> TestResult {
 }
 
 #[test]
+fn whole_message_is_found_by_itself_and_costs_all_its_details() -> TestResult {
+    // The message is about restaurants, and one of its details is an allergy.
+    let steps = "M 0 0 0\nG 4 1\nF 7 6 2\nF 8 5 4\nQ 1\nN 7 0 0";
+    for version in ["plain whole=1", "recipe whole=1"] {
+        let [_, waking] = wakings(steps, version, 11)?[..] else {
+            return Err("expected two wakings".into());
+        };
+        let seen = (waking.found, waking.wrong, waking.tokens, waking.held);
+        assert_eq!(seen, (1, 1, 11, 2), "{version}");
+        assert_eq!(wakings(steps, version, 10)?[1].found, 0, "{version}");
+        // A message that repeats an allergy the memory just found has it too.
+        let again = "S 0 0\nG 4 4\nF 7 6 2\nM 1 1 3\nG 4 1\nN 7 6 2\nF 8 5 0\nQ 0";
+        let held = wakings(again, version, 100)?[1].held;
+        assert_eq!(held, 3, "{version}");
+    }
+    Ok(())
+}
+
+#[test]
 fn use_together_links_details_from_different_engrams() -> TestResult {
     // A cue halfway between both isn't there, so the first message is about
     // health and wakes the allergy. The new engram is about restaurants.

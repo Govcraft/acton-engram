@@ -31,8 +31,8 @@ pub struct Simple<'recording> {
 }
 
 struct Stored {
-    /// Which detail it is, or nothing for a gist.
-    place: Option<usize>,
+    /// Which details it holds: one, all of a message, or none for a gist.
+    places: Vec<usize>,
     piece: Piece,
     /// The gist of its engram, if gists are kept.
     gist: Option<usize>,
@@ -123,13 +123,13 @@ impl<'recording> Simple<'recording> {
             .collect()
     }
 
-    fn store(&mut self, day: f64, place: Option<usize>, piece: Piece, gist: Option<usize>) {
+    fn store(&mut self, day: f64, places: Vec<usize>, piece: Piece, gist: Option<usize>) {
         let trace = self.stored.len();
         if matches!(self.version.kind, Kind::Recipe { .. }) {
             self.keywords.add(trace, self.recording.words(piece.text));
         }
         self.stored.push(Stored {
-            place,
+            places,
             piece,
             gist,
             last_used: day,
@@ -170,8 +170,8 @@ impl Memory for Simple<'_> {
             Kind::Plain | Kind::Engram { .. } => self.by_value(&self.matches(cue)),
         };
         let (chosen, tokens) = fill(candidates, budget);
-        let place = |trace: &usize| self.stored.get(*trace)?.place;
-        let places = chosen.iter().filter_map(place).collect();
+        let shown = chosen.iter().filter_map(|trace| self.stored.get(*trace));
+        let places = shown.flat_map(|stored| stored.places.clone()).collect();
         self.woken = chosen;
         Ok(Woke { places, tokens })
     }
@@ -181,7 +181,7 @@ impl Memory for Simple<'_> {
         for trace in &self.woken {
             if let Some(stored) = self.stored.get_mut(*trace) {
                 stored.last_used = step.day;
-                if stored.place.is_some_and(|place| needed.contains(&place)) {
+                if stored.places.iter().any(|place| needed.contains(place)) {
                     self.used.push(*trace);
                 }
             }
@@ -205,7 +205,7 @@ impl Memory for Simple<'_> {
             .stored
             .iter_mut()
             .enumerate()
-            .find(|(_, stored)| stored.place == Some(place) && !stored.deleted);
+            .find(|(_, stored)| stored.places.contains(&place) && !stored.deleted);
         let Some((trace, stored)) = known else {
             return Ok(false);
         };
@@ -220,16 +220,25 @@ impl Memory for Simple<'_> {
         gist: Piece,
         details: &[(usize, Piece)],
     ) -> Result<(), ReplayError> {
+        if self.version.whole {
+            let whole = Piece {
+                tokens: details.iter().map(|(_, piece)| piece.tokens).sum(),
+                text: step.cue.unwrap_or(gist.text),
+            };
+            let places = details.iter().map(|(place, _)| *place).collect();
+            self.store(step.day, places, whole, None);
+            return Ok(());
+        }
         if !matches!(self.version.kind, Kind::Graph { .. }) {
             for (place, piece) in details {
-                self.store(step.day, Some(*place), *piece, None);
+                self.store(step.day, vec![*place], *piece, None);
             }
             return Ok(());
         }
         let first = self.stored.len();
-        self.store(step.day, None, gist, Some(first));
+        self.store(step.day, Vec::new(), gist, Some(first));
         for (place, piece) in details {
-            self.store(step.day, Some(*place), *piece, Some(first));
+            self.store(step.day, vec![*place], *piece, Some(first));
         }
         for a in first..self.stored.len() {
             for b in first..a {
@@ -243,8 +252,6 @@ impl Memory for Simple<'_> {
     }
 
     fn held(&self) -> usize {
-        self.alive()
-            .filter(|(_, stored)| stored.place.is_some())
-            .count()
+        self.alive().map(|(_, stored)| stored.places.len()).sum()
     }
 }

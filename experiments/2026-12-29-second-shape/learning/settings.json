@@ -1,0 +1,48 @@
+{
+ "main": [
+  "whole-messages",
+  "similarity-plus-keywords"
+ ],
+ "versions": {
+  "crate": {
+   "words": 0.5,
+   "settings": "engram slope=0.8 middle=5.57 rivals=50 usual=0.1839 spread=0.0648 hops=1 link=0.25 passed_on=0.5 boost=0.5 ease=1 situation_slope=0.96 situation_middle=3.89 learned=0.3 formed=0.2 once=1 trace_fade=160000 link_fade=80000"
+  },
+  "whole-messages": {
+   "words": 0.5,
+   "settings": "plain slope=7.068 middle=1.0148 thrift=0.25 least=0 whole=1"
+  },
+  "whole-messages-recipe": {
+   "words": 0,
+   "settings": "recipe slope=5.925 middle=1.2645 least=0 half_life=180 whole=1"
+  },
+  "similarity-plus-keywords": {
+   "words": 0.5,
+   "settings": "plain slope=7.068 middle=1.0148 least=0"
+  },
+  "recipe": {
+   "words": 0,
+   "settings": "recipe slope=5.925 middle=1.2645 least=0 half_life=180"
+  },
+  "crate-without-learning": {
+   "words": 0.5,
+   "settings": "engram slope=0.8 middle=5.57 rivals=50 usual=0.1839 spread=0.0648 hops=1 link=0.25 passed_on=0.5 boost=0.5 ease=1 situation_slope=0.96 situation_middle=3.89 learned=0 formed=0 once=1 trace_fade=160000 link_fade=80000"
+  },
+  "crate-without-links": {
+   "words": 0.5,
+   "settings": "engram slope=0.8 middle=5.57 rivals=50 usual=0.1839 spread=0.0648 hops=0 boost=0.5 ease=1 situation_slope=0.96 situation_middle=3.89 learned=0.3 formed=0.2 once=1 trace_fade=160000 link_fade=80000"
+  },
+  "crate-without-recognizing": {
+   "words": 0.5,
+   "settings": "engram slope=0.8 middle=5.57 rivals=50 usual=0.1839 spread=0.0648 hops=1 link=0.25 passed_on=0.5 boost=0.5 ease=1 situation_slope=0.96 situation_middle=3.89 learned=0.3 formed=0.2 trace_fade=160000 link_fade=80000"
+  },
+  "crate-without-fading": {
+   "words": 0.5,
+   "settings": "engram slope=0.8 middle=5.57 rivals=50 usual=0.1839 spread=0.0648 hops=1 link=0.25 passed_on=0.5 boost=0.5 ease=1 situation_slope=0.96 situation_middle=3.89 learned=0.3 formed=0.2 once=1"
+  },
+  "crate-as-in-the-fair-test": {
+   "words": 0.5,
+   "settings": "engram slope=0.520 middle=10.291 rivals=50 usual=0.1839 spread=0.0648 hops=1 link=0.25 passed_on=0.5 boost=0.5 ease=2 trace_fade=80000 link_fade=80000"
+  }
+ }
+}
