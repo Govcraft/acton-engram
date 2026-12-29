@@ -1,0 +1,47 @@
+wildchat-tuning, 120 tokens, 260 people: share of what was needed, and wrong wakes a message
+  crate                                 55.0%   9.0
+  whole-messages                        43.3%   9.0   the crate finds +11.7 [+10.1, +13.5] *
+  whole-messages-recipe                 42.1%   8.1   the crate finds +12.9 [+11.1, +14.8]
+  similarity-plus-keywords              49.0%  10.3   the crate finds +6.0 [+4.6, +7.6] *
+  recipe                                46.3%   7.9   the crate finds +8.7 [+7.2, +10.3]
+  crate-without-learning                50.3%   9.0   the crate finds +4.8 [+3.5, +6.0]
+  crate-without-links                   54.9%   9.0   the crate finds +0.1 [-0.5, +0.8]
+  crate-without-recognizing             53.1%   9.1   the crate finds +1.9 [+1.4, +2.5]
+  crate-without-fading                  55.1%   9.1   the crate finds -0.1 [-0.5, +0.3]
+  crate-as-in-the-fair-test             51.6%   9.2   the crate finds +3.5 [+2.3, +4.6]
+
+wildchat-tuning, 120 tokens, 260 people: messages that found anything needed, and wrong wakes a message
+  crate                                 63.7%   9.0
+  whole-messages                        53.3%   9.0   the crate finds +10.3 [+8.5, +12.3] *
+  whole-messages-recipe                 51.3%   8.1   the crate finds +12.4 [+10.5, +14.4]
+  similarity-plus-keywords              60.6%  10.3   the crate finds +3.1 [+1.7, +4.5] *
+  recipe                                57.6%   7.9   the crate finds +6.0 [+4.5, +7.6]
+  crate-without-learning                60.0%   9.0   the crate finds +3.7 [+2.4, +4.9]
+  crate-without-links                   64.0%   9.0   the crate finds -0.3 [-1.0, +0.3]
+  crate-without-recognizing             62.2%   9.1   the crate finds +1.5 [+0.8, +2.2]
+  crate-without-fading                  64.3%   9.1   the crate finds -0.6 [-1.0, -0.2]
+  crate-as-in-the-fair-test             60.9%   9.2   the crate finds +2.8 [+1.6, +4.0]
+
+wildchat-tuning, 50 tokens, 260 people: share of what was needed, and wrong wakes a message
+  crate                                 35.1%   4.1
+  whole-messages                        23.0%   4.1   the crate finds +12.1 [+10.5, +13.8] *
+  whole-messages-recipe                 22.3%   3.6   the crate finds +12.8 [+11.1, +14.6]
+  similarity-plus-keywords              30.0%   4.7   the crate finds +5.0 [+3.7, +6.4] *
+  recipe                                27.7%   3.4   the crate finds +7.4 [+5.8, +9.0]
+  crate-without-learning                30.8%   4.0   the crate finds +4.2 [+3.0, +5.5]
+  crate-without-links                   35.1%   4.0   the crate finds -0.1 [-0.7, +0.6]
+  crate-without-recognizing             33.7%   4.2   the crate finds +1.4 [+0.8, +2.1]
+  crate-without-fading                  35.2%   4.1   the crate finds -0.1 [-0.4, +0.3]
+  crate-as-in-the-fair-test             32.3%   4.1   the crate finds +2.8 [+1.6, +4.1]
+
+wildchat-tuning, 50 tokens, 260 people: messages that found anything needed, and wrong wakes a message
+  crate                                 47.3%   4.1
+  whole-messages                        32.1%   4.1   the crate finds +15.2 [+12.7, +17.7] *
+  whole-messages-recipe                 30.6%   3.6   the crate finds +16.6 [+14.2, +19.2]
+  similarity-plus-keywords              43.3%   4.7   the crate finds +3.9 [+2.2, +5.8] *
+  recipe                                40.0%   3.4   the crate finds +7.2 [+5.3, +9.2]
+  crate-without-learning                43.0%   4.0   the crate finds +4.2 [+2.7, +5.8]
+  crate-without-links                   47.4%   4.0   the crate finds -0.1 [-1.0, +0.7]
+  crate-without-recognizing             45.9%   4.2   the crate finds +1.4 [+0.4, +2.4]
+  crate-without-fading                  47.4%   4.1   the crate finds -0.2 [-0.7, +0.4]
+  crate-as-in-the-fair-test             44.7%   4.1   the crate finds +2.6 [+1.1, +4.2]
