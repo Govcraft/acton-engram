@@ -1,13 +1,14 @@
 {
   "longmemeval": {
     "similarity": {"words": 0, "settings": "plain slope=33.218 middle=0.7406 thrift=0 least=0"},
-    "similarity-plus-keywords": {"words": 0.15, "settings": "plain slope=33.218 middle=0.7406 thrift=0 least=0"},
+    "similarity-plus-keywords": {"words": 0.15, "settings": "plain slope=36.054 middle=0.6527 thrift=0 least=0"},
     "recipe": {"words": 0, "settings": "recipe slope=33.218 middle=0.7406 least=0"},
     "graph": {"words": 0, "settings": "graph slope=33.218 middle=0.7406 thrift=0 go_on=0.5 least=0"},
-    "crate": {"words": 0.15, "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 thrift=0 hops=1 link=0.1"},
+    "graph-with-keywords": {"words": 0.15, "settings": "graph slope=36.054 middle=0.6527 thrift=0 go_on=0.5 least=0"},
+    "crate": {"words": 0.15, "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 thrift=0 hops=1 link=0.25 passed_on=0.5"},
     "crate-without-links": {"words": 0.15, "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 thrift=0"},
-    "crate-without-keywords": {"words": 0, "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.588 spread=0.024 thrift=0 hops=1 link=0.1"},
-    "crate-without-rivals": {"words": 0.15, "settings": "engram slope=36.054 middle=0.6527 thrift=0 hops=1 link=0.1"},
+    "crate-without-keywords": {"words": 0, "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.588 spread=0.024 thrift=0 hops=1 link=0.25 passed_on=0.5"},
+    "crate-without-rivals": {"words": 0.15, "settings": "engram slope=36.054 middle=0.6527 thrift=0 hops=1 link=0.25 passed_on=0.5"},
     "crate-with-the-first-tests-settings": {"words": 0, "settings": "engram slope=33.218 middle=0.7406 thrift=0 hops=1 link=0.25"}
   }
 }

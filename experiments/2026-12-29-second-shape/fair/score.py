@@ -1,6 +1,10 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["numpy==2.6.0", "snowballstemmer==3.0.1"]
+# ///
 """The fair test on LongMemEval-S: every version of settings.json, scored once.
 
-usage: score.py <work folder of prepare.py> <engram-replay program> [--rehearse]
+usage: uv run score.py <work folder of prepare.py> <engram-replay program> [--rehearse]
 
 A rehearsal uses random embeddings and random needed messages, so it shows that
 everything runs without showing a score.
@@ -21,6 +25,7 @@ import associations as first  # noqa: E402
 
 BUDGETS = (500, 200)
 MOST_DETAILS = 63  # what an engram can hold; a longer one becomes several with the same gist
+RIVAL = "similarity-plus-keywords"  # the comparison that counts
 MEASURES = {
     "all but preferences": lambda kind: kind != "single-session-preference",
     "preferences": lambda kind: kind == "single-session-preference",
@@ -84,6 +89,8 @@ def play(program, name, versions):
     subprocess.run(command, check=True)
     shares = collections.defaultdict(dict)
     for row in csv.DictReader(out.open()):
+        # One question for each memory, so any share above 0 means that something
+        # needed was found.
         shares[row["version"], int(row["budget"])][int(row["group"])] = float(row["share"])
     return {key: np.array([one[g] for g in sorted(one)]) for key, one in shares.items()}
 
@@ -104,27 +111,31 @@ def main():
         some = {v: one["settings"] for v, one in settings.items() if one["words"] == share}
         found |= play(program, name, some)
     kinds = np.array(kinds)
-    rivals = ("similarity-plus-keywords", "recipe", "crate-without-links")
     for measure, fits in MEASURES.items():
         some = np.array([fits(kind) for kind in kinds])
         for budget in BUDGETS:
-            print(f"\n{measure}, {budget} tokens, {some.sum()} questions")
-            crate = found["crate", budget][some]
-            places = np.random.default_rng(0).integers(len(crate), size=(10_000, len(crate)))
-            for version in settings:
-                other = found[version, budget][some]
-                line = f"  {version:32} {100 * other.mean():5.1f}%"
-                if version != "crate":
-                    gain = 100 * (crate - other)
-                    low, high = np.quantile(gain[places].mean(axis=1), [0.025, 0.975])
-                    main_one = " *" if version == rivals[0] else ""
-                    line += f"   the crate finds {gain.mean():+.1f} [{low:+.1f}, {high:+.1f}]{main_one}"
-                print(line)
+            count = some.sum()
+            places = np.random.default_rng(0).integers(count, size=(10_000, count))
+            for counted in ("share of what was needed", "anything needed at all"):
+                scores = {
+                    version: (lambda s: s if counted.startswith("share") else (s > 0).astype(float))(
+                        found[version, budget][some])
+                    for version in settings
+                }
+                print(f"\n{measure}, {budget} tokens, {count} questions: {counted}")
+                for version, other in scores.items():
+                    line = f"  {version:36} {100 * other.mean():5.1f}%"
+                    if version != "crate":
+                        gain = 100 * (scores["crate"] - other)
+                        low, high = np.quantile(gain[places].mean(axis=1), [0.025, 0.975])
+                        main_one = " *" if version == RIVAL else ""
+                        line += f"   the crate finds {gain.mean():+.1f} [{low:+.1f}, {high:+.1f}]{main_one}"
+                    print(line)
     print("\nby kind, 500 tokens: the crate, and similarity plus keywords")
     for kind in sorted(set(kinds)):
         one = kinds == kind
         print(f"  {kind:28} {one.sum():4} {100 * found['crate', 500][one].mean():5.1f}%"
-              f" {100 * found[rivals[0], 500][one].mean():5.1f}%")
+              f" {100 * found[RIVAL, 500][one].mean():5.1f}%")
 
 
 if __name__ == "__main__":
