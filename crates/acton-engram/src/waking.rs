@@ -57,7 +57,7 @@ pub fn wake(
     } else {
         edges(store, &places, now, rules)
     };
-    let awake = spreading::spread(matches, &edges, hops);
+    let awake = spreading::spread(matches, &edges, hops, rules.waking().passed_on);
     let reached: Vec<_> = places
         .iter()
         .map(|place| {

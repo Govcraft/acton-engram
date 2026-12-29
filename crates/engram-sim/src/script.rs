@@ -68,6 +68,7 @@ impl Script {
                 usual_spread: 0.2,
             },
             hops: Hops::new(2)?,
+            passed_on: Probability::new(0.5)?,
             ease: 0.5,
             thrift: 1.0,
             least_probability: Probability::new(0.1)?,

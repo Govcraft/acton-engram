@@ -26,7 +26,7 @@ use crate::types::Ticket;
 /// The number that the first line begins with. Change it when a journal written
 /// by this version can't be read by the last one, or when the same calls lead to
 /// something else.
-const FORMAT: u32 = 6;
+const FORMAT: u32 = 7;
 
 /// Stands in for words that were removed. Nothing ever shows it, because only
 /// words that no waking can bring back are removed.
@@ -136,6 +136,7 @@ struct WakingRecord {
     middle: f64,
     rivals: RivalsRecord,
     hops: u8,
+    passed_on: f64,
     ease: f64,
     thrift: f64,
     least_probability: f64,
@@ -161,6 +162,7 @@ impl HeaderRecord {
                     usual_spread: waking.rivals.usual_spread,
                 },
                 hops: waking.hops.as_u8(),
+                passed_on: waking.passed_on.as_f64(),
                 ease: waking.ease,
                 thrift: waking.thrift,
                 least_probability: waking.least_probability.as_f64(),
@@ -215,6 +217,7 @@ impl HeaderRecord {
                 usual_spread: self.waking.rivals.usual_spread,
             },
             hops: Hops::new(self.waking.hops).map_err(bad)?,
+            passed_on: Probability::new(self.waking.passed_on).map_err(bad)?,
             ease: self.waking.ease,
             thrift: self.waking.thrift,
             least_probability: Probability::new(self.waking.least_probability).map_err(bad)?,
@@ -773,12 +776,12 @@ mod tests {
     fn journal_from_a_newer_version_is_not_guessed_at() -> Result<(), Box<dyn Error>> {
         let recorded = include_str!("../../tests/recorded/every-call.jsonl");
         let header = recorded.lines().next().unwrap_or_default();
-        let newer = header.replace("\"format\":6", "\"format\":7");
+        let newer = header.replace("\"format\":7", "\"format\":8");
         let read = serde_json::from_str::<HeaderRecord>(&newer)?.read();
         assert_eq!(
             read.err(),
             Some(BadRecord(
-                "it has format 7, and this version reads format 6".to_owned()
+                "it has format 8, and this version reads format 7".to_owned()
             ))
         );
         Ok(())

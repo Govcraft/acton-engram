@@ -163,6 +163,7 @@ pub fn settings(most_tickets: usize) -> Result<Settings, Failure> {
         middle: 0.7,
         rivals: Rivals::NONE,
         hops: Hops::new(1)?,
+        passed_on: Probability::new(1.0)?,
         ease: 0.5,
         thrift: 1.0,
         least_probability: Probability::new(0.1)?,
