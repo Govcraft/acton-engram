@@ -17,6 +17,8 @@ pub struct Version {
     pub thrift: f64,
     /// Traces with a lower probability stay out.
     pub least: f64,
+    /// Whether gists cost nothing, to see what paying for them does.
+    pub free_gists: bool,
 }
 
 /// How a version remembers.
@@ -127,6 +129,7 @@ fn read(text: &str) -> Option<Version> {
         middle: settings.take("middle")?,
         thrift: settings.take("thrift").unwrap_or(1.0),
         least: settings.take("least").unwrap_or(0.001),
+        free_gists: settings.take("free_gists").is_some(),
     };
     settings.0.is_empty().then_some(version)
 }

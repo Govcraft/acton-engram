@@ -68,12 +68,17 @@ pub fn play(
     budget: u32,
 ) -> Result<Vec<Waking>, ReplayError> {
     match version.kind {
-        Kind::Engram { .. } => run(case, budget, Engrams::new(recording, version)?),
-        _ => run(case, budget, Simple::new(recording, version)),
+        Kind::Engram { .. } => run(case, version, budget, Engrams::new(recording, version)?),
+        _ => run(case, version, budget, Simple::new(recording, version)),
     }
 }
 
-fn run(case: &Case, budget: u32, mut memory: impl Memory) -> Result<Vec<Waking>, ReplayError> {
+fn run(
+    case: &Case,
+    version: &Version,
+    budget: u32,
+    mut memory: impl Memory,
+) -> Result<Vec<Waking>, ReplayError> {
     let mut wakings = Vec::new();
     for step in &case.steps {
         memory.fade(step)?;
@@ -101,7 +106,10 @@ fn run(case: &Case, budget: u32, mut memory: impl Memory) -> Result<Vec<Waking>,
                 .filter(|(place, _)| !found.contains(place));
             news.splice(0..0, missing.copied());
         }
-        if let (Some(gist), false) = (step.gist, news.is_empty()) {
+        if let (Some(mut gist), false) = (step.gist, news.is_empty()) {
+            if version.free_gists {
+                gist.tokens = 0;
+            }
             memory.form(step, gist, &news)?;
         }
     }

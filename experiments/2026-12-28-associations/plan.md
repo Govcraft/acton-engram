@@ -137,3 +137,9 @@ The article names its text analyzer but doesn't give its settings. We use lower 
 So the crate has a new setting, `thrift`: traces are chosen by probability ÷ tokens^thrift. We try 0, 0.5 and 1, before any other setting. Plain search, version 1 and the lasting graph each get their own best value, and versions 2 to 5 keep the one from version 1. The published recipe still goes by its score alone, as described.
 
 Nothing had been run on WildChat yet, nor on any test data, by any version.
+
+## Change on 2026-12-29, during tuning
+
+**What do gists cost?** On the tuning part of WildChat, version 1 found 28.4% within 120 tokens and plain search 43.8%. The two rank details in the same way, but version 1 pays for the gist of every engram that wakes, and in WildChat a gist is as long as a detail or two. This may hide what associations do. So three more versions run with gists that cost nothing: version 1, the whole engram (version 5 on WildChat, version 2 on LoCoMo) and the lasting graph. They keep the settings of the versions that pay. They aren't fair rivals of plain search as they are, because a model would have to read those gists. They show how much of a difference comes from paying for them.
+
+By then, tuning had finished on LoCoMo, and on WildChat for plain search and version 1. Nothing had been run on test data.

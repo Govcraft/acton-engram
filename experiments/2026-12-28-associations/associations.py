@@ -503,6 +503,8 @@ def tune(work):
         versions["graph"] = t.best("graph", [
             f"graph {match} thrift={h} go_on={g}" for h in THRIFT for g in (0.15, 0.5, 0.85)
         ])
+        for version, settings in (("similarity", versions["similarity"]), ("whole", whole), ("graph", versions["graph"])):
+            versions[f"{version}-free-gists"] = f"{settings} free_gists=1"
         # The recipe's scores are far smaller than probabilities, so its cut-off is off.
         versions["recipe"] = t.best("recipe", [
             f"recipe {match} least=0{f' half_life={h}' if used else ''}"
@@ -595,6 +597,8 @@ COMPARED = [
     ("fading", "strength"), ("fading", "plain"), ("fading", "graph"), ("fading", "recipe"),
     ("fading", "no-associations"), ("fading", "full-credit"), ("within", "plain"),
     ("within", "graph"), ("within", "recipe"),
+    ("similarity-free-gists", "plain"), ("whole-free-gists", "similarity-free-gists"),
+    ("whole-free-gists", "plain"), ("whole-free-gists", "graph-free-gists"), ("whole-free-gists", "recipe"),
 ]
 
 
