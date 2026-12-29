@@ -99,7 +99,10 @@ def main():
         shard = work / f"vectors-{start // SHARD:04}.npy"
         if shard.exists():
             continue
-        found = np.array(harrier.embed(texts[start : start + SHARD]), dtype=np.float32)
+        some = texts[start : start + SHARD]
+        found = np.array(  # more at once stops llama.cpp
+            [v for at in range(0, len(some), 256) for v in harrier.embed(some[at : at + 256])],
+            dtype=np.float32)
         unfinished = shard.with_suffix(".part")
         with unfinished.open("wb") as file:
             np.save(file, first.models.unit(found))

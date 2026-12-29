@@ -105,6 +105,8 @@ The first two are needed for a result. InMind ([arXiv:2607.24368](https://arxiv.
 2. **LongMemEval, preference questions.** They ask for advice without saying that a remark from long ago matters, which is the allergy problem. There are only about 30, so the range will be wide
 3. WildChat, later people
 
+**Added on 2026-12-29, before anything was scored:** for each measure we also count how often anything needed was found at all. On LoCoMo-Plus, links brought back more of the hints that similarity had found but found no more hints, and the first score hid that. A gain that shows only in the first score is described that way. The rivals also have no cut-off, because ours had held plain search back.
+
 InMind becomes a fourth if we get it. Smaller budgets, 200 and 50 tokens, and the search at about 2 wrong wakes are reported too.
 
 **Versions.** Weights that are learned come from data used before (LoCoMo, LoCoMo-Plus and WildChat's tuning part), by the same procedure for every version. Settings, weights and code are committed before the new data is scored, and it is scored once.
