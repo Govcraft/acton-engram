@@ -69,6 +69,8 @@ Two settings were chosen on conversations 0 to 2: the strength of the links insi
 
 **Why this isn't proof yet.** Conversations 3 to 9 weren't used to choose these two settings, but earlier versions were scored on them, and the rules were changed after that. There are only seven. The table's versions differ from the recipe in more than one way, so only the comparison with and without links isolates the associations.
 
+**Judging meaning and words separately doesn't help.** We also gave a cue two senses, meaning alone and meaning with 15% keywords, each judged against its own rivals, and took the better match. On the tuning conversations this looked good. On the other seven it only traded questions for hints: −0.8 to −3.3 points for questions, and +0.4 to +2.7 for hints that could be chance. So one embedding with both is enough (`senses.py`, `senses_test.py`).
+
 Scripts: `standing_fit.py`, `usual.py`, `joint_crate.py`, `joint_words.py`, `joint_words_score.py`; output in `joint_crate.txt`.
 
 ## Limits
