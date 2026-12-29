@@ -1,7 +1,9 @@
-use acton_engram::{Activity, Credit, TokenCount, TraceId, TraceNumber, Verdict};
+use acton_engram::{
+    Activity, Change, Credit, Probability, TokenCount, TraceId, TraceNumber, Verdict,
+};
 use acton_reactive::prelude::*;
 use acton_test::prelude::acton_test;
-use engram_actor::{Advance, Awake, Form, Refused, Settle, Wake};
+use engram_actor::{Advance, Awake, Form, Refused, Settle, Wake, WeighSituation};
 
 use crate::common::{Failure, Place, TestResult, cue, dinner, refused, settings, tell};
 
@@ -166,5 +168,42 @@ async fn engram_can_only_form_alongside_what_was_settled() -> TestResult {
     let formed = tell(&actor, form).await?;
     // The new gist is associated with each trace that helped.
     assert_eq!(formed.changes.len(), 1 + used);
+    Ok(app.shutdown_all().await?)
+}
+
+/// Looking back over a memory happens in the background, between waking and
+/// settling as well as at any other time.
+#[acton_test]
+async fn situation_found_while_a_ticket_is_open_survives_a_restart() -> TestResult {
+    let place = Place::new(settings(8)?)?;
+    let mut app = ActonApp::launch_async().await;
+    let actor = place.start(&mut app).await;
+    let id = tell(&actor, Form::new(dinner()?)?).await?.id;
+    let elsewhere = Wake {
+        cue: cue(-1.0, 0.0)?,
+        budget: TokenCount::new(100),
+    };
+    let ticket = tell(&actor, booking()?).await?.ticket;
+    assert_eq!(tell(&actor, elsewhere.clone()).await?.engrams, []);
+
+    let peanuts = TraceId::new(id, TraceNumber::new(1));
+    let weigh = WeighSituation {
+        trace: peanuts.clone(),
+        situation: elsewhere.cue.clone(),
+        weight: Probability::new(0.9)?,
+    };
+    let changes = tell(&actor, weigh.clone()).await?;
+    assert!(
+        matches!(changes.as_slice(), [Change::SituationWeighed { trace, .. }] if *trace == peanuts),
+        "{changes:?}"
+    );
+    actor.stop().await?;
+
+    let actor = place.start(&mut app).await;
+    assert_eq!(tell(&actor, weigh).await?, []);
+    let used = tell(&actor, Settle::unchecked(ticket)).await?.used;
+    assert!(used.iter().any(|(trace, _)| *trace == peanuts));
+    let awake = tell(&actor, elsewhere).await?;
+    assert!(awake.traces().any(|trace| trace.id == peanuts));
     Ok(app.shutdown_all().await?)
 }

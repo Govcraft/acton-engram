@@ -79,6 +79,16 @@ impl Digest {
                 self.text(trace);
                 self.moved(*before, *after, *faint_at);
             }
+            Change::SituationWeighed {
+                trace,
+                before,
+                after,
+            } => {
+                self.text("situation weighed");
+                self.text(trace);
+                self.number(before.as_f64().to_bits());
+                self.number(after.as_f64().to_bits());
+            }
             Change::Associated {
                 between: (a, b),
                 strength,

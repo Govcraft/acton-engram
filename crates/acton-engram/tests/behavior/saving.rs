@@ -16,10 +16,10 @@ const SECRET: &str = "Ana is allergic to peanuts";
 const USED: Verdict = Verdict::Used(Credit::FULL);
 
 /// The save of [`eventful_and_awake`] that an earlier build made.
-const RECORDED: &[u8] = include_bytes!("../recorded/memory-6.engram");
+const RECORDED: &[u8] = include_bytes!("../recorded/memory-7.engram");
 
 /// Everything that changing one byte can make impossible.
-const REFUSED: [&str; 45] = [
+const REFUSED: [&str; 46] = [
     "a credit is out of range",
     "a credit total in the rules is out of range",
     "a credit total is out of range",
@@ -29,6 +29,7 @@ const REFUSED: [&str; 45] = [
     "a missed chance is out of range",
     "a probability in the rules is out of range",
     "a probability is out of range",
+    "a situation has no weight",
     "a strength in the rules is out of range",
     "a strength is above its ceiling",
     "a strength is out of range",
@@ -94,7 +95,7 @@ fn eventful() -> Result<(Memory, EngramId), Box<dyn Error>> {
         "The trip to Lisbon",
         [
             trace("the flight leaves at 7:40", 8.0)?
-                .also_woken_by(embedding([0.0, 1.0])?)
+                .also_woken_by(embedding([0.0, 1.0])?, Probability::new(0.8)?)
                 .until(date(200)?),
             NewDetail::from(trace_towards("the hotel is in Alfama", 8.0, [0.6, 0.8])?),
         ],
@@ -618,7 +619,7 @@ fn recorded_memory_still_loads() -> TestResult {
     let saved = eventful_and_awake()?;
     let recorded = SavedMemory::from_bytes(RECORDED.to_vec());
     if saved != recorded {
-        let path = std::env::temp_dir().join("memory-6.engram");
+        let path = std::env::temp_dir().join("memory-7.engram");
         std::fs::write(&path, saved.into_bytes())?;
         return Err(format!("the bytes differ; see {}", path.display()).into());
     }

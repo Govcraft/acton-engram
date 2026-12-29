@@ -6,7 +6,9 @@ use std::num::NonZeroUsize;
 use acton_engram::{Activity, Change, Credit, EngramId, NewEngram, RandomBytes, Verdict};
 use acton_reactive::prelude::*;
 use acton_test::prelude::acton_test;
-use engram_actor::{Advance, Forget, Form, History, Settings, Settle, Ticket, Wake, replay};
+use engram_actor::{
+    Advance, Forget, Form, History, Settings, Settle, Ticket, Wake, WeighSituation, replay,
+};
 use engram_sim::{Action, Judged, Script, SeenEngram, Step, play};
 
 use crate::common::{Failure, Place, TestResult, tell};
@@ -80,6 +82,18 @@ async fn repeat(
                 form.alongside(settled()?)
             };
             tell(actor, form).await?.changes
+        }
+        Action::WeighSituation {
+            trace,
+            situation,
+            weight,
+        } => {
+            let weigh = WeighSituation {
+                trace: trace.clone(),
+                situation: situation.clone(),
+                weight: *weight,
+            };
+            tell(actor, weigh).await?
         }
         Action::Forget { id } => tell(actor, Forget { id: id.clone() }).await?,
         other => return Err(format!("this test doesn't know {other:?}").into()),

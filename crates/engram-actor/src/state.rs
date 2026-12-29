@@ -1,7 +1,8 @@
 use std::fmt;
 
 use acton_engram::{
-    Embedding, EngramId, Memory, MemoryId, NewEngram, Now, RandomBytes, TokenCount,
+    Embedding, EngramId, Memory, MemoryId, NewEngram, Now, Probability, RandomBytes, TokenCount,
+    TraceId,
 };
 
 use crate::command::Command;
@@ -91,6 +92,11 @@ impl State {
                 engram,
                 alongside,
             } => drop(self.form(now, random, *engram, alongside.as_ref())),
+            Command::WeighSituation {
+                trace,
+                situation,
+                weight,
+            } => drop(self.weigh_situation(now, &trace, situation, weight)),
             Command::Forget { id } => drop(self.forget(now, &id)),
             Command::Advance => drop(self.advance(now)),
         }
@@ -159,6 +165,22 @@ impl State {
         let id = EngramId::new(now.time, random).map_err(acton_engram::MemoryError::from)?;
         let changes = self.memory.form(now, random, engram)?;
         Ok(Formed { id, changes })
+    }
+
+    pub fn weigh_situation(
+        &mut self,
+        now: Now,
+        trace: &TraceId,
+        situation: Embedding,
+        weight: Probability,
+    ) -> Result<Changes, Refused> {
+        self.latest = Some(now);
+        let result = self
+            .memory
+            .weigh_situation(now, trace, situation, weight)
+            .map_err(Refused::from);
+        self.digest.add_changes(result.as_ref());
+        result
     }
 
     pub fn forget(&mut self, now: Now, id: &EngramId) -> Result<Changes, Refused> {

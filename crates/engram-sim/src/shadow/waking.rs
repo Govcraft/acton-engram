@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use acton_engram::{Embedding, Now, Rivals, Rules, TraceId};
 
-use super::Shadow;
+use super::{Shadow, ShadowTrace};
 
 /// The traces of every living engram, by place.
 struct Neighborhood {
@@ -74,18 +74,16 @@ pub fn probabilities<'shadow>(
         }
     }
     let hops = usize::from(rules.waking().hops.as_u8());
-    let similarities: Vec<_> = traces
-        .iter()
-        .map(|trace| {
-            let similarities = trace.cues.iter().map(|own| dot(&cue, own));
-            similarities.fold(-1.0, f64::max)
-        })
-        .collect();
+    let similarities: Vec<_> = traces.iter().map(|trace| dot(&cue, &trace.cue)).collect();
+    let reminded = reminded(&traces, &cue, rules);
     let judged_by = field(&similarities, &rules.waking().rivals);
     let mut neighborhood = Neighborhood {
         matches: similarities
             .into_iter()
-            .map(|similarity| chance(similarity, judged_by, rules))
+            .zip(reminded)
+            .map(|(similarity, asleep)| {
+                (chance(similarity, judged_by, rules) - 1.0).mul_add(asleep, 1.0)
+            })
             .collect(),
         neighbors,
         passed_on: rules.waking().passed_on.as_f64(),
@@ -103,6 +101,27 @@ pub fn probabilities<'shadow>(
             // The odds against, divided by what strength does for them.
             let against = asleep / (1.0 - asleep) / strength.powf(rules.waking().ease);
             (&trace.id, 1.0 / (1.0 + against))
+        })
+        .collect()
+}
+
+/// Returns how likely each trace is to stay asleep, going only by the situations
+/// it matters in.
+fn reminded(traces: &[&ShadowTrace], cue: &[f64], rules: &Rules) -> Vec<f64> {
+    let similar = |(situation, _): &(Embedding, f64)| dot(cue, &unit(situation));
+    let all: Vec<_> = traces
+        .iter()
+        .flat_map(|trace| trace.situations.iter().map(similar))
+        .collect();
+    let judged_by = field(&all, &rules.waking().rivals);
+    traces
+        .iter()
+        .map(|trace| {
+            let asleep = trace
+                .situations
+                .iter()
+                .map(|one| one.1.mul_add(-chance(similar(one), judged_by, rules), 1.0));
+            asleep.product()
         })
         .collect()
 }

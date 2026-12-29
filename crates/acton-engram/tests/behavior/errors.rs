@@ -1,6 +1,6 @@
 use acton_engram::{
-    Activity, Embedding, MemoryError, MemoryId, MemoryText, NewTrace, Now, TokenCount, TraceNumber,
-    Viscosity,
+    Activity, Embedding, MemoryError, MemoryId, MemoryText, NewTrace, Now, Probability, TokenCount,
+    TraceNumber, Viscosity,
 };
 
 use crate::common::{
@@ -113,7 +113,8 @@ fn refused_engram_does_not_fade_or_replace_anything() -> TestResult {
         TokenCount::new(10),
         Viscosity::NORMAL,
     );
-    let other_cue = trace("a second cue from another model", 1.0)?.also_woken_by(too_long);
+    let other_cue = trace("a second cue from another model", 1.0)?
+        .also_woken_by(too_long, Probability::new(1.0)?);
     for bad in [own_cue, other_cue] {
         let new = engram("Mixed", [trace("fits", 1.0)?, bad])?.replacing(id.clone());
         assert!(matches!(

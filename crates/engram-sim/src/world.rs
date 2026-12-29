@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use acton_engram::{
     Credit, Embedding, EngramId, MemoryText, MissedChance, NewDetail, NewEngram, NewTrace,
-    Probability, RandomBytes, Time, TokenCount, Verdict, Viscosity,
+    Probability, RandomBytes, Time, TokenCount, TraceId, TraceNumber, Verdict, Viscosity,
 };
 use rand::seq::IndexedRandom;
 use rand::{Rng, SeedableRng};
@@ -140,10 +140,47 @@ impl World {
         );
         Ok(if self.random.random_bool(0.1) {
             let other = self.topic();
-            trace.also_woken_by(self.embedding(other)?)
+            trace.also_woken_by(self.embedding(other)?, self.weight()?)
         } else {
             trace
         })
+    }
+
+    /// Makes up how much a trace matters in a situation. One in five doesn't.
+    fn weight(&mut self) -> Result<Probability, SimError> {
+        Ok(if self.random.random_bool(0.2) {
+            Probability::ZERO
+        } else {
+            Probability::new(self.random.random_range(0.0..=1.0))?
+        })
+    }
+
+    /// Looks back, for about one message in three, and finds a situation in
+    /// which some trace matters. It is often one that was found before, whose
+    /// trace may have fallen silent or be gone by now.
+    pub fn look_back(
+        &mut self,
+        alive: &[EngramId],
+        found: &[(TraceId, Embedding)],
+    ) -> Result<Option<(TraceId, Embedding, Probability)>, SimError> {
+        if !self.random.random_ratio(1, 3) {
+            return Ok(None);
+        }
+        let again = found.choose(&mut self.random).cloned();
+        let new = alive.choose(&mut self.random).cloned();
+        let number = TraceNumber::new(self.random.random_range(0..=6));
+        let topic = self.topic();
+        let new = match new {
+            Some(id) => Some((TraceId::new(id, number), self.embedding(topic)?)),
+            None => None,
+        };
+        let picked = if self.random.random_bool(0.4) {
+            again.or(new)
+        } else {
+            new
+        };
+        let weight = self.weight()?;
+        Ok(picked.map(|(trace, situation)| (trace, situation, weight)))
     }
 
     /// Decides what a woken trace turned out to be worth. Nobody checks most

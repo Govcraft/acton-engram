@@ -27,6 +27,9 @@ impl fmt::Display for InvalidProbability {
 impl core::error::Error for InvalidProbability {}
 
 impl Probability {
+    /// No chance at all.
+    pub const ZERO: Self = Self(0.0);
+
     /// Makes a probability.
     ///
     /// # Errors

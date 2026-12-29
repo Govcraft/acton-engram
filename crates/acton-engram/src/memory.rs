@@ -10,8 +10,8 @@ use crate::saving::{InvalidSave, SavedMemory, impossible};
 use crate::settled::{Settled, Used};
 use crate::store::Store;
 use crate::types::{
-    Activity, Credit, Embedding, EngramId, MemoryId, MissedChance, RandomBytes, Time, TokenCount,
-    TraceId, TraceNumber,
+    Activity, Credit, Embedding, EngramId, MemoryId, MissedChance, Probability, RandomBytes, Time,
+    TokenCount, TraceId, TraceNumber,
 };
 use crate::unsettled::Unsettled;
 use crate::waking;
@@ -302,9 +302,49 @@ impl Memory {
             Err(error) => return Err(Unsettled::new(error, woken)),
         };
         let used = self.credit(now.activity, &woken, &mut changes);
-        self.associate(now.activity, &used, &mut changes);
+        self.join(now.activity, &used, &mut changes);
         self.wear(now, &woken, &mut changes);
         Ok(Settled::new(self.id.clone(), changes, used))
+    }
+
+    /// Sets how much a trace matters in a situation, after it formed.
+    ///
+    /// Something outside the crate, such as a model that looks back over the
+    /// memory, decides which situations those are. `weight` is the chance that the
+    /// trace is needed when the situation comes up. The same situation again
+    /// changes its weight, and a weight of 0 removes it. The words, the strength
+    /// and the age of the trace stay as they are.
+    ///
+    /// A silent detail can be given situations too, because its cues can still
+    /// wake the rest of its engram. If the engram is gone, only the fading is
+    /// reported. That isn't an error, because it may have faded since the caller
+    /// last saw it.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MemoryError`] if either clock went back, or `situation` has the
+    /// wrong length.
+    pub fn weigh_situation(
+        &mut self,
+        now: Now,
+        trace: &TraceId,
+        situation: Embedding,
+        weight: Probability,
+    ) -> Result<Vec<Change>, MemoryError> {
+        self.check_clocks(now)?;
+        self.check_length(&situation)?;
+        let mut changes = self.fade(now)?;
+        if let Some(cues) = self.store.cues_mut(trace) {
+            let before = cues.weigh(situation, weight);
+            if before != weight {
+                changes.push(Change::SituationWeighed {
+                    trace: trace.clone(),
+                    before,
+                    after: weight,
+                });
+            }
+        }
+        Ok(changes)
     }
 
     /// Removes a whole engram, however strong it is.
@@ -389,7 +429,7 @@ impl Memory {
         used
     }
 
-    fn associate(&mut self, now: Activity, used: &[Used], changes: &mut Vec<Change>) {
+    fn join(&mut self, now: Activity, used: &[Used], changes: &mut Vec<Change>) {
         for (place, a) in used.iter().enumerate() {
             for b in used.iter().skip(place + 1) {
                 changes.extend(self.store.join(now, a, b, &self.rules));
@@ -429,8 +469,11 @@ impl Memory {
     }
 
     fn check_new(&self, now: Now, new: &NewEngram) -> Result<(), MemoryError> {
-        for cue in new.traces().flat_map(crate::new_trace::NewTrace::cues) {
-            self.check_length(cue)?;
+        for trace in new.traces() {
+            self.check_length(trace.cue())?;
+            for (situation, _) in trace.situations() {
+                self.check_length(situation)?;
+            }
         }
         for (detail, number) in new.details().iter().zip(1..=u16::MAX) {
             if let Some(ends_at) = detail.ends_at().filter(|ends_at| *ends_at <= now.time) {

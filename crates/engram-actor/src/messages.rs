@@ -2,7 +2,9 @@
 
 use std::fmt;
 
-use acton_engram::{Activity, Embedding, EngramId, NewEngram, TokenCount, TraceId, Verdict};
+use acton_engram::{
+    Activity, Embedding, EngramId, NewEngram, Probability, TokenCount, TraceId, Verdict,
+};
 use acton_reactive::prelude::Request;
 
 use crate::error::Refused;
@@ -101,6 +103,27 @@ impl fmt::Display for AlreadyAlongside {
 }
 
 impl std::error::Error for AlreadyAlongside {}
+
+/// Sets how much a trace matters in a situation, after it formed.
+///
+/// This is what a model that looks back over a memory in the background sends,
+/// much as people are thought to do in their sleep. Each one is a line in the
+/// journal, with the whole embedding in it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WeighSituation {
+    /// The trace. It isn't an error if its engram is already gone.
+    pub trace: TraceId,
+    /// What the situation sounds like.
+    pub situation: Embedding,
+    /// The chance that the trace is needed when the situation comes up. It
+    /// replaces the weight that the same situation had before, and 0 removes the
+    /// situation.
+    pub weight: Probability,
+}
+
+impl Request for WeighSituation {
+    type Response = Result<Changes, Refused>;
+}
 
 /// Removes a whole engram, and its words from the journal.
 ///

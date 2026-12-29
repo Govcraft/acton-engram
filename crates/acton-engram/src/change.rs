@@ -1,5 +1,5 @@
 use crate::fade_reason::FadeReason;
-use crate::types::{Activity, EngramId, Strength, TraceId};
+use crate::types::{Activity, EngramId, Probability, Strength, TraceId};
 
 /// Something that happened to a memory.
 ///
@@ -40,6 +40,15 @@ pub enum Change {
         /// The activity at which it will now be too faint, if nothing else
         /// happens to it. It can be the activity of the call itself.
         faint_at: Activity,
+    },
+    /// A trace came to matter more, or less, in a situation.
+    SituationWeighed {
+        /// The trace.
+        trace: TraceId,
+        /// The weight just before, which is 0 if the situation is new.
+        before: Probability,
+        /// The weight just after, which is 0 if the situation was removed.
+        after: Probability,
     },
     /// Two traces that were used together became associated.
     Associated {

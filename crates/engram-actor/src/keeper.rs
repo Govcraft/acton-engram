@@ -4,7 +4,7 @@ use crate::command::Command;
 use crate::error::Refused;
 use crate::home::Home;
 use crate::journal::Journal;
-use crate::messages::{Advance, Forget, Form, Settle, Wake};
+use crate::messages::{Advance, Forget, Form, Settle, Wake, WeighSituation};
 use crate::replies::{Awake, Changes, Formed, Settlement};
 use crate::state::State;
 use crate::types::Ticket;
@@ -70,6 +70,24 @@ impl Keeper {
         let engram = NewEngram::clone(&message.engram);
         self.state
             .form(now, random, engram, message.alongside.as_ref())
+    }
+
+    pub fn weigh_situation(&mut self, message: &WeighSituation) -> Result<Changes, Refused> {
+        let now = self.now(Activity::NONE);
+        self.save(
+            now,
+            &Command::WeighSituation {
+                trace: message.trace.clone(),
+                situation: message.situation.clone(),
+                weight: message.weight,
+            },
+        )?;
+        self.state.weigh_situation(
+            now,
+            &message.trace,
+            message.situation.clone(),
+            message.weight,
+        )
     }
 
     pub fn forget(&mut self, message: &Forget) -> Result<Changes, Refused> {
