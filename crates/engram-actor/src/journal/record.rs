@@ -7,9 +7,9 @@ use std::num::NonZeroUsize;
 
 use acton_engram::{
     Activity, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, EngramId, FadeSettings, Hops,
-    Memory, MemoryError, MemoryId, MemoryText, MissedChance, NewDetail, NewEngram, NewTrace, Now,
-    Probability, RandomBytes, Rivals, Rules, SavedMemory, Strength, Time, TokenCount, TraceId,
-    TraceNumber, Verdict, Viscosity, WakeSettings,
+    Matching, Memory, MemoryError, MemoryId, MemoryText, MissedChance, NewDetail, NewEngram,
+    NewTrace, Now, Probability, RandomBytes, Rivals, Rules, SavedMemory, Strength, Time,
+    TokenCount, TraceId, TraceNumber, Verdict, Viscosity, WakeSettings,
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
@@ -26,7 +26,7 @@ use crate::types::Ticket;
 /// The number that the first line begins with. Change it when a journal written
 /// by this version can't be read by the last one, or when the same calls lead to
 /// something else.
-const FORMAT: u32 = 8;
+const FORMAT: u32 = 9;
 
 /// Stands in for words that were removed. Nothing ever shows it, because only
 /// words that no waking can bring back are removed.
@@ -131,10 +131,17 @@ struct RivalsRecord {
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct WakingRecord {
+struct MatchingRecord {
     slope: f64,
     middle: f64,
     rivals: RivalsRecord,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WakingRecord {
+    traces: MatchingRecord,
+    situations: MatchingRecord,
     hops: u8,
     passed_on: f64,
     ease: f64,
@@ -142,6 +149,34 @@ struct WakingRecord {
     least_probability: f64,
     missed_chance: f64,
     embedding_length: usize,
+}
+
+impl From<&Matching> for MatchingRecord {
+    fn from(matching: &Matching) -> Self {
+        Self {
+            slope: matching.slope,
+            middle: matching.middle,
+            rivals: RivalsRecord {
+                most: matching.rivals.most,
+                usual: matching.rivals.usual,
+                usual_spread: matching.rivals.usual_spread,
+            },
+        }
+    }
+}
+
+impl MatchingRecord {
+    const fn read(&self) -> Matching {
+        Matching {
+            slope: self.slope,
+            middle: self.middle,
+            rivals: Rivals {
+                most: self.rivals.most,
+                usual: self.rivals.usual,
+                usual_spread: self.rivals.usual_spread,
+            },
+        }
+    }
 }
 
 impl HeaderRecord {
@@ -154,13 +189,8 @@ impl HeaderRecord {
             traces: settings.rules.traces().into(),
             associations: settings.rules.associations().into(),
             waking: WakingRecord {
-                slope: waking.slope,
-                middle: waking.middle,
-                rivals: RivalsRecord {
-                    most: waking.rivals.most,
-                    usual: waking.rivals.usual,
-                    usual_spread: waking.rivals.usual_spread,
-                },
+                traces: (&waking.traces).into(),
+                situations: (&waking.situations).into(),
                 hops: waking.hops.as_u8(),
                 passed_on: waking.passed_on.as_f64(),
                 ease: waking.ease,
@@ -209,13 +239,8 @@ impl HeaderRecord {
         }
         .check()?;
         let waking = WakeSettings {
-            slope: self.waking.slope,
-            middle: self.waking.middle,
-            rivals: Rivals {
-                most: self.waking.rivals.most,
-                usual: self.waking.rivals.usual,
-                usual_spread: self.waking.rivals.usual_spread,
-            },
+            traces: self.waking.traces.read(),
+            situations: self.waking.situations.read(),
             hops: Hops::new(self.waking.hops).map_err(bad)?,
             passed_on: Probability::new(self.waking.passed_on).map_err(bad)?,
             ease: self.waking.ease,
@@ -842,12 +867,12 @@ mod tests {
     fn journal_from_a_newer_version_is_not_guessed_at() -> Result<(), Box<dyn Error>> {
         let recorded = include_str!("../../tests/recorded/every-call.jsonl");
         let header = recorded.lines().next().unwrap_or_default();
-        let newer = header.replace("\"format\":8", "\"format\":9");
+        let newer = header.replace("\"format\":9", "\"format\":10");
         let read = serde_json::from_str::<HeaderRecord>(&newer)?.read();
         assert_eq!(
             read.err(),
             Some(BadRecord(
-                "it has format 9, and this version reads format 8".to_owned()
+                "it has format 10, and this version reads format 9".to_owned()
             ))
         );
         Ok(())

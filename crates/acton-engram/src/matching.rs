@@ -2,13 +2,13 @@
 
 use alloc::vec::Vec;
 
-use crate::rules::{Rivals, WakeSettings};
+use crate::rules::{Matching, Rivals};
 use crate::types::{Embedding, Probability};
 
 /// Returns how likely each match is to be the right one, from how similar each
 /// of them is to the cue. They are judged against each other, so all of them
 /// must be of one kind: what traces say, or the situations they matter in.
-pub fn probabilities(similarities: &[f64], rules: &WakeSettings) -> Vec<Probability> {
+pub fn probabilities(similarities: &[f64], rules: &Matching) -> Vec<Probability> {
     let (mean, spread) = field(similarities, &rules.rivals);
     similarities
         .iter()
@@ -90,9 +90,9 @@ mod tests {
 
     #[test]
     fn standing_at_the_middle_is_an_even_chance() -> Result<(), Box<dyn Error>> {
-        let rules = WakeSettings {
+        let rules = Matching {
             middle: 1.0,
-            ..waking()?
+            ..waking()?.traces
         };
         let same = Embedding::new([1.0, 0.0].to_vec())?;
         let found = probabilities(&[similarity(&same, &same)], &rules);
@@ -137,18 +137,16 @@ mod tests {
     }
 
     #[test]
-    fn same_similarity_means_less_where_all_are_similar() -> Result<(), Box<dyn Error>> {
-        let rules = WakeSettings {
+    fn same_similarity_means_less_where_all_are_similar() {
+        let rules = Matching {
             slope: 1.0,
             middle: 1.0,
             rivals: FOUR,
-            ..waking()?
         };
         let alone = probabilities(&[0.7, 0.4, 0.3, 0.4, 0.3], &rules);
         let crowded = probabilities(&[0.7, 0.7, 0.8, 0.7, 0.8], &rules);
         assert!(alone.first() > crowded.first());
         assert!(crowded.first().is_some_and(|one| one.as_f64() < 0.5));
-        Ok(())
     }
 
     proptest! {
@@ -161,7 +159,7 @@ mod tests {
         ) {
             let base = waking().map_err(|error| TestCaseError::fail(error.to_string()))?;
             let rivals = Rivals { most, usual_spread, ..FOUR };
-            let rules = WakeSettings { slope, rivals, ..base };
+            let rules = Matching { slope, rivals, ..base.traces };
             let found = probabilities(&similarities, &rules);
             prop_assert_eq!(found.len(), similarities.len());
             let mut pairs: Vec<_> = similarities.iter().zip(&found).collect();

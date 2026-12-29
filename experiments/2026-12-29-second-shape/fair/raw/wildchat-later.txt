@@ -1,0 +1,56 @@
+
+wildchat-later, 120 tokens, 801 people: share of what was needed, and wrong wakes a message
+  similarity                            44.0%  10.9   the crate finds +4.3 [+3.4, +5.2]
+  similarity-plus-keywords              47.8%  11.3   the crate finds +0.5 [-0.3, +1.4] *
+  recipe                                45.2%   8.2   the crate finds +3.1 [+2.2, +4.1]
+  graph                                 35.5%   5.3   the crate finds +12.8 [+11.8, +13.8]
+  graph-with-keywords                   36.5%   5.8   the crate finds +11.8 [+10.8, +12.9]
+  crate                                 48.3%   9.3
+  crate-without-links                   46.0%   8.6   the crate finds +2.3 [+1.9, +2.8]
+  crate-without-use                     48.2%  10.1   the crate finds +0.2 [-0.6, +0.9]
+  crate-without-fading                  51.8%  10.7   the crate finds -3.5 [-4.2, -2.8]
+  crate-without-keywords                45.1%   9.4   the crate finds +3.2 [+2.7, +3.8]
+  crate-without-rivals                  48.7%   9.5   the crate finds -0.4 [-0.8, +0.1]
+  crate-with-the-first-tests-settings   45.2%   9.5   the crate finds +3.1 [+2.5, +3.7]
+
+wildchat-later, 120 tokens, 801 people: messages that found anything needed, and wrong wakes a message
+  similarity                            56.3%  10.9   the crate finds +1.9 [+0.9, +3.0]
+  similarity-plus-keywords              60.0%  11.3   the crate finds -1.8 [-2.7, -0.8] *
+  recipe                                56.3%   8.2   the crate finds +1.9 [+0.9, +3.0]
+  graph                                 45.4%   5.3   the crate finds +12.9 [+11.7, +14.1]
+  graph-with-keywords                   47.2%   5.8   the crate finds +11.0 [+9.9, +12.2]
+  crate                                 58.2%   9.3
+  crate-without-links                   56.6%   8.6   the crate finds +1.7 [+1.1, +2.2]
+  crate-without-use                     58.9%  10.1   the crate finds -0.7 [-1.5, +0.1]
+  crate-without-fading                  62.8%  10.7   the crate finds -4.5 [-5.4, -3.7]
+  crate-without-keywords                55.8%   9.4   the crate finds +2.5 [+1.9, +3.1]
+  crate-without-rivals                  58.4%   9.5   the crate finds -0.2 [-0.7, +0.3]
+  crate-with-the-first-tests-settings   55.4%   9.5   the crate finds +2.8 [+2.1, +3.5]
+
+wildchat-later, 50 tokens, 801 people: share of what was needed, and wrong wakes a message
+  similarity                            27.1%   5.1   the crate finds +3.4 [+2.7, +4.2]
+  similarity-plus-keywords              30.1%   5.3   the crate finds +0.4 [-0.3, +1.1] *
+  recipe                                28.1%   3.5   the crate finds +2.4 [+1.6, +3.3]
+  graph                                 18.1%   2.0   the crate finds +12.4 [+11.5, +13.4]
+  graph-with-keywords                   18.4%   2.3   the crate finds +12.1 [+11.2, +13.0]
+  crate                                 30.5%   4.2
+  crate-without-links                   29.2%   4.0   the crate finds +1.4 [+1.0, +1.8]
+  crate-without-use                     30.6%   4.5   the crate finds -0.0 [-0.6, +0.6]
+  crate-without-fading                  32.8%   4.8   the crate finds -2.2 [-2.8, -1.7]
+  crate-without-keywords                28.2%   4.3   the crate finds +2.4 [+1.8, +2.9]
+  crate-without-rivals                  30.9%   4.3   the crate finds -0.3 [-0.7, +0.1]
+  crate-with-the-first-tests-settings   28.4%   4.4   the crate finds +2.2 [+1.6, +2.7]
+
+wildchat-later, 50 tokens, 801 people: messages that found anything needed, and wrong wakes a message
+  similarity                            38.6%   5.1   the crate finds +3.5 [+2.5, +4.6]
+  similarity-plus-keywords              42.4%   5.3   the crate finds -0.3 [-1.2, +0.7] *
+  recipe                                40.1%   3.5   the crate finds +2.0 [+0.9, +3.2]
+  graph                                 26.9%   2.0   the crate finds +15.3 [+14.1, +16.5]
+  graph-with-keywords                   27.6%   2.3   the crate finds +14.5 [+13.3, +15.6]
+  crate                                 42.1%   4.2
+  crate-without-links                   40.9%   4.0   the crate finds +1.2 [+0.6, +1.9]
+  crate-without-use                     42.5%   4.5   the crate finds -0.4 [-1.2, +0.4]
+  crate-without-fading                  45.4%   4.8   the crate finds -3.3 [-4.1, -2.6]
+  crate-without-keywords                39.8%   4.3   the crate finds +2.3 [+1.6, +3.1]
+  crate-without-rivals                  42.5%   4.3   the crate finds -0.4 [-1.0, +0.1]
+  crate-with-the-first-tests-settings   39.9%   4.4   the crate finds +2.2 [+1.4, +3.0]

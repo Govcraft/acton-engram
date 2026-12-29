@@ -16,7 +16,7 @@ const SECRET: &str = "Ana is allergic to peanuts";
 const USED: Verdict = Verdict::Used(Credit::FULL);
 
 /// The save of [`eventful_and_awake`] that an earlier build made.
-const RECORDED: &[u8] = include_bytes!("../recorded/memory-7.engram");
+const RECORDED: &[u8] = include_bytes!("../recorded/memory-8.engram");
 
 /// Everything that changing one byte can make impossible.
 const REFUSED: [&str; 46] = [
@@ -619,7 +619,7 @@ fn recorded_memory_still_loads() -> TestResult {
     let saved = eventful_and_awake()?;
     let recorded = SavedMemory::from_bytes(RECORDED.to_vec());
     if saved != recorded {
-        let path = std::env::temp_dir().join("memory-7.engram");
+        let path = std::env::temp_dir().join("memory-8.engram");
         std::fs::write(&path, saved.into_bytes())?;
         return Err(format!("the bytes differ; see {}", path.display()).into());
     }

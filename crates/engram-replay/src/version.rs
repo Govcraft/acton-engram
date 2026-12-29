@@ -47,6 +47,8 @@ pub enum Kind {
         /// How many of the best matches a match is judged against, their usual
         /// similarity, and its usual spread.
         rivals: (u16, f64, f64),
+        /// The slope and the middle for situations.
+        situations: (f64, f64),
     },
     /// The same associations in a graph that never fades.
     Graph {
@@ -103,6 +105,8 @@ fn read(text: &str) -> Option<Version> {
             })
             .collect::<Option<_>>()?,
     );
+    let slope = settings.take("slope")?;
+    let middle = settings.take("middle")?;
     let kind = match kind {
         "plain" => Kind::Plain,
         "graph" => Kind::Graph {
@@ -130,14 +134,18 @@ fn read(text: &str) -> Option<Version> {
                 Some(50.0) => (50, settings.take("usual")?, settings.take("spread")?),
                 Some(_) => return None,
             },
+            situations: (
+                settings.take("situation_slope").unwrap_or(slope),
+                settings.take("situation_middle").unwrap_or(middle),
+            ),
         },
         _ => return None,
     };
     let version = Version {
         name,
         kind,
-        slope: settings.take("slope")?,
-        middle: settings.take("middle")?,
+        slope,
+        middle,
         thrift: settings.take("thrift").unwrap_or(1.0),
         least: settings.take("least").unwrap_or(0.001),
         free_gists: settings.take("free_gists").is_some(),

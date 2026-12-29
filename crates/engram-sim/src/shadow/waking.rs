@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use acton_engram::{Embedding, Now, Rivals, Rules, TraceId};
+use acton_engram::{Embedding, Matching, Now, Rivals, Rules, TraceId};
 
 use super::{Shadow, ShadowTrace};
 
@@ -76,13 +76,13 @@ pub fn probabilities<'shadow>(
     let hops = usize::from(rules.waking().hops.as_u8());
     let similarities: Vec<_> = traces.iter().map(|trace| dot(&cue, &trace.cue)).collect();
     let reminded = reminded(&traces, &cue, rules);
-    let judged_by = field(&similarities, &rules.waking().rivals);
+    let judged_by = field(&similarities, &rules.waking().traces.rivals);
     let mut neighborhood = Neighborhood {
         matches: similarities
             .into_iter()
             .zip(reminded)
             .map(|(similarity, asleep)| {
-                (chance(similarity, judged_by, rules) - 1.0).mul_add(asleep, 1.0)
+                (chance(similarity, judged_by, &rules.waking().traces) - 1.0).mul_add(asleep, 1.0)
             })
             .collect(),
         neighbors,
@@ -113,23 +113,24 @@ fn reminded(traces: &[&ShadowTrace], cue: &[f64], rules: &Rules) -> Vec<f64> {
         .iter()
         .flat_map(|trace| trace.situations.iter().map(similar))
         .collect();
-    let judged_by = field(&all, &rules.waking().rivals);
+    let judged_by = field(&all, &rules.waking().situations.rivals);
     traces
         .iter()
         .map(|trace| {
-            let asleep = trace
-                .situations
-                .iter()
-                .map(|one| one.1.mul_add(-chance(similar(one), judged_by, rules), 1.0));
+            let asleep = trace.situations.iter().map(|one| {
+                one.1.mul_add(
+                    -chance(similar(one), judged_by, &rules.waking().situations),
+                    1.0,
+                )
+            });
             asleep.product()
         })
         .collect()
 }
 
-fn chance(similarity: f64, (mean, spread): (f64, f64), rules: &Rules) -> f64 {
-    let waking = rules.waking();
+fn chance(similarity: f64, (mean, spread): (f64, f64), scale: &Matching) -> f64 {
     // The similarity at which the chance is even, and how steep it is there.
-    let (even, steep) = (waking.middle.mul_add(spread, mean), waking.slope / spread);
+    let (even, steep) = (scale.middle.mul_add(spread, mean), scale.slope / spread);
     f64::midpoint(1.0, (steep * (similarity - even) / 2.0).tanh())
 }
 
@@ -146,19 +147,18 @@ fn field(similarities: &[f64], rivals: &Rivals) -> (f64, f64) {
         .rev()
         .take(usize::from(rivals.most))
         .collect();
-    let (mut count, mut sum, mut squares) = (0.0, 0.0, 0.0);
-    for one in best {
+    let (mut count, mut sum, mut apart) = (0.0, 0.0, 0.0);
+    for (place, one) in best.iter().enumerate() {
         count += 1.0;
         sum += one;
-        squares = one.mul_add(one, squares);
+        for other in &best[..place] {
+            apart = (one - other).mul_add(one - other, apart);
+        }
     }
     let missing = f64::from(rivals.most) - count;
-    // The variance as the mean square less the squared mean.
+    // The variance by how far apart each two of them are, without the mean.
     let own = if count > 0.0 {
-        (-(sum / count))
-            .mul_add(sum / count, squares / count)
-            .max(0.0)
-            .sqrt()
+        apart.sqrt() / count
     } else {
         0.0
     };

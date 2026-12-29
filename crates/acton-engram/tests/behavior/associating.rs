@@ -105,7 +105,7 @@ fn association_passes_on_waking_in_proportion_to_its_strength() -> TestResult {
     )?;
     let (memory, _) = memory_with(associative(1)?, new)?;
     // What each trace would do alone, at a similarity of 1 and of 0.
-    let rules = matching()?;
+    let rules = matching()?.traces;
     let alone = |similarity: f64| 1.0 / (1.0 + (-rules.slope * (similarity - rules.middle)).exp());
     // Everything here fades to e^-1 of its strength in 5 units.
     for (days, strength) in [(0, 0.5), (5, 0.5 * (-1.0_f64).exp())] {

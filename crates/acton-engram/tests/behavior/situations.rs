@@ -4,8 +4,8 @@
 use core::error::Error;
 
 use acton_engram::{
-    Change, Embedding, EngramId, Hops, Memory, MemoryError, Probability, Rivals, Rules, TraceId,
-    TraceNumber, WakeSettings,
+    Change, Embedding, EngramId, Hops, Matching, Memory, MemoryError, Probability, Rivals, Rules,
+    TraceId, TraceNumber, WakeSettings,
 };
 
 use crate::common::{
@@ -65,6 +65,32 @@ fn trace_wakes_in_its_situation_in_proportion_to_the_weight() -> TestResult {
         assert!((found - expected).abs() < 1e-3, "{found}");
         previous = next;
     }
+    Ok(())
+}
+
+/// A phrase about a situation reads unlike a memory, so the same similarity can
+/// mean something else for it.
+#[test]
+fn situations_are_judged_on_a_scale_of_their_own() -> TestResult {
+    let traces_only = matching()?;
+    let strict = WakeSettings {
+        situations: Matching {
+            middle: 1.0,
+            ..traces_only.situations
+        },
+        ..traces_only
+    };
+    let rules = Rules::new(traces()?, fixed_associations()?, strict)?;
+    let gist = trace_towards("About Ana", 16.0, ANA)?;
+    let detail = trace_towards("Ana is allergic to peanuts", 1.0, ANA)?
+        .also_woken_by(restaurant()?, weight(1.0)?);
+    let mut memory = empty(rules)?;
+    form(&mut memory, day(0)?, 1, engram_about(gist, [detail])?)?;
+    let found = likely(&memory, &restaurant()?)?.ok_or("the situation wakes it")?;
+    // The standing is 1, so this is an even chance.
+    assert!((found - 0.5).abs() < 1e-3, "{found}");
+    let own = likely(&memory, &embedding(ANA)?)?.ok_or("its own cue wakes it")?;
+    assert!(own > 0.9, "{own}");
     Ok(())
 }
 
@@ -191,14 +217,18 @@ fn refused_situation_changes_nothing() -> TestResult {
 /// round, because a phrase about a situation reads unlike a memory.
 #[test]
 fn situations_are_judged_only_against_each_other() -> TestResult {
-    let waking = WakeSettings {
+    let against_rivals = Matching {
+        slope: 4.0,
+        middle: 1.0,
         rivals: Rivals {
             most: 4,
             usual: 0.0,
             usual_spread: 0.5,
         },
-        middle: 1.0,
-        slope: 4.0,
+    };
+    let waking = WakeSettings {
+        traces: against_rivals,
+        situations: against_rivals,
         ..matching()?
     };
     let rules = Rules::new(traces()?, fixed_associations()?, waking)?;

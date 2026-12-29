@@ -3,9 +3,9 @@ use core::time::Duration;
 
 use acton_engram::{
     Activity, Change, CreditTotal, Curve, Embedding, EmbeddingLength, EngramId, FadeSettings, Hops,
-    Memory, MemoryId, MemoryText, NewDetail, NewEngram, NewTrace, Now, Probability, RandomBytes,
-    Rivals, Rules, Settled, Strength, Time, TokenCount, TraceId, TraceNumber, Verdict, Viscosity,
-    WakeSettings,
+    Matching, Memory, MemoryId, MemoryText, NewDetail, NewEngram, NewTrace, Now, Probability,
+    RandomBytes, Rivals, Rules, Settled, Strength, Time, TokenCount, TraceId, TraceNumber, Verdict,
+    Viscosity, WakeSettings,
 };
 
 pub type TestResult = Result<(), Box<dyn Error>>;
@@ -53,10 +53,14 @@ pub fn fixed_associations() -> Result<FadeSettings, Box<dyn Error>> {
 
 /// Settings under which only a match with a trace's own cues wakes it.
 pub fn matching() -> Result<WakeSettings, Box<dyn Error>> {
-    Ok(WakeSettings {
+    let matching = Matching {
         slope: 12.0,
         middle: 0.7,
         rivals: Rivals::NONE,
+    };
+    Ok(WakeSettings {
+        traces: matching,
+        situations: matching,
         hops: Hops::NONE,
         passed_on: Probability::new(1.0)?,
         ease: 0.0,

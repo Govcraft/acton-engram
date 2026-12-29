@@ -15,6 +15,26 @@ pub enum InvalidRules {
         /// The rejected ceiling.
         ceiling: Strength,
     },
+    /// A setting for how likely traces are to match can't work.
+    TraceMatching(InvalidMatching),
+    /// A setting for how likely situations are to match can't work.
+    SituationMatching(InvalidMatching),
+    /// The ease isn't finite and at least 0.
+    Ease {
+        /// The rejected ease.
+        ease: f64,
+    },
+    /// The thrift isn't finite and at least 0.
+    Thrift {
+        /// The rejected thrift.
+        thrift: f64,
+    },
+}
+
+/// The error for a setting with which nothing could match properly.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
+pub enum InvalidMatching {
     /// The slope isn't finite and above 0.
     Slope {
         /// The rejected slope.
@@ -34,16 +54,6 @@ pub enum InvalidRules {
     UsualSpread {
         /// The rejected spread.
         usual_spread: f64,
-    },
-    /// The ease isn't finite and at least 0.
-    Ease {
-        /// The rejected ease.
-        ease: f64,
-    },
-    /// The thrift isn't finite and at least 0.
-    Thrift {
-        /// The rejected thrift.
-        thrift: f64,
     },
 }
 
@@ -82,6 +92,25 @@ impl fmt::Display for InvalidRules {
                 "settings for associations: ceiling {ceiling} is too high; it must be at most {}, or waking would grow as it spreads",
                 Strength::ONE
             ),
+            Self::TraceMatching(error) => write!(f, "settings for matching traces: {error}"),
+            Self::SituationMatching(error) => {
+                write!(f, "settings for matching situations: {error}")
+            }
+            Self::Ease { ease } => write!(
+                f,
+                "ease {ease} is invalid; it must be finite and at least 0, so that stronger traces never wake less easily"
+            ),
+            Self::Thrift { thrift } => write!(
+                f,
+                "thrift {thrift} is invalid; it must be finite and at least 0, so that a trace never gains from costing more"
+            ),
+        }
+    }
+}
+
+impl fmt::Display for InvalidMatching {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
             Self::Slope { slope } => write!(
                 f,
                 "slope {slope} is invalid; it must be finite and above 0, so that closer matches are more likely"
@@ -95,14 +124,6 @@ impl fmt::Display for InvalidRules {
             Self::UsualSpread { usual_spread } => write!(
                 f,
                 "usual_spread {usual_spread} is invalid; it must be finite and above 0, so that matches can be told apart"
-            ),
-            Self::Ease { ease } => write!(
-                f,
-                "ease {ease} is invalid; it must be finite and at least 0, so that stronger traces never wake less easily"
-            ),
-            Self::Thrift { thrift } => write!(
-                f,
-                "thrift {thrift} is invalid; it must be finite and at least 0, so that a trace never gains from costing more"
             ),
         }
     }
@@ -129,15 +150,12 @@ impl core::error::Error for InvalidRules {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Traces(error) | Self::Associations(error) => Some(error),
-            Self::AssociationCeiling { .. }
-            | Self::Slope { .. }
-            | Self::Middle { .. }
-            | Self::Usual { .. }
-            | Self::UsualSpread { .. }
-            | Self::Ease { .. }
-            | Self::Thrift { .. } => None,
+            Self::TraceMatching(error) | Self::SituationMatching(error) => Some(error),
+            Self::AssociationCeiling { .. } | Self::Ease { .. } | Self::Thrift { .. } => None,
         }
     }
 }
 
 impl core::error::Error for InvalidFading {}
+
+impl core::error::Error for InvalidMatching {}

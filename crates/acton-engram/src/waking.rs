@@ -64,7 +64,7 @@ pub fn wake(
             }));
         }
     }
-    let mut matches: Vec<_> = matching::probabilities(&similarities, rules.waking())
+    let mut matches: Vec<_> = matching::probabilities(&similarities, &rules.waking().traces)
         .into_iter()
         .map(Probability::as_f64)
         .collect();
@@ -109,7 +109,7 @@ pub fn wake(
 /// to wake of its own, and reasons add up as independent chances do.
 fn remind(awake: &mut [f64], situations: &[Situation], rules: &Rules) {
     let similarities: Vec<_> = situations.iter().map(|one| one.similarity).collect();
-    let likely = matching::probabilities(&similarities, rules.waking());
+    let likely = matching::probabilities(&similarities, &rules.waking().situations);
     for (situation, likely) in situations.iter().zip(likely) {
         if let Some(awake) = awake.get_mut(situation.trace) {
             let reason = likely.as_f64() * situation.weight.as_f64();

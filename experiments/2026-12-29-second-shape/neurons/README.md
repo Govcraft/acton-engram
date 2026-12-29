@@ -165,6 +165,25 @@ Conversations 3 to 9, "by weight x1.0", without other links. Changes from nothin
 - **The weights add nothing clear yet.** "All equal" does as well as "by weight".
 - **A gentler rule costs less** (exploration). The weights squared, at half strength, was the best on hints in conversations 0 to 2. With equal links, on conversations 3 to 9, it keeps +2.9 [1.2, 4.5] on hints and +5.0 [2.5, 8.2] on anything found, and questions change by +1.0 [0.7, 1.3] at 500 tokens and −0.2 [−1.0, 0.5] at 200.
 
+### With a scale of their own
+
+The scores above judge situations on the scale fitted to memories. [`situation_scale.py`](situation_scale.py) fits one to situations, on conversations 0 to 2, by how likely it makes what was needed. It came out stricter: slope 0.607 and middle 9.163, against 1.106 and 4.184. Conversations 3 to 9, without other links, by weight, as changes from nothing written:
+
+| | 500 tokens | Shuffled | 200 tokens | Shuffled |
+|---|---|---|---|---|
+| Hints: share of what was needed | +3.9 [1.4, 6.1] | −0.2 [−1.4, 0.7] | +1.6 [0.7, 2.9] | +0.2 [−0.4, 0.7] |
+| Hints: anything needed found | +6.8 [3.6, 10.0] | +0.7 [0.0, 1.4] | +2.5 [1.1, 4.3] | −0.4 [−1.1, 0.0] |
+| Questions: share of what was needed | +1.1 [0.3, 2.0] | −0.6 [−0.9, −0.3] | +0.5 [0.1, 1.1] | +0.1 [−0.3, 0.5] |
+| Questions: anything needed found | +1.1 [0.1, 2.2] | −0.4 [−0.7, −0.2] | +0.4 [0.1, 1.0] | −0.1 [−0.6, 0.5] |
+
+- **It gains on all of them and loses on none.** With the scale of memories, questions lost 1.8 points at 200 tokens. Hints gain a little less than they did.
+- **Wrong associations do little harm.** Shuffled ones cost 3 to 6 points before, and now almost nothing.
+- **With equal links** the gain at 500 tokens stays (hints +2.7 [1.1, 4.3], questions +1.0 [0.6, 1.5]) and at 200 tokens it is gone.
+- **Whether a situation's waking also spreads makes little difference.** Hints gain +2.7 if it does and +2.0 if it doesn't.
+- **Weights still add nothing.** All equal does as well.
+
+This is exploration, on the same used data. It ran at commit `65d0864`, with the associations file whose SHA-256 begins `1637092f`. The output's SHA-256 begins `f9695d4e`, and it isn't in the repository yet.
+
 **Limits.** These conversations have been used before, and there are only seven, so the ranges are rough. The hints were made for a benchmark by joining remarks and situations that belong together, and Gemma may be good at just that kind. It needs new data.
 
 These are prototypes, kept as they ran. They read the work folder of [the first test](../../2026-12-28-associations/) at `/tmp/assoc`, and keep their own files in `/tmp/ll`. Order: `texts.py`, then `fair.py`, `gate.py`, `joint.py`, `jointrun.py`, `jointdiff.py`; for the chats `wtext.py`, `wprep.py`, `wrun.py`, `wdiff.py`. `wprep.py` and `wrun.py` need the texts of WildChat's tuning part, which aren't in this repository. The `.txt` files hold the output of each run. `crate_steps.py <data set> <engram-replay program>` scores a build of the crate.

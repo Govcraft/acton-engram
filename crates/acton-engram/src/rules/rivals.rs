@@ -1,4 +1,4 @@
-use super::InvalidRules;
+use super::InvalidMatching;
 use crate::saving::{InvalidSave, Reader, Writer};
 
 /// What a match is judged against.
@@ -47,12 +47,12 @@ impl Rivals {
         })
     }
 
-    pub(super) fn check(&self) -> Result<(), InvalidRules> {
+    pub(super) fn check(&self) -> Result<(), InvalidMatching> {
         if !self.usual.is_finite() {
-            return Err(InvalidRules::Usual { usual: self.usual });
+            return Err(InvalidMatching::Usual { usual: self.usual });
         }
         if !self.usual_spread.is_finite() || self.usual_spread <= 0.0 {
-            return Err(InvalidRules::UsualSpread {
+            return Err(InvalidMatching::UsualSpread {
                 usual_spread: self.usual_spread,
             });
         }

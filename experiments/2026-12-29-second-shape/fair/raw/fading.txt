@@ -1,0 +1,8 @@
+nothing can be gone, 673 people
+  the crate minus itself without fading          -1.8 [-2.4, -1.2]
+  the crate minus similarity plus keywords       +2.2 [+1.4, +3.0]
+  without fading minus similarity plus keywords  +4.0 [+3.3, +4.7]
+details can be gone, 128 people
+  the crate minus itself without fading          -12.6 [-15.0, -10.4]
+  the crate minus similarity plus keywords       -8.2 [-10.6, -6.0]
+  without fading minus similarity plus keywords  +4.3 [+3.4, +5.3]
