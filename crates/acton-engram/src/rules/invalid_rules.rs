@@ -25,6 +25,16 @@ pub enum InvalidRules {
         /// The rejected middle.
         middle: f64,
     },
+    /// The usual similarity of rivals isn't finite.
+    Usual {
+        /// The rejected similarity.
+        usual: f64,
+    },
+    /// The usual spread of rivals isn't finite and above 0.
+    UsualSpread {
+        /// The rejected spread.
+        usual_spread: f64,
+    },
     /// The ease isn't finite and at least 0.
     Ease {
         /// The rejected ease.
@@ -79,6 +89,13 @@ impl fmt::Display for InvalidRules {
             Self::Middle { middle } => {
                 write!(f, "middle {middle} is invalid; it must be a finite number")
             }
+            Self::Usual { usual } => {
+                write!(f, "usual {usual} is invalid; it must be a finite number")
+            }
+            Self::UsualSpread { usual_spread } => write!(
+                f,
+                "usual_spread {usual_spread} is invalid; it must be finite and above 0, so that matches can be told apart"
+            ),
             Self::Ease { ease } => write!(
                 f,
                 "ease {ease} is invalid; it must be finite and at least 0, so that stronger traces never wake less easily"
@@ -115,6 +132,8 @@ impl core::error::Error for InvalidRules {
             Self::AssociationCeiling { .. }
             | Self::Slope { .. }
             | Self::Middle { .. }
+            | Self::Usual { .. }
+            | Self::UsualSpread { .. }
             | Self::Ease { .. }
             | Self::Thrift { .. } => None,
         }

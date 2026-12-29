@@ -4,7 +4,7 @@ use core::time::Duration;
 use acton_engram::{
     Activity, Change, CreditTotal, Curve, Embedding, EmbeddingLength, EngramId, FadeSettings, Hops,
     Memory, MemoryId, MemoryText, NewDetail, NewEngram, NewTrace, Now, Probability, RandomBytes,
-    Rules, Settled, Strength, Time, TokenCount, TraceId, TraceNumber, Verdict, Viscosity,
+    Rivals, Rules, Settled, Strength, Time, TokenCount, TraceId, TraceNumber, Verdict, Viscosity,
     WakeSettings,
 };
 
@@ -56,6 +56,7 @@ pub fn matching() -> Result<WakeSettings, Box<dyn Error>> {
     Ok(WakeSettings {
         slope: 12.0,
         middle: 0.7,
+        rivals: Rivals::NONE,
         hops: Hops::NONE,
         ease: 0.0,
         thrift: 1.0,

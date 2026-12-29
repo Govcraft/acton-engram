@@ -8,8 +8,8 @@ use std::num::NonZeroUsize;
 use acton_engram::{
     Activity, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, EngramId, FadeSettings, Hops,
     Memory, MemoryError, MemoryId, MemoryText, MissedChance, NewDetail, NewEngram, NewTrace, Now,
-    Probability, RandomBytes, Rules, SavedMemory, Strength, Time, TokenCount, TraceId, TraceNumber,
-    Verdict, Viscosity, WakeSettings,
+    Probability, RandomBytes, Rivals, Rules, SavedMemory, Strength, Time, TokenCount, TraceId,
+    TraceNumber, Verdict, Viscosity, WakeSettings,
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
@@ -25,7 +25,7 @@ use crate::types::Ticket;
 
 /// The number that the first line begins with. Change it when a journal
 /// written by this version can't be read by the last one.
-const FORMAT: u32 = 4;
+const FORMAT: u32 = 5;
 
 /// Stands in for words that were removed. Nothing ever shows it, because only
 /// words that no waking can bring back are removed.
@@ -45,6 +45,25 @@ impl Error for BadRecord {}
 
 fn bad(error: impl Error) -> BadRecord {
     BadRecord(error.to_string())
+}
+
+/// The part of the first line that every version writes the same way.
+#[derive(Debug, Deserialize)]
+pub struct FormatRecord {
+    format: u32,
+}
+
+impl FormatRecord {
+    /// Checks that this version can read the rest of the journal.
+    pub fn check(&self) -> Result<(), BadRecord> {
+        if self.format == FORMAT {
+            return Ok(());
+        }
+        Err(BadRecord(format!(
+            "it has format {}, and this version reads format {FORMAT}",
+            self.format
+        )))
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -103,9 +122,18 @@ struct FadeRecord {
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct RivalsRecord {
+    most: u16,
+    usual: f64,
+    usual_spread: f64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct WakingRecord {
     slope: f64,
     middle: f64,
+    rivals: RivalsRecord,
     hops: u8,
     ease: f64,
     thrift: f64,
@@ -126,6 +154,11 @@ impl HeaderRecord {
             waking: WakingRecord {
                 slope: waking.slope,
                 middle: waking.middle,
+                rivals: RivalsRecord {
+                    most: waking.rivals.most,
+                    usual: waking.rivals.usual,
+                    usual_spread: waking.rivals.usual_spread,
+                },
                 hops: waking.hops.as_u8(),
                 ease: waking.ease,
                 thrift: waking.thrift,
@@ -168,15 +201,18 @@ impl HeaderRecord {
 
     /// Returns the settings, and where the calls in the journal begin.
     pub fn read(&self) -> Result<(Settings, State), BadRecord> {
-        if self.format != FORMAT {
-            return Err(BadRecord(format!(
-                "it has format {}, and this version reads format {FORMAT}",
-                self.format
-            )));
+        FormatRecord {
+            format: self.format,
         }
+        .check()?;
         let waking = WakeSettings {
             slope: self.waking.slope,
             middle: self.waking.middle,
+            rivals: Rivals {
+                most: self.waking.rivals.most,
+                usual: self.waking.rivals.usual,
+                usual_spread: self.waking.rivals.usual_spread,
+            },
             hops: Hops::new(self.waking.hops).map_err(bad)?,
             ease: self.waking.ease,
             thrift: self.waking.thrift,
@@ -736,12 +772,12 @@ mod tests {
     fn journal_from_a_newer_version_is_not_guessed_at() -> Result<(), Box<dyn Error>> {
         let recorded = include_str!("../../tests/recorded/every-call.jsonl");
         let header = recorded.lines().next().unwrap_or_default();
-        let newer = header.replace("\"format\":4", "\"format\":5");
+        let newer = header.replace("\"format\":5", "\"format\":6");
         let read = serde_json::from_str::<HeaderRecord>(&newer)?.read();
         assert_eq!(
             read.err(),
             Some(BadRecord(
-                "it has format 5, and this version reads format 4".to_owned()
+                "it has format 6, and this version reads format 5".to_owned()
             ))
         );
         Ok(())

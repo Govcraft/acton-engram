@@ -13,4 +13,4 @@ pub use file::Journal;
 pub use read::rebuild;
 pub use record::EngramRecord;
 
-use record::{EntryRecord, HeaderRecord};
+use record::{EntryRecord, FormatRecord, HeaderRecord};
