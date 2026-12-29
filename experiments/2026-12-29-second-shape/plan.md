@@ -39,7 +39,17 @@ Also explored, and not settled: [keywords as neurons](neurons/README.md) with li
 
 One cut-off now means nearly the same thing in all four sets. The last two had been scored by the first test, so they can't confirm anything.
 
-Still to be settled on tuning data: what to do in a small memory, where there aren't 50 rivals, and how strong associations should be on the new scale.
+**Small memories.** Added on 2026-12-29, from LoCoMo's tuning part only ([`small.py`](neurons/small.py), run beside [`proto.py`](neurons/proto.py)). With fewer than 50 details, the rivals say little about the cue. The mean and the spread then each lean on the usual ones for the embedding model, by the share of rivals that are missing. The cut-off stays the one that gives 2 wrong wakes for each cue in the full memories:
+
+| Details in the memory | 5 | 10 | 20 | 50 | 200 |
+|---|---|---|---|---|---|
+| Similarity itself | 31.7% | 31.7% | 31.8% | 32.2% | 32.6% |
+| The rivals alone | 0.5% | 26.0% | 41.3% | 58.9% | 61.8% |
+| **Leaning on the usual values** | **49.7%** | **47.9%** | **48.6%** | **58.9%** | **61.8%** |
+
+It wakes about half a wrong detail for each cue in memories of up to 20, and up to 1.9 in larger ones. The usual values are a mean of 0.588 and a spread of 0.024 for Harrier 0.6B. A caller with another model has to measure its own.
+
+Still to be settled on tuning data: how strong associations should be on the new scale.
 
 ## Exploration to come: associations written when an engram forms
 
