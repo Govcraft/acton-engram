@@ -75,8 +75,8 @@
 //! ```
 //! ```compile_fail,E0451
 //! # use acton_engram::*;
-//! fn woken(memory: MemoryId) -> Woken {
-//!     Woken { memory, engrams: Vec::new(), tokens: TokenCount::ZERO }
+//! fn woken(memory: MemoryId, cue: Embedding) -> Woken {
+//!     Woken { memory, cue, engrams: Vec::new(), tokens: TokenCount::ZERO }
 //! }
 //! ```
 //!
