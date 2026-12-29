@@ -35,23 +35,34 @@
 //! Everything the memory is told goes into a file before it is carried out: the
 //! settings first, and then each call with its time, activity and random bytes.
 //! After a restart the actor makes the same calls again, which gives the same
-//! memory. A change is on the disk before the caller gets an answer.
+//! memory. A change is on the disk before the caller gets an answer. Each line
+//! also has a fingerprint of all the results before it, so a version of
+//! `acton-engram` that would remember something else is noticed, and not used.
 //!
-//! The same file makes an experiment repeatable. [`replay`] turns it into a
-//! memory with no actor involved. Each line also has a fingerprint of all the
-//! results before it, so a version of `acton-engram` that would remember
-//! something else is noticed, and not used.
+//! [`Settings::history`] says how much of this stays:
+//!
+//! | | [`History::Newest`] | [`History::Everything`] |
+//! |---|---|---|
+//! | Meant for | A memory in daily use | An experiment that others can repeat |
+//! | The file holds | A copy of the memory, and the newest calls | Every call |
+//! | Its size | Follows the size of the memory | Only grows |
+//! | Opening it | Repeats the newest calls | Repeats every call, so it takes longer the longer the memory has been in use |
+//! | Embeddings of what was forgotten | Leave with the words | Stay, because earlier results depend on them. Part of a text can sometimes be guessed from its embedding |
+//!
+//! [`replay`] turns either file into a memory with no actor involved.
 //!
 //! What to know before relying on it:
 //!
-//! - **The journal only grows.** Opening it repeats every call, so it takes longer
-//!   the longer the memory has been in use.
-//! - **Cues outlive words.** When an engram is forgotten, its words are removed
-//!   from the journal before the caller gets an answer. The words of traces that
-//!   faded are removed at the next [`Forget`] or when the journal is next opened.
-//!   The embeddings stay in both cases, because earlier results depend on them,
-//!   and part of a text can sometimes be guessed from its embedding. To remove
-//!   everything, delete the file.
+//! - **The file isn't encrypted.** The copy of the memory is written as base64, so
+//!   searching the file for a word finds nothing, but anyone who can read the
+//!   file can read the memory.
+//! - **What fades leaves later than what is forgotten.** An engram that is
+//!   forgotten is gone from the file before the caller of [`Forget`] gets an
+//!   answer. What faded, or was replaced by a newer engram, goes when the file is
+//!   next rewritten: at the next [`Forget`], when the journal is next opened, or
+//!   when [`History::Newest`] makes a new copy.
+//! - **Rewriting isn't wiping.** The old file is deleted. Its contents can stay on
+//!   the disk until something else is written there, and in any backup.
 //! - **An answer can be lost.** If [`ask`](acton_reactive::prelude::ActorHandleInterface::ask)
 //!   times out, or the answer is [`Refused::Journal`], the message may still have
 //!   been carried out. Settling again is safe. Forming again can make a second
@@ -176,7 +187,10 @@ pub use senses::{ComputerClock, ComputerRandomness, NoRandomness, Randomness, Wa
 pub use types::{InvalidTicket, Ticket};
 
 /// Rebuilds a memory from a journal, by calling `acton-engram` directly with
-/// everything that was recorded.
+/// every call in it.
+///
+/// With [`History::Everything`] that is all that ever happened to the memory.
+/// Otherwise it goes on from the copy that the journal begins with.
 ///
 /// It only reads, so it also works on a copy, or while an actor has the journal
 /// open.

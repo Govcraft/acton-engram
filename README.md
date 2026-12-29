@@ -16,7 +16,7 @@ This is early work.
 |---|---|
 | The memory, in [`crates/acton-engram`](crates/acton-engram) | Works, and is checked by tests and simulations. The API will change. |
 | Simulations, in [`crates/engram-sim`](crates/engram-sim) | Check that the memory follows its rules. They don't use a model. |
-| One actor for each memory, in [`crates/engram-actor`](crates/engram-actor) | Works, and gives the same memory as the crate called directly. It saves every call to a journal and replays it after a restart, which gets slower as the journal grows. No model or agent uses it yet. |
+| One actor for each memory, in [`crates/engram-actor`](crates/engram-actor) | Works, and gives the same memory as the crate called directly. It carries on after a restart, within a second for a simulated memory of 2,000 turns. No model or agent uses it yet. |
 | Fading | In real conversations, it kept the memory about a third as large, and as many needed pieces were found. It didn't find more. See [the result](experiments/2026-12-28-real-reuse/result.md). |
 | Fading faster what was shown and not needed | Helped in [made-up conversations](experiments/2026-12-28-missed-chances/result.md) and not in [real ones](experiments/2026-12-28-real-reuse/result.md), so leave it off. |
 | Waking more easily what was used before | Ranking by past use found 5 to 7 points more of the needed pieces in [real conversations](experiments/2026-12-28-real-reuse/result.md). The crate has a setting for it, `ease`, which hasn't been tested yet. |
@@ -44,7 +44,7 @@ The crate has no clock, randomness, files or network. The caller passes in the t
 
 An agent needs a clock, a disk and a way to survive a crash. [`engram-actor`](crates/engram-actor) adds those with [acton-reactive](https://github.com/Govcraft/acton-reactive). One actor owns one memory, such as that of a person or a project, and many can run side by side.
 
-It writes down everything the memory is told before carrying it out. After a restart it repeats the calls, which gives the same memory. Anyone with the file can repeat them too, and each line checks that the results so far are the ones that were recorded. [The plan](docs/plans/2026-12-28-engram-actor.md) has the rules, and what happens to a waking that is never settled.
+It writes down everything the memory is told before carrying it out. After a restart it repeats the calls, which gives the same memory. In daily use it replaces older calls by a copy of the memory, so that the file stays small and what was forgotten leaves the disk. For an experiment it can keep every call. Anyone with that file can repeat the whole run, and each line checks that the results so far are the ones that were recorded. [The plan](docs/plans/2026-12-28-engram-actor.md) has the rules, and what happens to a waking that is never settled.
 
 ## How fading works
 

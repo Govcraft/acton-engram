@@ -74,6 +74,7 @@ The unit became a phrase because dropping tokens breaks up names and numbers, wh
 | 2026-12-28 | The actor keeps what woke and hands out a ticket that counts once. Unused tickets are dropped by number, oldest first | Actor messages have to be cloneable and what woke must not be. A number needs no timer, and replays the same way | [plan](plans/2026-12-28-engram-actor.md) |
 | 2026-12-28 | Words of a forgotten engram are removed from the file at once, and faded words when it is next opened. Embeddings stay | Replay needs the cues and never the words. Part of a text can sometimes be guessed from its embedding, so this isn't full removal | [plan](plans/2026-12-28-engram-actor.md) |
 | 2026-12-28 | A whole memory can be saved as bytes and loaded again, in a form written by hand with its version first | Replaying every call takes longer the longer a memory is used, and keeps embeddings that should be gone. A form of its own adds no dependency and still builds without a standard library. The bytes hold text, so whoever stores them has to protect them | [plan](plans/2026-12-28-engram-as-primitive.md) |
+| 2026-12-29 | A memory in daily use keeps a copy of itself, its tickets and only the newest calls. An experiment can still keep every call | Replaying 2,000 turns took 17 seconds and now takes less than one. It also lets the embeddings of a forgotten engram leave the disk. The full history stays possible because others can only repeat a run that is complete | [plan](plans/2026-12-28-engram-actor.md) |
 
 ### Who proposed what
 
