@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use acton_engram::{
     Activity, Change, Credit, Embedding, EngramId, Memory, MemoryId, MissedChance, NewEngram, Now,
-    Settled, TraceId, Verdict,
+    Probability, Settled, TraceId, Verdict,
 };
 
 use crate::error::SimError;
@@ -56,6 +56,15 @@ pub enum Action {
         /// helped.
         alongside: Vec<(TraceId, Credit)>,
     },
+    /// Set how much a trace matters in a situation.
+    WeighSituation {
+        /// The trace, which may be gone.
+        trace: TraceId,
+        /// The situation.
+        situation: Embedding,
+        /// How much.
+        weight: Probability,
+    },
     /// Remove an engram.
     Forget {
         /// The engram.
@@ -106,6 +115,7 @@ pub fn play(seed: u64, script: &Script) -> Result<Run, SimError> {
         world,
         now: Now::new(script.starts_at, Activity::NONE),
         reload: script.reload,
+        found: Vec::new(),
         steps: Vec::new(),
     };
     let ends_at = script.starts_at.after(script.lasts);
@@ -125,6 +135,8 @@ struct Player {
     world: World,
     now: Now,
     reload: bool,
+    /// The situations that looking back has found so far.
+    found: Vec<(TraceId, Embedding)>,
     steps: Vec<Step>,
 }
 
@@ -150,6 +162,7 @@ impl Player {
         if let Some(new) = self.world.engram(self.now.time, topic, script)? {
             self.form(new, &settled)?;
         }
+        self.look_back()?;
         if let Some(id) = self.pick(50) {
             let changes = self.memory.forget(self.now, &id)?;
             self.record(Action::Forget { id }, changes)?;
@@ -228,14 +241,36 @@ impl Player {
         Ok(())
     }
 
+    fn look_back(&mut self) -> Result<(), SimError> {
+        let alive = self.alive();
+        let Some((trace, situation, weight)) = self.world.look_back(&alive, &self.found)? else {
+            return Ok(());
+        };
+        let changes = self
+            .memory
+            .weigh_situation(self.now, &trace, situation.clone(), weight)?;
+        self.found.push((trace.clone(), situation.clone()));
+        let action = Action::WeighSituation {
+            trace,
+            situation,
+            weight,
+        };
+        self.record(action, changes)
+    }
+
     fn pick(&mut self, one_in: u32) -> Option<EngramId> {
+        let alive = self.alive();
+        self.world.pick(&alive, one_in)
+    }
+
+    fn alive(&self) -> Vec<EngramId> {
         let mut alive: Vec<_> = self
             .memory
             .traces()
             .map(|trace| trace.engram().clone())
             .collect();
         alive.dedup();
-        self.world.pick(&alive, one_in)
+        alive
     }
 
     fn record(&mut self, action: Action, changes: Vec<Change>) -> Result<(), SimError> {

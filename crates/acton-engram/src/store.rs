@@ -3,6 +3,7 @@ use alloc::vec::Vec;
 
 use crate::associations::{Associations, Joined};
 use crate::change::Change;
+use crate::cues::Cues;
 use crate::engram::Engram;
 use crate::fade_reason::FadeReason;
 use crate::new_engram::NewEngram;
@@ -115,6 +116,13 @@ impl Store {
     pub fn remove(&mut self, id: &EngramId) -> bool {
         self.across.remove_touching(|end| end.engram() == id);
         self.engrams.remove(id).is_some()
+    }
+
+    /// Returns the cues of a trace, a silent one included.
+    pub fn cues_mut(&mut self, trace: &TraceId) -> Option<&mut Cues> {
+        self.engrams
+            .get_mut(trace.engram())?
+            .cues_mut(trace.number())
     }
 
     /// Returns how alive a trace is, or `None` if it is silent or gone.

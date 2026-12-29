@@ -184,7 +184,7 @@ use acton_engram::Memory;
 pub use actor::MemoryActor;
 pub use error::{JournalError, Refused};
 pub use home::{History, Home, Settings};
-pub use messages::{Advance, AlreadyAlongside, Forget, Form, Settle, Wake};
+pub use messages::{Advance, AlreadyAlongside, Forget, Form, Settle, Wake, WeighSituation};
 pub use replies::{Awake, AwakeEngram, AwakeTrace, Changes, Formed, Settlement};
 pub use senses::{ComputerClock, ComputerRandomness, NoRandomness, Randomness, WallClock};
 pub use types::{InvalidTicket, Ticket};

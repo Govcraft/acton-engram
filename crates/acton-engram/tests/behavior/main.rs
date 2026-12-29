@@ -7,5 +7,6 @@ mod errors;
 mod fading;
 mod removing;
 mod saving;
+mod situations;
 mod waking;
 mod weakening;

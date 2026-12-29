@@ -1,6 +1,6 @@
 use crate::cues::Cues;
 use crate::new_detail::NewDetail;
-use crate::types::{Embedding, MemoryText, Time, TokenCount, Viscosity};
+use crate::types::{Embedding, MemoryText, Probability, Time, TokenCount, Viscosity};
 
 /// One phrase-sized part of a [`NewEngram`](crate::NewEngram): what it says,
 /// and what can trigger it.
@@ -32,13 +32,18 @@ impl NewTrace {
         }
     }
 
-    /// Adds another cue that can trigger the trace.
+    /// Associates the trace with a situation in which it matters.
     ///
-    /// Use it for a situation in which the trace will matter but that doesn't
-    /// sound like it, such as "booking a restaurant" for a peanut allergy.
+    /// Use it for a situation that doesn't sound like the trace, such as
+    /// "booking a restaurant" for a peanut allergy. `weight` is the chance that
+    /// the trace is needed when that situation comes up. The same situation
+    /// again changes its weight, and a weight of 0 removes it.
+    ///
+    /// [`Memory::weigh_situation`](crate::Memory::weigh_situation) does this later, once the
+    /// trace is in a memory.
     #[must_use]
-    pub fn also_woken_by(mut self, cue: Embedding) -> Self {
-        self.cues.add(cue);
+    pub fn also_woken_by(mut self, situation: Embedding, weight: Probability) -> Self {
+        self.cues.weigh(situation, weight);
         self
     }
 
@@ -58,9 +63,16 @@ impl NewTrace {
         &self.text
     }
 
-    /// Lists the cues that can trigger the trace. There is at least one.
-    pub fn cues(&self) -> impl Iterator<Item = &Embedding> {
-        self.cues.iter()
+    /// Returns the cue that stands for what the trace says.
+    #[must_use]
+    pub const fn cue(&self) -> &Embedding {
+        self.cues.own()
+    }
+
+    /// Lists the situations in which the trace matters, and their weights.
+    #[must_use]
+    pub const fn situations(&self) -> &[(Embedding, Probability)] {
+        self.cues.situations()
     }
 
     /// Returns what the text costs.

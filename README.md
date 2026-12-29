@@ -29,7 +29,7 @@ Every experiment has a record of its plan, setup, outputs and results in [`exper
 
 ## How it works
 
-An **engram** is a gist and its details. Each of these is a **trace**: a short text, what it costs, and the cues that can trigger it. Every trace in an engram is associated with every other.
+An **engram** is a gist and its details. Each of these is a **trace**: a short text, what it costs, and the cues that can trigger it. One cue stands for what the text says. Others stand for situations in which it matters, each with a weight, such as "booking a restaurant" for a peanut allergy. They can be added, reweighted and removed long after the engram formed. Every trace in an engram is associated with every other.
 
 1. **Form.** The caller describes an engram, and it goes dormant. Nothing dormant can be read.
 2. **Wake.** A cue wakes the traces that match it. Waking spreads along associations, and reasons to wake add up. What is most likely to be needed for each token comes back, within a budget. Details choose first, and gists get what they leave.

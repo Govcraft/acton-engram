@@ -1,4 +1,4 @@
-use acton_engram::{Embedding, EngramId, NewEngram, RandomBytes, TokenCount};
+use acton_engram::{Embedding, EngramId, NewEngram, Probability, RandomBytes, TokenCount, TraceId};
 
 use crate::messages::Settle;
 use crate::types::Ticket;
@@ -16,6 +16,11 @@ pub enum Command {
         random: RandomBytes,
         engram: Box<NewEngram>,
         alongside: Option<Ticket>,
+    },
+    WeighSituation {
+        trace: TraceId,
+        situation: Embedding,
+        weight: Probability,
     },
     Forget {
         id: EngramId,

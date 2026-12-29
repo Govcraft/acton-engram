@@ -251,6 +251,17 @@ impl Engram {
         core::iter::once(&self.gist.cues).chain(self.details.iter().map(Detail::cues))
     }
 
+    /// Returns the cues of a trace, a silent one included.
+    pub fn cues_mut(&mut self, number: TraceNumber) -> Option<&mut Cues> {
+        let Some(place) = place(number) else {
+            return Some(&mut self.gist.cues);
+        };
+        Some(match self.details.get_mut(place)? {
+            Detail::Dormant { trace, .. } => &mut trace.cues,
+            Detail::Silent { cues } => cues,
+        })
+    }
+
     pub const fn within(&self) -> &Associations<TraceNumber> {
         &self.within
     }

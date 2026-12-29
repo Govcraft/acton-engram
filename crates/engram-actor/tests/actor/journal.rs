@@ -1,9 +1,13 @@
 use std::fs;
 
-use acton_engram::{Activity, Credit, MissedChance, TokenCount, Verdict};
+use acton_engram::{
+    Activity, Credit, MissedChance, Probability, TokenCount, TraceId, TraceNumber, Verdict,
+};
 use acton_reactive::prelude::*;
 use acton_test::prelude::acton_test;
-use engram_actor::{Advance, Forget, Form, JournalError, Refused, Settings, Settle, Wake, replay};
+use engram_actor::{
+    Advance, Forget, Form, JournalError, Refused, Settings, Settle, Wake, WeighSituation, replay,
+};
 
 use crate::common::{
     Failure, Place, START, TestResult, cue, dinner, newest, refused, settings, tell, trace,
@@ -129,13 +133,19 @@ async fn everything(place: &Place) -> TestResult {
     tell(&actor, settle).await?;
 
     let nuts = trace("Ana carries an \"EpiPen\" 💉", cue(0.2, 0.9)?, 3.3)?
-        .also_woken_by(cue(-0.4, 1.0e-7)?);
+        .also_woken_by(cue(-0.4, 1.0e-7)?, Probability::new(0.6)?);
     let until = acton_engram::Time::from_unix_millis(START + 9_000)?;
     let lunch = acton_engram::NewEngram::new(trace("Lunch", cue(0.9, 0.3)?, 2.0)?, nuts)
         .with(trace("the table is booked", cue(0.8, 0.1)?, 1.0)?.until(until))?
         .replacing(first);
     let form = Form::new(lunch)?.alongside(awake.ticket);
     let second = tell(&actor, form).await?.id;
+    let weigh = WeighSituation {
+        trace: TraceId::new(second.clone(), TraceNumber::new(2)),
+        situation: cue(-0.3, 0.5)?,
+        weight: Probability::new(0.8)?,
+    };
+    tell(&actor, weigh).await?;
 
     place.clock.set(START + 10_000);
     tell(&actor, Advance { by: Activity::NONE }).await?;
@@ -204,7 +214,7 @@ async fn journal_from_an_older_version_is_refused_for_its_number() -> TestResult
     let journal = place.journal()?;
     let start = journal.find(r#""rivals":{"#).ok_or("no rivals")?;
     let end = journal[start..].find("},").ok_or("no end")? + start + 2;
-    let mut older = journal.replacen(r#""format":7"#, r#""format":6"#, 1);
+    let mut older = journal.replacen(r#""format":8"#, r#""format":7"#, 1);
     older.replace_range(start..end, "");
     fs::write(place.path(), older)?;
 
@@ -213,7 +223,7 @@ async fn journal_from_an_older_version_is_refused_for_its_number() -> TestResult
     };
     let error = error.to_string();
     assert!(
-        error.contains("it has format 6, and this version reads format 7"),
+        error.contains("it has format 7, and this version reads format 8"),
         "{error}"
     );
     Ok(())

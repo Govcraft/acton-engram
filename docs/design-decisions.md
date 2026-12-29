@@ -71,6 +71,7 @@ The unit became a phrase because dropping tokens breaks up names and numbers, wh
 | 2026-12-29 | A match is judged by how far it stands out from the best matches of the same cue, its rivals, and in a small memory also from what is usual for the embedding model | The second of those two rules, now changed. One cut-off then means nearly the same thing on every data set tried. It can be switched off to measure what it is worth | [plan](../experiments/2026-12-29-second-shape/plan.md) |
 | 2026-12-29 | Details choose first, and gists get the tokens they leave. A gist whose details are all silent is chosen like a detail | A gist repeats what its details say. Letting it compete with them still cost 6 points in real chats | [scores](../experiments/2026-12-29-second-shape/neurons/README.md#the-crate-step-by-step) |
 | 2026-12-29 | Reasons to wake add up along associations, and each trace shares what it passes on among them. Before, only the best route counted | It found about a point more for questions, and a trace with many associations still can't wake everything around it | [plan](plans/2026-12-28-engram-as-primitive.md), rule 2 |
+| 2026-12-29 | A trace has weighted associations with situations in which it matters, beside the cue for what it says. They can be added, reweighted and removed after it formed, and they are judged only against each other | The owner asked for keywords that are associations with weights, and for a background process that writes them, like sleep. Written by a model, they found something needed for 53.6% of hints instead of 44.3% at 500 tokens, on data used before. A phrase about a situation reads unlike a memory, so one scale for both would favor one of them | [scores](../experiments/2026-12-29-second-shape/neurons/README.md) |
 | 2026-12-29 | Keep credit in proportion to the probability of need | Full credit for everything that wakes found 22% where credit by probability found 35% | [result](../experiments/2026-12-28-associations/result.md) |
 | 2026-12-28 | An association has the viscosity of its more viscous end | A costly detail shouldn't outlive the way to it | [plan](plans/2026-12-28-engram-as-primitive.md) |
 | 2026-12-28 | A gist fades by itself, but stays for as long as any detail does | People remember that something happened after they have lost the details | [plan](plans/2026-12-28-engram-as-primitive.md) |
@@ -84,13 +85,14 @@ The unit became a phrase because dropping tokens breaks up names and numbers, wh
 
 ### Who proposed what
 
-From the notes, for 2026-12-28. "Owner" is the project's owner and "assistant" is the AI assistant that worked on the design. A paper should state the assistant's part in the way its venue asks.
+From the notes, for 2026-12-28 and 2026-12-29. "Owner" is the project's owner and "assistant" is the AI assistant that worked on the design. A paper should state the assistant's part in the way its venue asks.
 
 | Proposed by | What |
 |---|---|
 | Owner | The original idea: memories that are mortal by default, last by being used, and are rebuilt by the model on reading (written down by April 2026) |
 | Owner | Viscosity; partial memories as central to the thesis; credit by the probability of need; vetoes; context tokens as the scarce resource; no clock or randomness in the crate; a native add-on instead of MCP; no pass mark without a basis; obligations as a later step |
 | Owner | What an engram is: "the remembered pattern of associations dormant until triggered back into existence"; that this must be the crate's primitive; that the compiler should enforce it; actors, so that it can scale |
+| Owner | That keywords should be the associations, in vector form and weighted by importance as between neurons; that a background process should write them, like sleep |
 | Assistant | Spreading by the best route; silent details that keep their cues; the types that enforce the rules; keeping actors outside the primitive; the journal of calls, its fingerprints and the tickets |
 | Assistant | Basing viscosity on the cost of forgetting; keeping its levels outside the crate; checking credit by removing the piece; the list of vetoes; word commonness as an order for fading, after the Gemma results |
 | Assistant, on the owner's condition that a model's own report is not used | Activity instead of real time, and missed chances |

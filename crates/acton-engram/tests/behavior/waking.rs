@@ -1,5 +1,6 @@
 use acton_engram::{
-    Activity, Embedding, MemoryError, NewTrace, Now, Rules, TokenCount, WakeSettings, Woken,
+    Activity, Embedding, MemoryError, NewTrace, Now, Probability, Rules, TokenCount, WakeSettings,
+    Woken,
 };
 
 use crate::common::{
@@ -149,7 +150,10 @@ fn any_of_its_cues_can_wake_a_trace() -> TestResult {
     let restaurant = embedding(ALONG)?;
     for (detail, expected) in [
         (peanuts.clone(), 0),
-        (peanuts.also_woken_by(restaurant.clone()), 1),
+        (
+            peanuts.also_woken_by(restaurant.clone(), Probability::new(1.0)?),
+            1,
+        ),
     ] {
         let gist = trace_towards("About Ana", 1.0, [0.0, 1.0])?;
         let (memory, _) = memory_of(engram_about(gist, [detail])?)?;

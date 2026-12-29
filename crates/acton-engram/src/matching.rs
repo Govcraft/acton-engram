@@ -2,21 +2,12 @@
 
 use alloc::vec::Vec;
 
-use crate::cues::Cues;
 use crate::rules::{Rivals, WakeSettings};
 use crate::types::{Embedding, Probability};
 
-/// Returns how similar a trace is to a cue. The closest of the trace's own cues
-/// counts.
-pub fn closest(cue: &Embedding, trace: &Cues) -> f64 {
-    trace
-        .iter()
-        .map(|own| similarity(cue, own))
-        .fold(-1.0, f64::max)
-}
-
-/// Returns how likely each trace is to be needed, going by the cue alone, from
-/// how similar each of them is.
+/// Returns how likely each match is to be the right one, from how similar each
+/// of them is to the cue. They are judged against each other, so all of them
+/// must be of one kind: what traces say, or the situations they matter in.
 pub fn probabilities(similarities: &[f64], rules: &WakeSettings) -> Vec<Probability> {
     let (mean, spread) = field(similarities, &rules.rivals);
     similarities
@@ -54,7 +45,7 @@ fn field(similarities: &[f64], rivals: &Rivals) -> (f64, f64) {
 
 /// Returns the cosine similarity: 1 for the same direction, 0 for unrelated,
 /// -1 for opposite. Both embeddings must have the same length.
-fn similarity(a: &Embedding, b: &Embedding) -> f64 {
+pub fn similarity(a: &Embedding, b: &Embedding) -> f64 {
     // Embeddings are never all zero, so neither length is 0.
     dot(a, b) / libm::sqrt(dot(a, a) * dot(b, b))
 }
@@ -104,23 +95,8 @@ mod tests {
             ..waking()?
         };
         let same = Embedding::new([1.0, 0.0].to_vec())?;
-        let similarity = closest(&same, &Cues::new(same.clone()));
-        let found = probabilities(&[similarity], &rules);
+        let found = probabilities(&[similarity(&same, &same)], &rules);
         assert!(matches!(found[..], [one] if near(one.as_f64(), 0.5)));
-        Ok(())
-    }
-
-    #[test]
-    fn closest_cue_of_a_trace_counts() -> Result<(), Box<dyn Error>> {
-        let (cue, other) = (
-            Embedding::new([1.0, 0.0].to_vec())?,
-            Embedding::new([0.0, 1.0].to_vec())?,
-        );
-        let mut trace = Cues::new(other.clone());
-        assert!(near(closest(&cue, &trace), 0.0));
-        trace.add(cue.clone());
-        trace.add(other);
-        assert!(near(closest(&cue, &trace), 1.0));
         Ok(())
     }
 

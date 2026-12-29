@@ -26,7 +26,7 @@ use crate::types::Ticket;
 /// The number that the first line begins with. Change it when a journal written
 /// by this version can't be read by the last one, or when the same calls lead to
 /// something else.
-const FORMAT: u32 = 7;
+const FORMAT: u32 = 8;
 
 /// Stands in for words that were removed. Nothing ever shows it, because only
 /// words that no waking can bring back are removed.
@@ -326,6 +326,11 @@ enum CallRecord {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         alongside: Option<String>,
     },
+    WeighSituation {
+        engram: String,
+        trace: u16,
+        situation: SituationRecord,
+    },
     Forget {
         id: String,
     },
@@ -424,6 +429,15 @@ impl From<&Command> for CallRecord {
                 engram: (&**engram).into(),
                 alongside: alongside.as_ref().map(|ticket| ticket.as_str().to_owned()),
             },
+            Command::WeighSituation {
+                trace,
+                situation,
+                weight,
+            } => Self::WeighSituation {
+                engram: trace.engram().as_str().to_owned(),
+                trace: trace.number().as_u16(),
+                situation: SituationRecord::new(situation, *weight),
+            },
             Command::Forget { id } => Self::Forget {
                 id: id.as_str().to_owned(),
             },
@@ -464,6 +478,19 @@ impl CallRecord {
                     .transpose()
                     .map_err(bad)?,
             },
+            Self::WeighSituation {
+                engram,
+                trace,
+                situation,
+            } => {
+                let engram = EngramId::parse(engram).map_err(bad)?;
+                let (situation, weight) = situation.read()?;
+                Command::WeighSituation {
+                    trace: TraceId::new(engram, TraceNumber::new(*trace)),
+                    situation,
+                    weight,
+                }
+            }
             Self::Forget { id } => Command::Forget {
                 id: EngramId::parse(id).map_err(bad)?,
             },
@@ -515,11 +542,35 @@ pub struct EngramRecord {
 struct TraceRecord {
     /// The words, unless they were removed because the memory lost them.
     text: Option<String>,
-    cues: Vec<String>,
+    cue: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    situations: Vec<SituationRecord>,
     tokens: u32,
     viscosity: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ends_at: Option<u64>,
+}
+
+/// A situation in which a trace matters, and how much.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SituationRecord {
+    cue: String,
+    weight: f64,
+}
+
+impl SituationRecord {
+    fn new(situation: &Embedding, weight: Probability) -> Self {
+        Self {
+            cue: write_embedding(situation),
+            weight: weight.as_f64(),
+        }
+    }
+
+    fn read(&self) -> Result<(Embedding, Probability), BadRecord> {
+        let weight = Probability::new(self.weight).map_err(bad)?;
+        Ok((read_embedding(&self.cue)?, weight))
+    }
 }
 
 impl From<&NewEngram> for EngramRecord {
@@ -565,7 +616,12 @@ impl TraceRecord {
     fn new(trace: &NewTrace, ends_at: Option<Time>) -> Self {
         Self {
             text: Some(trace.text().as_str().to_owned()),
-            cues: trace.cues().map(write_embedding).collect(),
+            cue: write_embedding(trace.cue()),
+            situations: trace
+                .situations()
+                .iter()
+                .map(|(situation, weight)| SituationRecord::new(situation, *weight))
+                .collect(),
             tokens: trace.tokens().as_u32(),
             viscosity: trace.viscosity().as_f64(),
             ends_at: ends_at.map(Time::as_unix_millis),
@@ -573,18 +629,15 @@ impl TraceRecord {
     }
 
     fn read(&self) -> Result<NewTrace, BadRecord> {
-        let mut cues = self.cues.iter().map(|cue| read_embedding(cue));
-        let first = cues
-            .next()
-            .ok_or_else(|| BadRecord("a trace has no cues".to_owned()))??;
         let mut trace = NewTrace::new(
             MemoryText::new(self.text.as_deref().unwrap_or(REMOVED)).map_err(bad)?,
-            first,
+            read_embedding(&self.cue)?,
             TokenCount::new(self.tokens),
             Viscosity::new(self.viscosity).map_err(bad)?,
         );
-        for cue in cues {
-            trace = trace.also_woken_by(cue?);
+        for situation in &self.situations {
+            let (situation, weight) = situation.read()?;
+            trace = trace.also_woken_by(situation, weight);
         }
         Ok(trace)
     }
@@ -675,15 +728,21 @@ mod tests {
         })
     }
 
+    fn weight() -> impl Strategy<Value = Probability> {
+        (0.0..=1.0).prop_filter_map("a valid weight", |value| Probability::new(value).ok())
+    }
+
     fn trace() -> impl Strategy<Value = NewTrace> {
         let viscosity = (f64::MIN_POSITIVE..=f64::MAX)
             .prop_filter_map("a valid viscosity", |value| Viscosity::new(value).ok());
         let text = any::<String>().prop_filter_map("some words", |text| MemoryText::new(text).ok());
-        let cues = (embedding(), vec(embedding(), 0..3));
+        let cues = (embedding(), vec((embedding(), weight()), 0..3));
         (text, cues, any::<u32>(), viscosity).prop_map(
             |(text, (first, more), tokens, viscosity)| {
                 let trace = NewTrace::new(text, first, TokenCount::new(tokens), viscosity);
-                more.into_iter().fold(trace, NewTrace::also_woken_by)
+                more.into_iter().fold(trace, |trace, (situation, weight)| {
+                    trace.also_woken_by(situation, weight)
+                })
             },
         )
     }
@@ -743,6 +802,13 @@ mod tests {
                     alongside,
                 }
             }),
+            (engram_id(), any::<u16>(), embedding(), weight()).prop_map(
+                |(id, number, situation, weight)| Command::WeighSituation {
+                    trace: TraceId::new(id, TraceNumber::new(number)),
+                    situation,
+                    weight,
+                }
+            ),
             engram_id().prop_map(|id| Command::Forget { id }),
             Just(Command::Advance),
         ]
@@ -776,12 +842,12 @@ mod tests {
     fn journal_from_a_newer_version_is_not_guessed_at() -> Result<(), Box<dyn Error>> {
         let recorded = include_str!("../../tests/recorded/every-call.jsonl");
         let header = recorded.lines().next().unwrap_or_default();
-        let newer = header.replace("\"format\":7", "\"format\":8");
+        let newer = header.replace("\"format\":8", "\"format\":9");
         let read = serde_json::from_str::<HeaderRecord>(&newer)?.read();
         assert_eq!(
             read.err(),
             Some(BadRecord(
-                "it has format 8, and this version reads format 7".to_owned()
+                "it has format 9, and this version reads format 8".to_owned()
             ))
         );
         Ok(())

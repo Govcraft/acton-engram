@@ -51,11 +51,16 @@ fn different_seeds_give_different_runs() -> TestResult {
 }
 
 /// The runs are only worth checking if everything the memory can do happens.
+fn weighed(change: &Change, wanted: impl Fn(f64, f64) -> bool) -> bool {
+    matches!(change, Change::SituationWeighed { before, after, .. }
+        if wanted(before.as_f64(), after.as_f64()))
+}
+
 #[test]
 fn script_covers_everything_a_memory_can_do() -> TestResult {
     let run = play(0, &Script::standard(60)?)?;
     let happened = |wanted: Wanted| run.changes().any(wanted);
-    let seen: [(&str, Wanted); 11] = [
+    let seen: [(&str, Wanted); 14] = [
         ("faint", |change| {
             let Change::Silenced { reason, .. } = change else {
                 return false;
@@ -73,6 +78,15 @@ fn script_covers_everything_a_memory_can_do() -> TestResult {
         }),
         ("weakened", |change| {
             matches!(change, Change::Weakened { .. })
+        }),
+        ("given a new situation", |change| {
+            weighed(change, |before, after| before == 0.0 && after > 0.0)
+        }),
+        ("given another weight in a situation", |change| {
+            weighed(change, |before, after| before > 0.0 && after > 0.0)
+        }),
+        ("taken out of a situation", |change| {
+            weighed(change, |before, after| before > 0.0 && after == 0.0)
         }),
         (
             "associated in an engram again",
@@ -135,7 +149,7 @@ fn associations_change_what_wakes() -> TestResult {
 #[test]
 fn every_machine_plays_the_same_run() -> TestResult {
     let run = play(2_027, &Script::standard(90)?)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "29ab5be18bf11dca");
+    assert_eq!(Fingerprint::of(&run).to_string(), "c50d65e7f20e5b35");
     Ok(())
 }
 
@@ -144,7 +158,7 @@ fn every_machine_plays_the_same_run() -> TestResult {
 fn every_machine_plays_the_same_run_on_another_curve() -> TestResult {
     let script = Script::standard(90)?.with_curve(Curve::new(0.8)?)?;
     let run = play(2_027, &script)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "d2a8aed276beba76");
+    assert_eq!(Fingerprint::of(&run).to_string(), "da79ec440bd1b7ee");
     Ok(())
 }
 
@@ -231,12 +245,17 @@ fn hide(run: &mut Run, wanted: Wanted) -> Option<()> {
 
 #[test]
 fn second_model_notices_what_was_not_strengthened_weakened_or_associated() -> TestResult {
-    let hidden: [(&str, Tamper); 4] = [
+    let hidden: [(&str, Tamper); 5] = [
         ("strengthened", |run| {
             hide(run, |change| matches!(change, Change::Strengthened { .. }))
         }),
         ("weakened", |run| {
             hide(run, |change| matches!(change, Change::Weakened { .. }))
+        }),
+        ("given a situation", |run| {
+            hide(run, |change| {
+                matches!(change, Change::SituationWeighed { .. })
+            })
         }),
         ("associated", |run| {
             hide(run, |change| matches!(change, Change::Associated { .. }))

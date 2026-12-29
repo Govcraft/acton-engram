@@ -16,8 +16,8 @@ use std::iter::Peekable;
 use std::slice::Iter;
 
 use acton_engram::{
-    Activity, Change, Credit, EngramId, FadeReason, MissedChance, NewDetail, NewEngram, NewTrace,
-    Now, Strength, Time, TokenCount, TraceId, TraceNumber, Viscosity,
+    Activity, Change, Credit, Embedding, EngramId, FadeReason, MissedChance, NewDetail, NewEngram,
+    Now, Probability, Strength, Time, TokenCount, TraceId, TraceNumber, Viscosity,
 };
 
 pub use disagreement::{Disagreement, DisagreementKind};
@@ -80,7 +80,9 @@ struct ShadowEngram {
 
 struct ShadowTrace {
     id: TraceId,
-    cues: Vec<Vec<f64>>,
+    cue: Vec<f64>,
+    /// The situations in which it matters, and how much.
+    situations: Vec<(Embedding, f64)>,
     tokens: TokenCount,
     viscosity: Viscosity,
     ends_at: Option<Time>,
@@ -154,6 +156,11 @@ impl Shadow<'_> {
                     }
                 }
             }
+            Action::WeighSituation {
+                trace,
+                situation,
+                weight,
+            } => self.weigh_situation(trace, situation, *weight, &mut changes)?,
             Action::Fade | Action::Wake { .. } => {}
         }
         if let Some(change) = changes.next() {
@@ -164,6 +171,46 @@ impl Shadow<'_> {
         match step.action {
             Action::Wake { .. } => Ok(()),
             _ => self.check_nothing_is_overdue(now),
+        }
+    }
+
+    fn weigh_situation(
+        &mut self,
+        id: &TraceId,
+        situation: &Embedding,
+        weight: Probability,
+        changes: &mut Changes<'_>,
+    ) -> Checked {
+        let Some(trace) = self.trace_mut(id) else {
+            return Ok(());
+        };
+        // Take it out, and put it back at the end if it still counts.
+        let (known, mut others): (Vec<_>, Vec<_>) = trace
+            .situations
+            .drain(..)
+            .partition(|(other, _)| other == situation);
+        let old = known.first().map_or(0.0, |(_, weight)| *weight);
+        let new = weight.as_f64();
+        if new > 0.0 {
+            others.push((situation.clone(), new));
+        }
+        trace.situations = others;
+        // The very same number is no change.
+        if old.to_bits() == new.to_bits() {
+            return Ok(());
+        }
+        match changes.next() {
+            Some(Change::SituationWeighed {
+                trace,
+                before,
+                after,
+            }) if trace == id
+                && before.as_f64().to_bits() == old.to_bits()
+                && after.as_f64().to_bits() == new.to_bits() =>
+            {
+                Ok(())
+            }
+            _ => Err(missing("given a situation", id)),
         }
     }
 
@@ -286,7 +333,12 @@ impl Shadow<'_> {
             .zip(0..=u16::MAX)
             .map(|((trace, ends_at), number)| ShadowTrace {
                 id: TraceId::new(id.clone(), TraceNumber::new(number)),
-                cues: NewTrace::cues(trace).map(waking::unit).collect(),
+                cue: waking::unit(trace.cue()),
+                situations: trace
+                    .situations()
+                    .iter()
+                    .map(|(situation, weight)| (situation.clone(), weight.as_f64()))
+                    .collect(),
                 tokens: trace.tokens(),
                 viscosity: trace.viscosity(),
                 ends_at,

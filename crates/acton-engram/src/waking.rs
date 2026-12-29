@@ -29,6 +29,14 @@ struct Reached<'memory> {
     details: Vec<Living<'memory>>,
 }
 
+/// A situation in which a trace matters, and how much it is like the cue.
+struct Situation {
+    /// The trace's place in the list of activations.
+    trace: usize,
+    weight: Probability,
+    similarity: f64,
+}
+
 /// Wakes the traces most likely to be needed for `cue` that fit in `budget`.
 pub fn wake(
     store: &Store,
@@ -39,18 +47,28 @@ pub fn wake(
 ) -> Vec<WokenEngram> {
     let mut places = Vec::new();
     let mut similarities = Vec::new();
+    let mut situations = Vec::new();
     for (id, engram) in store.engrams().filter(|(_, engram)| engram.is_alive(now)) {
         places.push(Place {
             id,
             engram,
             start: similarities.len(),
         });
-        similarities.extend(engram.cues().map(|own| matching::closest(cue, own)));
+        for own in engram.cues() {
+            let trace = similarities.len();
+            similarities.push(matching::similarity(cue, own.own()));
+            situations.extend(own.situations().iter().map(|(at, weight)| Situation {
+                trace,
+                weight: *weight,
+                similarity: matching::similarity(cue, at),
+            }));
+        }
     }
-    let matches = matching::probabilities(&similarities, rules.waking())
+    let mut matches: Vec<_> = matching::probabilities(&similarities, rules.waking())
         .into_iter()
         .map(Probability::as_f64)
         .collect();
+    remind(&mut matches, &situations, rules);
     let hops = rules.waking().hops;
     let edges = if hops == Hops::NONE {
         Vec::new()
@@ -83,6 +101,22 @@ pub fn wake(
             Some(reached.show(now, |number| chosen.contains(&number)))
         })
         .collect()
+}
+
+/// Wakes traces that matter in a situation like the cue.
+///
+/// Situations are judged against each other, as traces are. Each one is a reason
+/// to wake of its own, and reasons add up as independent chances do.
+fn remind(awake: &mut [f64], situations: &[Situation], rules: &Rules) {
+    let similarities: Vec<_> = situations.iter().map(|one| one.similarity).collect();
+    let likely = matching::probabilities(&similarities, rules.waking());
+    for (situation, likely) in situations.iter().zip(likely) {
+        if let Some(awake) = awake.get_mut(situation.trace) {
+            let reason = likely.as_f64() * situation.weight.as_f64();
+            // Written so that a reason of 0 changes nothing at all.
+            *awake += (1.0 - *awake) * reason;
+        }
+    }
 }
 
 /// Lists the associations between traces of living engrams.
