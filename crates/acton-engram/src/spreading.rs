@@ -1,5 +1,6 @@
 //! How waking spreads along associations, as pure functions.
 
+use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::types::{Hops, Probability, Strength};
@@ -15,31 +16,56 @@ pub struct Edge {
 /// Returns how awake each trace is once waking has crossed up to `hops`
 /// associations.
 ///
-/// Each trace takes its best route: its own match, or the match of another
-/// trace multiplied by the weight of every association on the way. Taking the
-/// best route, instead of adding routes up, matters. Two associated traces
-/// would otherwise echo each other, and a large engram would wake itself from
-/// nothing.
-pub fn spread(matches: Vec<f64>, edges: &[Edge], hops: Hops) -> Vec<f64> {
-    let mut awake = matches;
+/// Every neighbor that is awake is one more reason to wake, and reasons add up
+/// as independent chances do. So a trace stays asleep only if its own match and
+/// all its neighbors leave it asleep, nothing is ever more than certain, and
+/// nothing wakes from nothing.
+///
+/// A trace passes its waking on along each association in proportion to the
+/// weight, but never more than `passed_on` of it in all. Otherwise a trace with
+/// many associations would wake everything around it.
+pub fn spread(matches: Vec<f64>, edges: &[Edge], hops: Hops, passed_on: Probability) -> Vec<f64> {
+    if hops == Hops::NONE || edges.is_empty() {
+        return matches;
+    }
+    let kept = kept(matches.len(), edges, passed_on);
+    let mut awake = matches.clone();
     for _ in 0..hops.as_u8() {
-        let before = awake.clone();
+        let mut asleep: Vec<f64> = matches.iter().map(|own| 1.0 - own).collect();
         for edge in edges {
             let (a, b) = edge.ends;
-            pass_on(&before, &mut awake, a, b, edge.weight);
-            pass_on(&before, &mut awake, b, a, edge.weight);
+            for (from, to) in [(a, b), (b, a)] {
+                if let (Some(awake), Some(kept), Some(asleep)) =
+                    (awake.get(from), kept.get(from), asleep.get_mut(to))
+                {
+                    *asleep *= 1.0 - awake * edge.weight.as_f64() * kept;
+                }
+            }
         }
-        if awake == before {
-            break;
+        for ((awake, asleep), own) in awake.iter_mut().zip(asleep).zip(&matches) {
+            // Rounding must not take away from its own match.
+            *awake = (1.0 - asleep).max(*own);
         }
     }
     awake
 }
 
-fn pass_on(before: &[f64], awake: &mut [f64], from: usize, to: usize, weight: Strength) {
-    if let (Some(from), Some(to)) = (before.get(from), awake.get_mut(to)) {
-        *to = to.max(from * weight.as_f64());
+/// Returns, for each trace, how much of the weight of its associations counts,
+/// so that it passes on at most `passed_on` of its waking.
+fn kept(traces: usize, edges: &[Edge], passed_on: Probability) -> Vec<f64> {
+    let mut weights = vec![0.0; traces];
+    for edge in edges {
+        for end in <[usize; 2]>::from(edge.ends) {
+            if let Some(weight) = weights.get_mut(end) {
+                *weight += edge.weight.as_f64();
+            }
+        }
     }
+    let most = passed_on.as_f64();
+    weights
+        .into_iter()
+        .map(|weight: f64| if weight > most { most / weight } else { 1.0 })
+        .collect()
 }
 
 /// Returns how likely a trace is to be needed, from how awake and how strong it
@@ -57,7 +83,6 @@ pub fn eased(awake: f64, strength: Strength, ease: f64) -> Probability {
 mod tests {
     use super::*;
     use alloc::boxed::Box;
-    use alloc::vec;
     use core::error::Error;
     use proptest::prelude::*;
 
@@ -77,24 +102,50 @@ mod tests {
         ])
     }
 
+    fn near(actual: &[f64], expected: &[f64]) -> bool {
+        actual.len() == expected.len()
+            && actual
+                .iter()
+                .zip(expected)
+                .all(|(actual, expected)| (actual - expected).abs() < 1e-12)
+    }
+
     #[test]
     fn each_hop_crosses_one_association_in_either_direction() -> TestResult {
         for (hops, expected) in [
             (0, [0.8, 0.0, 0.0]),
             (1, [0.8, 0.4, 0.0]),
-            (2, [0.8, 0.4, 0.2]),
-            (8, [0.8, 0.4, 0.2]),
+            // The middle also gives a little back: 1 - 0.2 * (1 - 0.4 / 2).
+            (2, [0.84, 0.4, 0.2]),
         ] {
-            let awake = spread(vec![0.8, 0.0, 0.0], &chain()?, Hops::new(hops)?);
-            assert_eq!(awake, expected, "after {hops}");
+            let all = Probability::new(1.0)?;
+            let awake = spread(vec![0.8, 0.0, 0.0], &chain()?, Hops::new(hops)?, all);
+            assert!(near(&awake, &expected), "after {hops}: {awake:?}");
         }
         Ok(())
     }
 
     #[test]
-    fn trace_keeps_its_own_match_when_that_is_the_better_route() -> TestResult {
-        let awake = spread(vec![0.8, 0.7, 0.0], &chain()?, Hops::new(1)?);
-        assert_eq!(awake, [0.8, 0.7, 0.35]);
+    fn reasons_to_wake_add_up() -> TestResult {
+        let all = Probability::new(1.0)?;
+        let awake = spread(vec![0.8, 0.5, 0.4], &chain()?, Hops::new(1)?, all);
+        // It stays asleep only if its own match, 0.8 / 2 and 0.4 / 2 all fail.
+        assert!(near(&awake[1..2], &[1.0 - 0.5 * 0.6 * 0.8]), "{awake:?}");
+        Ok(())
+    }
+
+    #[test]
+    fn trace_shares_what_it_passes_on_among_its_associations() -> TestResult {
+        let half = Probability::new(0.5)?;
+        // The middle has two associations of 0.5, so each passes on a quarter.
+        // The ends have one each, which already fits.
+        let awake = spread(vec![0.0, 0.8, 0.0], &chain()?, Hops::new(1)?, half);
+        assert!(near(&awake, &[0.2, 0.8, 0.2]), "{awake:?}");
+        let awake = spread(vec![0.8, 0.0, 0.0], &chain()?, Hops::new(1)?, half);
+        assert!(near(&awake, &[0.8, 0.4, 0.0]), "{awake:?}");
+        let none = Probability::new(0.0)?;
+        let awake = spread(vec![0.8, 0.0, 0.0], &chain()?, Hops::new(1)?, none);
+        assert!(near(&awake, &[0.8, 0.0, 0.0]), "{awake:?}");
         Ok(())
     }
 
@@ -114,20 +165,23 @@ mod tests {
 
     proptest! {
         #[test]
-        fn nothing_wakes_more_than_the_best_match(
+        fn waking_stays_a_probability_and_never_comes_from_nothing(
             matches in prop::collection::vec(0.0_f64..=1.0, 1..12),
-            links in prop::collection::vec((0_usize..12, 0_usize..12, 0.0_f64..=1.0), 0..40),
+            links in prop::collection::vec((0_usize..12, 0_usize..12, 0.0_f64..=1e9), 0..40),
             hops in 0_u8..=8,
+            passed_on in 0.0_f64..=1.0,
         ) {
             let mut edges = Vec::new();
             for (a, b, weight) in links {
                 edges.push(Edge { ends: (a, b), weight: Strength::new(weight)? });
             }
-            let best = matches.iter().copied().fold(0.0, f64::max);
-            let awake = spread(matches.clone(), &edges, Hops::new(hops)?);
+            let (hops, passed_on) = (Hops::new(hops)?, Probability::new(passed_on)?);
+            let awake = spread(matches.clone(), &edges, hops, passed_on);
             for (after, before) in awake.iter().zip(&matches) {
-                prop_assert!(before <= after && *after <= best);
+                prop_assert!(before <= after && *after <= 1.0);
             }
+            let nothing = vec![0.0; matches.len()];
+            prop_assert_eq!(spread(nothing.clone(), &edges, hops, passed_on), nothing);
         }
     }
 }

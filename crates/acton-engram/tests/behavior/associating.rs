@@ -1,8 +1,8 @@
 use core::error::Error;
 
 use acton_engram::{
-    Activity, Change, Credit, Curve, EngramId, FadeSettings, Hops, Memory, NewEngram, Now, Rules,
-    Strength, TokenCount, TraceId, Verdict, WakeSettings, Woken,
+    Activity, Change, Credit, Curve, EngramId, FadeSettings, Hops, Memory, NewEngram, Now,
+    Probability, Rules, Strength, TokenCount, TraceId, Verdict, WakeSettings, Woken,
 };
 
 use crate::common::{
@@ -29,6 +29,7 @@ fn associative(hops: u8) -> Result<Rules, Box<dyn Error>> {
     };
     let waking = WakeSettings {
         hops: Hops::new(hops)?,
+        passed_on: Probability::new(1.0)?,
         ..matching()?
     };
     Ok(Rules::new(traces()?, associations, waking)?)
@@ -103,6 +104,9 @@ fn association_passes_on_waking_in_proportion_to_its_strength() -> TestResult {
         [trace_towards("person", 1.0, PEOPLE)?],
     )?;
     let (memory, _) = memory_with(associative(1)?, new)?;
+    // What each trace would do alone, at a similarity of 1 and of 0.
+    let rules = matching()?;
+    let alone = |similarity: f64| 1.0 / (1.0 + (-rules.slope * (similarity - rules.middle)).exp());
     // Everything here fades to e^-1 of its strength in 5 units.
     for (days, strength) in [(0, 0.5), (5, 0.5 * (-1.0_f64).exp())] {
         let woken = wake(&memory, day(days)?, PLACES)?;
@@ -113,7 +117,11 @@ fn association_passes_on_waking_in_proportion_to_its_strength() -> TestResult {
         let [gist, detail] = probabilities[..] else {
             return Err(format!("expected both traces on day {days}").into());
         };
-        assert!((detail / gist - strength).abs() < 1e-9, "on day {days}");
+        // Each is a reason for the other, besides its own match.
+        let both = |own: f64, other: f64| (own - 1.0).mul_add((-other).mul_add(strength, 1.0), 1.0);
+        let (near, far) = (alone(1.0), alone(0.0));
+        assert!((gist - both(near, far)).abs() < 1e-9, "on day {days}");
+        assert!((detail - both(far, near)).abs() < 1e-9, "on day {days}");
     }
     Ok(())
 }

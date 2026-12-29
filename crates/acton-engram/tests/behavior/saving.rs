@@ -3,8 +3,8 @@ use std::collections::BTreeSet;
 
 use acton_engram::{
     Activity, Change, Credit, Curve, EngramId, FadeSettings, Hops, InvalidSave, Memory,
-    MemoryError, MemoryId, MissedChance, NewDetail, NewEngram, Now, Rules, SavedMemory, Settled,
-    Strength, Time, TokenCount, TraceId, Verdict, WakeSettings, Woken,
+    MemoryError, MemoryId, MissedChance, NewDetail, NewEngram, Now, Probability, Rules,
+    SavedMemory, Settled, Strength, Time, TokenCount, TraceId, Verdict, WakeSettings, Woken,
 };
 
 use crate::common::{
@@ -16,7 +16,7 @@ const SECRET: &str = "Ana is allergic to peanuts";
 const USED: Verdict = Verdict::Used(Credit::FULL);
 
 /// The save of [`eventful_and_awake`] that an earlier build made.
-const RECORDED: &[u8] = include_bytes!("../recorded/memory-5.engram");
+const RECORDED: &[u8] = include_bytes!("../recorded/memory-6.engram");
 
 /// Everything that changing one byte can make impossible.
 const REFUSED: [&str; 45] = [
@@ -83,6 +83,7 @@ fn eventful() -> Result<(Memory, EngramId), Box<dyn Error>> {
     };
     let waking = WakeSettings {
         hops: Hops::new(2)?,
+        passed_on: Probability::new(0.5)?,
         ease: 1.0,
         ..matching()?
     };
@@ -617,7 +618,7 @@ fn recorded_memory_still_loads() -> TestResult {
     let saved = eventful_and_awake()?;
     let recorded = SavedMemory::from_bytes(RECORDED.to_vec());
     if saved != recorded {
-        let path = std::env::temp_dir().join("memory-5.engram");
+        let path = std::env::temp_dir().join("memory-6.engram");
         std::fs::write(&path, saved.into_bytes())?;
         return Err(format!("the bytes differ; see {}", path.display()).into());
     }

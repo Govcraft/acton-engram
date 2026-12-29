@@ -23,6 +23,11 @@ pub struct WakeSettings {
     /// How many associations waking can cross. At [`Hops::NONE`], only a match
     /// with a trace's own cues wakes it.
     pub hops: Hops,
+    /// The most of its waking that a trace passes on, along all its
+    /// associations together. Each association passes on as much as it is
+    /// strong, until that is more than this, and then the trace shares this
+    /// among them by their strength. At 0, nothing is passed on.
+    pub passed_on: Probability,
     /// How much strength matters to waking. The odds are multiplied by
     /// `strength^ease`, so at 0 it doesn't matter. It must be finite and at
     /// least 0.
@@ -48,6 +53,7 @@ impl WakeSettings {
         writer.f64(self.middle);
         self.rivals.write(writer);
         writer.u8(self.hops.as_u8());
+        writer.f64(self.passed_on.as_f64());
         writer.f64(self.ease);
         writer.f64(self.thrift);
         writer.f64(self.least_probability.as_f64());
@@ -62,6 +68,8 @@ impl WakeSettings {
             rivals: Rivals::read(reader)?,
             hops: Hops::new(reader.u8()?)
                 .map_err(|_| impossible("the rules let waking cross too many associations"))?,
+            passed_on: Probability::new(reader.f64()?)
+                .map_err(|_| impossible("a probability in the rules is out of range"))?,
             ease: reader.f64()?,
             thrift: reader.f64()?,
             least_probability: Probability::new(reader.f64()?)

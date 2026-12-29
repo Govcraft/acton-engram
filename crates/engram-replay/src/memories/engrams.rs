@@ -150,6 +150,7 @@ impl Memory for Engrams<'_> {
 fn rules(version: &Version, length: usize) -> Result<Rules, ReplayError> {
     let Kind::Engram {
         hops,
+        passed_on,
         link,
         boost,
         ease,
@@ -187,6 +188,7 @@ fn rules(version: &Version, length: usize) -> Result<Rules, ReplayError> {
             usual_spread,
         },
         hops: Hops::new(hops)?,
+        passed_on: Probability::new(passed_on)?,
         ease,
         thrift: version.thrift,
         least_probability: Probability::new(version.least)?,

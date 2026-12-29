@@ -2,7 +2,8 @@
 //! memory does.
 //!
 //! The memory pushes waking along a list of associations, hop by hop. This
-//! follows the routes back from each trace instead, and asks where they lead.
+//! asks each trace instead who could have left it asleep, back along its
+//! associations.
 
 use std::collections::BTreeMap;
 
@@ -11,32 +12,36 @@ use acton_engram::{Embedding, Now, Rivals, Rules, TraceId};
 use super::Shadow;
 
 /// The traces of every living engram, by place.
-struct Routes {
+struct Neighborhood {
     matches: Vec<f64>,
     neighbors: Vec<Vec<(usize, f64)>>,
-    /// The best route to each trace that has been worked out so far, for each
-    /// number of hops.
+    /// The most that a trace passes on in all.
+    passed_on: f64,
+    /// How likely each trace is to stay asleep, as far as it has been worked
+    /// out, for each number of hops.
     known: Vec<Vec<Option<f64>>>,
 }
 
-impl Routes {
-    /// Returns the best route to the trace at `place` that crosses at most
-    /// `hops` associations.
-    fn best(&mut self, place: usize, hops: usize) -> f64 {
-        let own = self.matches[place];
+impl Neighborhood {
+    /// Returns how likely the trace at `place` is to stay asleep when waking
+    /// crosses at most `hops` associations.
+    fn asleep(&mut self, place: usize, hops: usize) -> f64 {
+        let own = 1.0 - self.matches[place];
         if hops == 0 {
             return own;
         }
         if let Some(known) = self.known[hops - 1][place] {
             return known;
         }
-        let mut best = own;
+        let mut asleep = own;
         for number in 0..self.neighbors[place].len() {
             let (from, weight) = self.neighbors[place][number];
-            best = best.max(weight * self.best(from, hops - 1));
+            let weights: f64 = self.neighbors[from].iter().map(|(_, weight)| weight).sum();
+            let passes = weight.min(self.passed_on * (weight / weights));
+            asleep *= passes.mul_add(self.asleep(from, hops - 1) - 1.0, 1.0);
         }
-        self.known[hops - 1][place] = Some(best);
-        best
+        self.known[hops - 1][place] = Some(asleep);
+        asleep
     }
 }
 
@@ -77,25 +82,26 @@ pub fn probabilities<'shadow>(
         })
         .collect();
     let judged_by = field(&similarities, &rules.waking().rivals);
-    let mut routes = Routes {
+    let mut neighborhood = Neighborhood {
         matches: similarities
             .into_iter()
             .map(|similarity| chance(similarity, judged_by, rules))
             .collect(),
         neighbors,
+        passed_on: rules.waking().passed_on.as_f64(),
         known: vec![vec![None; traces.len()]; hops],
     };
     traces
         .iter()
         .enumerate()
         .map(|(place, trace)| {
-            let awake = routes.best(place, hops);
+            let asleep = neighborhood.asleep(place, hops);
             let strength = trace
                 .life
                 .as_ref()
                 .map_or(1.0, |life| life.strength(now, rules.traces()));
             // The odds against, divided by what strength does for them.
-            let against = (1.0 - awake) / awake / strength.powf(rules.waking().ease);
+            let against = asleep / (1.0 - asleep) / strength.powf(rules.waking().ease);
             (&trace.id, 1.0 / (1.0 + against))
         })
         .collect()

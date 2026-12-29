@@ -30,6 +30,8 @@ pub enum Kind {
     Engram {
         /// The most associations that waking crosses.
         hops: u8,
+        /// The most of its waking that a trace passes on.
+        passed_on: f64,
         /// The strength of a new association inside an engram.
         link: f64,
         /// What use adds to an association. 0 associates nothing by use.
@@ -116,6 +118,7 @@ fn read(text: &str) -> Option<Version> {
                 Some(2.0) => 2,
                 Some(_) => return None,
             },
+            passed_on: settings.take("passed_on").unwrap_or(0.5),
             link: settings.take("link").unwrap_or(0.5),
             boost: settings.take("boost").unwrap_or(0.0),
             ease: settings.take("ease").unwrap_or(0.0),

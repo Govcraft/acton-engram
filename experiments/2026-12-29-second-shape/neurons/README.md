@@ -69,6 +69,27 @@ Two settings were chosen on conversations 0 to 2: the strength of the links insi
 
 **Why this isn't proof yet.** Conversations 3 to 9 weren't used to choose these two settings, but earlier versions were scored on them, and the rules were changed after that. There are only seven. The table's versions differ from the recipe in more than one way, so only the comparison with and without links isolates the associations.
 
+**With waking that adds up, built into the crate.** An association passes on as much as it is strong (0.25), and a trace never passes on more than half of its waking in all. Both were chosen on conversations 0 to 2. On conversations 3 to 9:
+
+| Version | Questions, 500 | Questions, 200 | Hints, 500 | Hints, 200 |
+|---|---|---|---|---|
+| **Crate** | **76.1%** | **62.5%** | 36.1% | 26.2% |
+| Against SurrealDB's recipe | +4.1 [+2.4, +5.8] | +5.0 [+3.2, +7.2] | +6.4 [+2.9, +10.0] | +5.9 [+3.2, +8.8] |
+| Against similarity plus keywords | +3.4 [+2.2, +4.6] | +2.0 [+0.7, +3.1] | +9.1 [+6.2, +12.1] | +7.0 [+4.8, +8.9] |
+
+The gains for hints mean more of each hint, and not more hints found. See below.
+
+**Real chats.** Settings were chosen on 160 of the tuning people, with 25% keywords, and then scored once on the 1,425 test people. This is the crate as it was before waking added up. "Plain search" is the first test's, without keywords.
+
+| Version | 120 tokens | 50 tokens |
+|---|---|---|
+| **Crate** | **48.0%** | **30.0%** |
+| Against SurrealDB's recipe | +2.6 [+1.7, +3.4] | +1.7 [+0.9, +2.4] |
+| Against plain search | +4.4 [+3.6, +5.1] | +2.7 [+2.2, +3.3] |
+| Against itself without links | +1.4 [+0.9, +1.8] | +0.4 [+0.1, +0.8] |
+
+The first test had already scored other versions on these people, so this isn't new data either.
+
 **Judging meaning and words separately doesn't help.** We also gave a cue two senses, meaning alone and meaning with 15% keywords, each judged against its own rivals, and took the better match. On the tuning conversations this looked good. On the other seven it only traded questions for hints: −0.8 to −3.3 points for questions, and +0.4 to +2.7 for hints that could be chance. So one embedding with both is enough (`senses.py`, `senses_test.py`).
 
 **Hints that add up don't help either.** In the crate, a trace takes the best route to it. We tried letting the chances of its neighbours add up, and letting their drive add up as in a neuron, on the tuning conversations. The best of 13 ways averaged 48.6% over the four scores, against 48.3% for the best route, which is less than chance would give among so many tries. The best route stays (`add_up.py`, `add_up.txt`).

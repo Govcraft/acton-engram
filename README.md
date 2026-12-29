@@ -32,7 +32,7 @@ Every experiment has a record of its plan, setup, outputs and results in [`exper
 An **engram** is a gist and its details. Each of these is a **trace**: a short text, what it costs, and the cues that can trigger it. Every trace in an engram is associated with every other.
 
 1. **Form.** The caller describes an engram, and it goes dormant. Nothing dormant can be read.
-2. **Wake.** A cue wakes the traces that match it. Waking spreads along associations, weaker with each one it crosses. What is most likely to be needed for each token comes back, within a budget. Details choose first, and gists get what they leave.
+2. **Wake.** A cue wakes the traces that match it. Waking spreads along associations, and reasons to wake add up. What is most likely to be needed for each token comes back, within a budget. Details choose first, and gists get what they leave.
 3. **Settle.** What woke goes dormant again, changed by its use. Traces that helped grow stronger, and traces that helped together become associated, also across engrams.
 4. **Fade.** Traces and associations weaken with disuse. A detail that fades falls silent: its words are gone, but its cues can still wake the rest.
 
