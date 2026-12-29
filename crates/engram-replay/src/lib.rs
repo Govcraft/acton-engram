@@ -14,6 +14,6 @@ mod recording;
 mod version;
 
 pub use error::ReplayError;
-pub use memories::{Waking, play};
+pub use memories::{Reply, Waking, converse, play};
 pub use recording::{BadRecording, Case, Piece, Recording, Step};
 pub use version::{BadVersion, Kind, Version};

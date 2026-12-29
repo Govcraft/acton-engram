@@ -1,8 +1,9 @@
 //! Each kind of memory, on conversations small enough to work out by hand.
 
+use std::collections::BTreeSet;
 use std::error::Error;
 
-use engram_replay::{Recording, Waking, play};
+use engram_replay::{Recording, Reply, Waking, converse, play};
 
 type TestResult = Result<(), Box<dyn Error>>;
 
@@ -149,5 +150,39 @@ fn bad_line_is_named() -> TestResult {
     };
     assert_eq!(error.line, 3);
     assert!(read("D 3\nQ 0").is_err(), "a step before any conversation");
+    Ok(())
+}
+
+#[test]
+fn whoever_answers_says_what_was_used_and_can_ask_for_less() -> TestResult {
+    // A restaurant doesn't suggest the allergy, so waking alone hardly counts.
+    // Without use the allergy is gone at 30.
+    let steps = "D 3\nU 0\nS 0 0\nG 4 4\nF 7 6 2\nM 29 0 0\nM 40 0 3";
+    let recording = Recording::read(steps, VECTORS.concat(), WORDS)?;
+    let case = recording.cases.first().ok_or("no conversation")?;
+    let version = format!("test engram trace_fade=10 least=0 {SHARP}").parse()?;
+    for (replies, expected) in [
+        (vec!["used 7", "used"], vec![vec![7], vec![7]]),
+        (vec!["used", "used"], vec![vec![7], vec![]]),
+        (
+            vec!["again 5", "again 6", "used 7", "used"],
+            vec![vec![7], vec![], vec![7], vec![7]],
+        ),
+    ] {
+        let mut replies = replies.into_iter();
+        let mut seen = Vec::new();
+        converse(&recording, case, &version, 100, |_, places| {
+            seen.push(places.to_vec());
+            Ok(replies.next().unwrap_or_default().parse()?)
+        })?;
+        assert_eq!(seen, expected);
+    }
+    assert_eq!(
+        "used 3 1".parse::<Reply>()?,
+        Reply::Used(BTreeSet::from([1, 3]))
+    );
+    for bad in ["", "again", "again 1 2", "used x", "yes"] {
+        assert!(bad.parse::<Reply>().is_err(), "{bad:?}");
+    }
     Ok(())
 }

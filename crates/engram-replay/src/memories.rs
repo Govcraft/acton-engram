@@ -4,6 +4,7 @@ mod engrams;
 mod simple;
 
 use std::collections::BTreeSet;
+use std::str::FromStr;
 
 use crate::error::ReplayError;
 use crate::recording::{Case, Piece, Recording, Step};
@@ -25,6 +26,31 @@ pub struct Waking {
     pub tokens: u32,
     /// How many details the memory still held.
     pub held: u32,
+}
+
+impl FromStr for Reply {
+    type Err = std::io::Error;
+
+    /// Reads `again` and a number of tokens, or `used` and any number of places.
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let mut words = text.split_whitespace();
+        let reply = match words.next() {
+            Some("again") => match (words.next().map(str::parse), words.next()) {
+                (Some(Ok(tokens)), None) => Some(Self::Again(tokens)),
+                _ => None,
+            },
+            Some("used") => words
+                .map(|place| place.parse().ok())
+                .collect::<Option<_>>()
+                .map(Self::Used),
+            _ => None,
+        };
+        reply.ok_or_else(|| {
+            let message =
+                format!("can't read the reply {text:?}; write \"used 3 17\" or \"again 90\"");
+            std::io::Error::new(std::io::ErrorKind::InvalidData, message)
+        })
+    }
 }
 
 /// The details that woke, by place, and what they cost with their gists. A
@@ -58,6 +84,73 @@ trait Memory {
         details: &[(usize, Piece)],
     ) -> Result<(), ReplayError>;
     fn held(&self) -> usize;
+}
+
+/// What whoever saw the details that woke says about them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reply {
+    /// Wake on the same cue again, with this many tokens.
+    Again(u32),
+    /// The places of the details that were used.
+    Used(BTreeSet<usize>),
+}
+
+/// Asks somebody about every waking in one conversation, instead of taking what
+/// was needed from the recording.
+///
+/// `ask` gets the text of the cue and the places of what woke. A step that
+/// settles credits what it says was used. Nothing is stored for being missed.
+///
+/// # Errors
+///
+/// Returns [`ReplayError`] if a setting is invalid, the memory refuses a call,
+/// or `ask` fails.
+pub fn converse(
+    recording: &Recording,
+    case: &Case,
+    version: &Version,
+    budget: u32,
+    ask: impl FnMut(usize, &[usize]) -> Result<Reply, ReplayError>,
+) -> Result<(), ReplayError> {
+    match version.kind {
+        Kind::Engram { .. } => talk(
+            case,
+            version,
+            budget,
+            Engrams::new(recording, version)?,
+            ask,
+        ),
+        _ => talk(case, version, budget, Simple::new(recording, version), ask),
+    }
+}
+
+fn talk(
+    case: &Case,
+    version: &Version,
+    budget: u32,
+    mut memory: impl Memory,
+    mut ask: impl FnMut(usize, &[usize]) -> Result<Reply, ReplayError>,
+) -> Result<(), ReplayError> {
+    for step in &case.steps {
+        memory.fade(step)?;
+        if let Some(cue) = step.cue {
+            let mut tokens = budget;
+            let used = loop {
+                let woke = memory.wake(step, cue, tokens)?;
+                match ask(cue, &woke.places)? {
+                    Reply::Again(other) => tokens = other,
+                    Reply::Used(places) => break places,
+                }
+            };
+            if step.settles {
+                memory.settle(step, &used)?;
+            }
+        }
+        if let (Some(gist), false) = (step.gist, step.fresh.is_empty()) {
+            memory.form(step, version.gist(gist), &step.fresh)?;
+        }
+    }
+    Ok(())
 }
 
 /// Plays one conversation through a new memory, and returns what came of each
@@ -124,11 +217,8 @@ fn run(
         if version.whole {
             news = step.needed.iter().chain(&step.fresh).copied().collect();
         }
-        if let (Some(mut gist), false) = (step.gist, news.is_empty()) {
-            if version.free_gists {
-                gist.tokens = 0;
-            }
-            memory.form(step, gist, &news)?;
+        if let (Some(gist), false) = (step.gist, news.is_empty()) {
+            memory.form(step, version.gist(gist), &news)?;
         }
     }
     Ok(wakings)

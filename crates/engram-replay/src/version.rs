@@ -2,6 +2,8 @@ use std::error::Error;
 use std::fmt;
 use std::str::FromStr;
 
+use crate::recording::Piece;
+
 /// One way to remember, with all its settings.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Version {
@@ -185,6 +187,12 @@ impl Version {
     #[must_use]
     pub fn probability(&self, similarity: f64) -> f64 {
         1.0 / (1.0 + (-self.slope * (similarity - self.middle)).exp())
+    }
+
+    /// The gist, at the price this version pays for it.
+    pub(crate) const fn gist(&self, gist: Piece) -> Piece {
+        let tokens = if self.free_gists { 0 } else { gist.tokens };
+        Piece { tokens, ..gist }
     }
 }
 
