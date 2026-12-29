@@ -41,6 +41,20 @@ One cut-off now means nearly the same thing in all four sets. The last two had b
 
 Still to be settled on tuning data: what to do in a small memory, where there aren't 50 rivals, and how strong associations should be on the new scale.
 
+## Exploration to come: associations written when an engram forms
+
+Added on 2026-12-29, before any model had written one. Word vectors and words that appear together don't know that a nut allergy matters when booking a restaurant. A language model does. [`associate.py`](associate.py) shows a model each engram once, on its own, and asks when each message would matter, with a weight from 1 to 5 for how bad it would be to forget it then. It never sees a question, a hint's cue or another engram. Waking stays free of model calls.
+
+It is tried on LoCoMo and LoCoMo-Plus with [every hint of a conversation in one memory](neurons/README.md), learned on conversations 0 to 2 and scored on 3 to 9. That data is used up, so this can only choose a design. All versions learn their overall weights in the same way:
+
+1. similarity plus keywords
+2. 1 and the written associations, all counted alike
+3. 1 and the written associations, each times its weight
+4. 3 and links within the engram
+5. 4 and keyword neurons
+
+Version 2 is a rival as much as a version: searching text that a model wrote for each memory is a known method (doc2query). The engram has to beat it, and the weights have to beat counting all alike. The cost of writing gets reported in tokens.
+
 ## A fair test
 
 The new rules were chosen after seeing the first test's scores. So that data is used up, and from now on it counts as tuning data. The new versions are judged on data that nothing here has been run on:
