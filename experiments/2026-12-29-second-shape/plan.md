@@ -123,6 +123,14 @@ InMind becomes a fourth if we get it. Smaller budgets, 200 and 50 tokens, and th
 
 **The versions as they are scored** are in [`fair/settings.json`](fair/settings.json), fixed on 2026-12-29 with the crate as of `4d90de9` (PR 22) and before any score. Compared with the table above, there is no version with written associations, because they haven't earned their place yet. The graph is scored with keywords too, because without a cut-off it is the strongest rival we know of. The texts are embedded on a graphics card with the same model file, because our computer would need half a day.
 
+**The versions for later real chats**, also in `settings.json`, were fixed on 2026-12-29 after LongMemEval was scored and before anything was scored on these chats. All settings come from the first test's 340 tuning people, of whom the 260 with 5 or more needed details count. LongMemEval's result changed none of them.
+
+- The rival gets its own best share of keywords, half of the embedding. It finds 49.0% of the tuning people's needed details at 120 tokens. Until now we had compared the crate with a quarter, which finds 46.9%, so our earlier notes made the crate's lead look larger than it is. Those notes also said 160 people. It was these 260.
+- The crate uses the same half, and finds 51.6%. A weaker link of 0.1 did as well (51.3% and 32.7%, against 51.6% and 32.3%), so we kept the 0.25 used everywhere else.
+- `fair/chats.py` found 1,423 people with ten or more sessions by their times. 971 are left after leaving out repeated and pasted text, as in the first test, with 19,982 sessions. How rare a word is comes from the first test's tuning people.
+- One message of 134,357 names 95 details, and an engram holds at most 63. The first try stopped there before it gave any score. The message now keeps its first 63 for every version (added on 2026-12-29, before any score).
+- The score is per person, as in the first test, and people with fewer than 5 needed details don't count.
+
 **What counts as a gain.** The crate finds more than similarity plus keywords, and the 95% range of the difference stays above 0. It is worked out for each measure by drawing questions or people again 10,000 times. With three main measures, one could pass by luck, so the result names all three whatever they show, and a range that only just clears 0 on one of them is called weak. If the crate gains on none, associations haven't earned their place, and we say so.
 
 **What this can't show.** Whether a model answers better with what woke. That needs model runs, and comes after.

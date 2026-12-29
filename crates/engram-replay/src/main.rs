@@ -86,7 +86,8 @@ fn replay(options: &Options) -> Result<(), Box<dyn Error>> {
             }))
         })
         .collect::<Result<BTreeMap<_, _>, ReplayError>>()?;
-    let header = "version,budget,case,group,wakings,asked,share,needed,found,wrong,tokens,held\n";
+    let header =
+        "version,budget,case,group,wakings,asked,share,needed,found,wrong,tokens,held,any\n";
     std::fs::write(
         &options.out,
         header.to_owned() + &rows.into_values().collect::<String>(),
@@ -95,7 +96,8 @@ fn replay(options: &Options) -> Result<(), Box<dyn Error>> {
 }
 
 /// Adds the wakings of one conversation up. `share` is the sum of the shares
-/// that were found, over the `asked` wakings that needed something.
+/// that were found, over the `asked` wakings that needed something. `any` counts
+/// those that found at least one needed detail.
 fn row(mut row: String, wakings: &[Waking]) -> String {
     let total = |of: fn(&Waking) -> u32| wakings.iter().map(|w| u64::from(of(w))).sum::<u64>();
     let share = |w: &Waking| f64::from(w.found) / f64::from(w.needed);
@@ -103,7 +105,7 @@ fn row(mut row: String, wakings: &[Waking]) -> String {
     // Writing to a string can't fail.
     let _ = writeln!(
         row,
-        ",{},{},{:.6},{},{},{},{},{}",
+        ",{},{},{:.6},{},{},{},{},{},{}",
         wakings.len(),
         asked().count(),
         asked().map(share).sum::<f64>(),
@@ -112,6 +114,7 @@ fn row(mut row: String, wakings: &[Waking]) -> String {
         total(|w| w.wrong),
         total(|w| w.tokens),
         total(|w| w.held),
+        asked().filter(|w| w.found > 0).count(),
     );
     row
 }
