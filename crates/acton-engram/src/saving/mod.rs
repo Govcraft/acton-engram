@@ -17,7 +17,7 @@ pub use writer::Writer;
 
 /// The version that every saved memory begins with. Raise it when anything that
 /// is written changes.
-const VERSION: u32 = 8;
+const VERSION: u32 = 9;
 
 /// Says what can't be right about bytes that aren't damaged.
 pub const fn impossible(what: &'static str) -> InvalidSave {

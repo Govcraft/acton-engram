@@ -29,11 +29,11 @@ Every experiment has a record of its plan, setup, outputs and results in [`exper
 
 ## How it works
 
-An **engram** is a gist and its details. Each of these is a **trace**: a short text, what it costs, and the cues that can trigger it. One cue stands for what the text says. Others stand for situations in which it matters, each with a weight, such as "booking a restaurant" for a peanut allergy. They can be added, reweighted and removed long after the engram formed. Every trace in an engram is associated with every other.
+An **engram** is a gist and its details. Each of these is a **trace**: a short text, what it costs, and the cues that can trigger it. One cue stands for what the text says. Others stand for situations in which it matters, each with a weight, such as "booking a restaurant" for a peanut allergy. They can be added, reweighted and removed long after the engram formed, and a trace learns them by itself: when it turns out to have helped with a message, that message becomes a situation in which it matters. Every trace in an engram is associated with every other.
 
 1. **Form.** The caller describes an engram, and it goes dormant. Nothing dormant can be read.
 2. **Wake.** A cue wakes the traces that match it. Waking spreads along associations, and reasons to wake add up. What is most likely to be needed for each token comes back, within a budget. Details choose first, and gists get what they leave.
-3. **Settle.** What woke goes dormant again, changed by its use. Traces that helped grow stronger, and traces that helped together become associated, also across engrams.
+3. **Settle.** What woke goes dormant again, changed by its use. Traces that helped grow stronger and learn the cue they helped with, and traces that helped together become associated, also across engrams.
 4. **Fade.** Traces and associations weaken with disuse. A detail that fades falls silent: its words are gone, but its cues can still wake the rest.
 
 The compiler enforces the parts that define an engram. It takes at least two traces to make one, only waking shows text, only what woke can earn credit, and each waking can be settled once. [The plan](docs/plans/2026-12-28-engram-as-primitive.md) lists every rule and what enforces it.

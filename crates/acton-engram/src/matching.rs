@@ -3,7 +3,7 @@
 use alloc::vec::Vec;
 
 use crate::rules::{Matching, Rivals};
-use crate::types::{Embedding, Probability};
+use crate::types::Probability;
 
 /// Returns how likely each match is to be the right one, from how similar each
 /// of them is to the cue. They are judged against each other, so all of them
@@ -43,25 +43,11 @@ fn field(similarities: &[f64], rivals: &Rivals) -> (f64, f64) {
     )
 }
 
-/// Returns the cosine similarity: 1 for the same direction, 0 for unrelated,
-/// -1 for opposite. Both embeddings must have the same length.
-pub fn similarity(a: &Embedding, b: &Embedding) -> f64 {
-    // Embeddings are never all zero, so neither length is 0.
-    dot(a, b) / libm::sqrt(dot(a, a) * dot(b, b))
-}
-
-fn dot(a: &Embedding, b: &Embedding) -> f64 {
-    a.as_slice()
-        .iter()
-        .zip(b.as_slice())
-        .map(|(a, b)| f64::from(*a) * f64::from(*b))
-        .sum()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::rules::tests::waking;
+    use crate::types::Embedding;
     use alloc::boxed::Box;
     use alloc::string::ToString;
     use alloc::vec::Vec;
@@ -82,7 +68,7 @@ mod tests {
             ([-2.0, 0.0], -1.0),
         ];
         for (other, expected) in cases {
-            let actual = similarity(&along, &Embedding::new(other.to_vec())?);
+            let actual = along.similarity(&Embedding::new(other.to_vec())?);
             assert!(near(actual, expected), "{other:?} gave {actual}");
         }
         Ok(())
@@ -95,7 +81,7 @@ mod tests {
             ..waking()?.traces
         };
         let same = Embedding::new([1.0, 0.0].to_vec())?;
-        let found = probabilities(&[similarity(&same, &same)], &rules);
+        let found = probabilities(&[same.similarity(&same)], &rules);
         assert!(matches!(found[..], [one] if near(one.as_f64(), 0.5)));
         Ok(())
     }

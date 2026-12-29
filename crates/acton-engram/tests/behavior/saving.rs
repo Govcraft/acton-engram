@@ -16,10 +16,10 @@ const SECRET: &str = "Ana is allergic to peanuts";
 const USED: Verdict = Verdict::Used(Credit::FULL);
 
 /// The save of [`eventful_and_awake`] that an earlier build made.
-const RECORDED: &[u8] = include_bytes!("../recorded/memory-8.engram");
+const RECORDED: &[u8] = include_bytes!("../recorded/memory-9.engram");
 
 /// Everything that changing one byte can make impossible.
-const REFUSED: [&str; 46] = [
+const REFUSED: [&str; 49] = [
     "a credit is out of range",
     "a credit total in the rules is out of range",
     "a credit total is out of range",
@@ -37,6 +37,7 @@ const REFUSED: [&str; 46] = [
     "a text isn't UTF-8",
     "a time is out of range",
     "a trace is associated with itself",
+    "a trace matters in a situation that isn't there",
     "a trace was used that can't exist",
     "a trace woke that isn't there",
     "an engram woke without any trace",
@@ -57,10 +58,12 @@ const REFUSED: [&str; 46] = [
     "associations are out of order",
     "it ends too early",
     "its rules can't run a memory",
+    "situations are out of order",
     "something changed after the last change",
     "something follows the memory",
     "the memory has no valid ID",
     "the moment of the last change is out of range",
+    "the situations of a trace are out of order",
     "the time of a woken engram is out of range",
     "the rules let waking cross too many associations",
     "the rules say that embeddings are empty",
@@ -83,6 +86,7 @@ fn eventful() -> Result<(Memory, EngramId), Box<dyn Error>> {
         ..traces()?
     };
     let waking = WakeSettings {
+        learned_from_use: Probability::new(0.5)?,
         hops: Hops::new(2)?,
         passed_on: Probability::new(0.5)?,
         ease: 1.0,
@@ -441,9 +445,9 @@ fn any_missing_or_extra_bytes_are_noticed() -> TestResult {
 #[test]
 fn newer_version_is_named() -> TestResult {
     let (memory, _) = eventful()?;
-    let saved = seal(with_byte(&unsealed(memory.save())?, 0, 9));
+    let saved = seal(with_byte(&unsealed(memory.save())?, 0, 250));
     let error = Memory::load(&saved).err().ok_or("it loaded")?;
-    assert_eq!(error, InvalidSave::Version { found: 9 });
+    assert_eq!(error, InvalidSave::Version { found: 250 });
     assert!(error.to_string().contains("load it with the version"));
     Ok(())
 }
@@ -572,14 +576,31 @@ fn association_with_an_engram_that_is_not_there_is_refused() -> TestResult {
     Ok(())
 }
 
+/// Puts a situation into the save of an empty memory.
+#[test]
+fn situation_that_no_trace_matters_in_is_refused() -> TestResult {
+    let mut bytes = unsealed(empty(rules()?)?.save())?;
+    // An unused memory ends in five empty lists, and situations are the first.
+    let place = bytes.len() - 5 * 8;
+    let number = 0_u64.to_le_bytes();
+    let situation = [1.0_f32, 0.0].map(f32::to_le_bytes).concat();
+    let one = [1_u64.to_le_bytes().as_slice(), &number, &situation].concat();
+    bytes.splice(place..place + 8, one);
+    assert_eq!(
+        refusal(&seal(bytes)),
+        Some("a situation is kept that no trace matters in")
+    );
+    Ok(())
+}
+
 /// Takes the moment of the last change out of a save.
 #[test]
 fn engrams_without_a_last_change_are_refused() -> TestResult {
     const LATEST: usize = 1 + 8 + 8;
     let start = Now::new(Time::from_unix_millis(0)?, Activity::NONE);
     let mut memory = empty(rules()?)?;
-    // An unused memory ends in: no last change, and four empty lists.
-    let place = unsealed(memory.save())?.len() - (1 + 4 * 8);
+    // An unused memory ends in: no last change, and five empty lists.
+    let place = unsealed(memory.save())?.len() - (1 + 5 * 8);
     form(&mut memory, start, 1, dinner()?)?;
     let mut bytes = unsealed(memory.save())?;
     bytes.splice(place..place + LATEST, [0]);
@@ -619,7 +640,7 @@ fn recorded_memory_still_loads() -> TestResult {
     let saved = eventful_and_awake()?;
     let recorded = SavedMemory::from_bytes(RECORDED.to_vec());
     if saved != recorded {
-        let path = std::env::temp_dir().join("memory-8.engram");
+        let path = std::env::temp_dir().join("memory-9.engram");
         std::fs::write(&path, saved.into_bytes())?;
         return Err(format!("the bytes differ; see {}", path.display()).into());
     }

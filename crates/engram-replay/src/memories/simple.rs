@@ -194,6 +194,26 @@ impl Memory for Simple<'_> {
         Ok(())
     }
 
+    fn recognize(
+        &mut self,
+        step: &Step,
+        _cue: usize,
+        place: usize,
+        _piece: Piece,
+    ) -> Result<bool, ReplayError> {
+        let known = self
+            .stored
+            .iter_mut()
+            .enumerate()
+            .find(|(_, stored)| stored.place == Some(place) && !stored.deleted);
+        let Some((trace, stored)) = known else {
+            return Ok(false);
+        };
+        stored.last_used = step.day;
+        self.used.push(trace);
+        Ok(true)
+    }
+
     fn form(
         &mut self,
         step: &Step,

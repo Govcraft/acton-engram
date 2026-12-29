@@ -54,6 +54,12 @@ impl Probability {
         Self(value.clamp(0.0, 1.0))
     }
 
+    /// Returns the chance of this or of something else that has the chance
+    /// `other`, if neither depends on the other.
+    pub(crate) const fn or(self, other: f64) -> Self {
+        Self::clamped(self.0 + (1.0 - self.0) * other)
+    }
+
     /// Returns the value.
     #[must_use]
     pub const fn as_f64(self) -> f64 {

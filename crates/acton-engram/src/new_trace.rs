@@ -1,4 +1,5 @@
-use crate::cues::Cues;
+use alloc::vec::Vec;
+
 use crate::new_detail::NewDetail;
 use crate::types::{Embedding, MemoryText, Probability, Time, TokenCount, Viscosity};
 
@@ -10,7 +11,8 @@ use crate::types::{Embedding, MemoryText, Probability, Time, TokenCount, Viscosi
 #[derive(Debug, Clone, PartialEq)]
 pub struct NewTrace {
     text: MemoryText,
-    cues: Cues,
+    cue: Embedding,
+    situations: Vec<(Embedding, Probability)>,
     tokens: TokenCount,
     viscosity: Viscosity,
 }
@@ -26,7 +28,8 @@ impl NewTrace {
     ) -> Self {
         Self {
             text,
-            cues: Cues::new(cue),
+            cue,
+            situations: Vec::new(),
             tokens,
             viscosity,
         }
@@ -43,7 +46,10 @@ impl NewTrace {
     /// trace is in a memory.
     #[must_use]
     pub fn also_woken_by(mut self, situation: Embedding, weight: Probability) -> Self {
-        self.cues.weigh(situation, weight);
+        self.situations.retain(|(known, _)| *known != situation);
+        if weight > Probability::ZERO {
+            self.situations.push((situation, weight));
+        }
         self
     }
 
@@ -66,13 +72,13 @@ impl NewTrace {
     /// Returns the cue that stands for what the trace says.
     #[must_use]
     pub const fn cue(&self) -> &Embedding {
-        self.cues.own()
+        &self.cue
     }
 
     /// Lists the situations in which the trace matters, and their weights.
     #[must_use]
     pub const fn situations(&self) -> &[(Embedding, Probability)] {
-        self.cues.situations()
+        self.situations.as_slice()
     }
 
     /// Returns what the text costs.
@@ -87,7 +93,9 @@ impl NewTrace {
         self.viscosity
     }
 
-    pub(crate) fn into_parts(self) -> (MemoryText, Cues, TokenCount, Viscosity) {
-        (self.text, self.cues, self.tokens, self.viscosity)
+    /// Returns the parts that a memory keeps with the trace. It keeps the
+    /// situations by themselves.
+    pub(crate) fn into_parts(self) -> (MemoryText, Embedding, TokenCount, Viscosity) {
+        (self.text, self.cue, self.tokens, self.viscosity)
     }
 }

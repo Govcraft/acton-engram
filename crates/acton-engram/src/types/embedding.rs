@@ -11,6 +11,9 @@ use super::EmbeddingLength;
 pub struct Embedding {
     values: Vec<f32>,
     length: EmbeddingLength,
+    /// The square of how long the arrow is. Comparing needs it each time, and a
+    /// memory compares each cue with everything it holds.
+    squared: f64,
 }
 
 /// The error for numbers that don't point in any direction.
@@ -61,7 +64,19 @@ impl Embedding {
         if values.iter().all(|value| *value == 0.0) {
             return Err(InvalidEmbedding::AllZero);
         }
-        Ok(Self { values, length })
+        let squared = dot(&values, &values);
+        Ok(Self {
+            values,
+            length,
+            squared,
+        })
+    }
+
+    /// Returns the cosine similarity: 1 for the same direction, 0 for
+    /// unrelated, -1 for opposite. Both must have the same length.
+    pub(crate) fn similarity(&self, other: &Self) -> f64 {
+        // Embeddings are never all zero, so neither square is 0.
+        dot(&self.values, &other.values) / libm::sqrt(self.squared * other.squared)
     }
 
     /// Returns the numbers.
@@ -75,6 +90,22 @@ impl Embedding {
     pub const fn length(&self) -> EmbeddingLength {
         self.length
     }
+}
+
+/// Adds up the products in a few sums side by side, which a processor can do at
+/// once. The order is fixed, so every machine gets the same number.
+fn dot(a: &[f32], b: &[f32]) -> f64 {
+    const LANES: usize = 8;
+    let product = |(a, b): (&f32, &f32)| f64::from(*a) * f64::from(*b);
+    let ((a, rest_of_a), (b, rest_of_b)) = (a.as_chunks::<LANES>(), b.as_chunks::<LANES>());
+    let rest: f64 = rest_of_a.iter().zip(rest_of_b).map(product).sum();
+    let mut sums = [0.0; LANES];
+    for (a, b) in a.iter().zip(b) {
+        for (sum, pair) in sums.iter_mut().zip(a.iter().zip(b)) {
+            *sum += product(pair);
+        }
+    }
+    sums.iter().sum::<f64>() + rest
 }
 
 impl TryFrom<Vec<f32>> for Embedding {

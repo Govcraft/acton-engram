@@ -9,6 +9,7 @@ use crate::new_trace::NewTrace;
 use crate::now::Now;
 use crate::rules::{FadeSettings, Rules};
 use crate::saving::{InvalidSave, Reader, Writer, impossible};
+use crate::situations::Situations;
 use crate::spreading;
 use crate::types::{
     Activity, CreditTotal, EngramId, MemoryText, Pair, Probability, Strength, Time, TokenCount,
@@ -87,11 +88,11 @@ impl Living<'_> {
 
 impl Dormant {
     fn form(new: NewTrace, now: Activity, rules: &FadeSettings) -> Self {
-        let (text, cues, tokens, viscosity) = new.into_parts();
+        let (text, cue, tokens, viscosity) = new.into_parts();
         Self {
             text,
             tokens,
-            cues,
+            cues: Cues::new(cue),
             vitality: Vitality::form(rules.formed, CreditTotal::NONE, viscosity, now, rules),
         }
     }
@@ -105,11 +106,16 @@ impl Dormant {
         self.vitality.write(writer);
     }
 
-    fn read(reader: &mut Reader<'_>, latest: Now, rules: &Rules) -> Result<Self, InvalidSave> {
+    fn read(
+        reader: &mut Reader<'_>,
+        latest: Now,
+        rules: &Rules,
+        situations: &Situations,
+    ) -> Result<Self, InvalidSave> {
         Ok(Self {
             text: MemoryText::new(reader.text()?).map_err(|_| impossible("a text is blank"))?,
             tokens: TokenCount::new(reader.u32()?),
-            cues: Cues::read(reader, rules.waking().embedding_length)?,
+            cues: Cues::read(reader, rules.waking().embedding_length, situations)?,
             vitality: Vitality::read(reader, latest.activity, rules.traces())?,
         })
     }
@@ -130,14 +136,19 @@ impl Detail {
         }
     }
 
-    fn read(reader: &mut Reader<'_>, latest: Now, rules: &Rules) -> Result<Self, InvalidSave> {
+    fn read(
+        reader: &mut Reader<'_>,
+        latest: Now,
+        rules: &Rules,
+        situations: &Situations,
+    ) -> Result<Self, InvalidSave> {
         match reader.u8()? {
             DORMANT => Ok(Self::Dormant {
-                trace: Dormant::read(reader, latest, rules)?,
+                trace: Dormant::read(reader, latest, rules, situations)?,
                 ends_at: reader.option(read_time)?,
             }),
             SILENT => Ok(Self::Silent {
-                cues: Cues::read(reader, rules.waking().embedding_length)?,
+                cues: Cues::read(reader, rules.waking().embedding_length, situations)?,
             }),
             _ => Err(impossible("a detail is neither dormant nor silent")),
         }
@@ -198,14 +209,20 @@ impl Engram {
     }
 
     /// Reads what [`Engram::write`] wrote. `latest` is the moment of the last
-    /// change to the memory.
-    pub fn read(reader: &mut Reader<'_>, latest: Now, rules: &Rules) -> Result<Self, InvalidSave> {
+    /// change to the memory, and `situations` are those that its traces can
+    /// matter in.
+    pub fn read(
+        reader: &mut Reader<'_>,
+        latest: Now,
+        rules: &Rules,
+        situations: &Situations,
+    ) -> Result<Self, InvalidSave> {
         let formed_at = read_time(reader)?;
         if formed_at > latest.time {
             return Err(impossible("an engram formed after the last change"));
         }
-        let gist = Dormant::read(reader, latest, rules)?;
-        let details = reader.list(|reader| Detail::read(reader, latest, rules))?;
+        let gist = Dormant::read(reader, latest, rules, situations)?;
+        let details = reader.list(|reader| Detail::read(reader, latest, rules, situations))?;
         if details.is_empty() || details.len() > NewEngram::MOST_DETAILS {
             return Err(impossible("an engram has no details, or too many"));
         }

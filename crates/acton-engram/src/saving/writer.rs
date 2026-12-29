@@ -1,5 +1,7 @@
 use alloc::vec::Vec;
 
+use crate::types::Embedding;
+
 /// Writes values one after another.
 #[derive(Debug)]
 pub struct Writer(Vec<u8>);
@@ -31,6 +33,13 @@ impl Writer {
 
     pub fn f32(&mut self, value: f32) {
         self.0.extend(value.to_le_bytes());
+    }
+
+    /// Writes the numbers of an embedding. Their length is in the rules.
+    pub fn embedding(&mut self, embedding: &Embedding) {
+        for value in embedding.as_slice() {
+            self.f32(*value);
+        }
     }
 
     pub fn f64(&mut self, value: f64) {

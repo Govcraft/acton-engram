@@ -14,6 +14,7 @@ use crate::types::{
     TokenCount, TraceId, TraceNumber,
 };
 use crate::unsettled::Unsettled;
+use crate::verdict::Verdict;
 use crate::waking;
 use crate::woken::{Woken, WokenTrace};
 
@@ -185,7 +186,7 @@ impl Memory {
         if latest.is_none() && store.engrams().next().is_some() {
             return Err(impossible("it holds engrams that never formed"));
         }
-        let woken = reader.list(|reader| Woken::read(reader, &id, &store, reached.time))?;
+        let woken = reader.list(|reader| Woken::read(reader, &id, &rules, &store, reached.time))?;
         let settled = reader.list(|reader| Settled::read(reader, &id))?;
         reader.finish()?;
         let memory = Self {
@@ -275,14 +276,17 @@ impl Memory {
         self.check_clocks(now)?;
         self.check_length(cue)?;
         let engrams = waking::wake(&self.store, now, cue, budget, &self.rules);
-        Ok(Woken::new(self.id.clone(), engrams))
+        Ok(Woken::new(self.id.clone(), cue.clone(), engrams))
     }
 
     /// Lets what woke go dormant again, changed by its use.
     ///
     /// Each trace is strengthened or weakened by its
     /// [verdict](crate::Verdict), and traces that earned credit together become
-    /// associated, or more strongly so. Traces that fell silent since they woke
+    /// associated, or more strongly so. A trace that was checked and helped also
+    /// learns the cue, as a [situation](Self::weigh_situation) in which it
+    /// matters. One that nobody checked learns nothing, or whatever woke would
+    /// keep waking because it had woken. Traces that fell silent since they woke
     /// are skipped. A trace that a missed chance makes too faint falls silent at
     /// once.
     ///
@@ -291,17 +295,46 @@ impl Memory {
     /// Returns [`Unsettled`], which gives `woken` back, if either clock went
     /// back or `woken` comes from another memory.
     pub fn settle(&mut self, now: Now, woken: Woken) -> Result<Settled, Unsettled> {
+        let cue = woken.cue().clone();
+        self.settle_in(now, woken, &cue)
+    }
+
+    /// Settles what woke, like [`Memory::settle`], but what helped learns
+    /// `situation` instead of the cue that woke it.
+    ///
+    /// It is for something that is told again. Before forming an engram, wake
+    /// the memory with the cue of each new detail. If a trace that wakes says the
+    /// same, judge it as [used](Verdict::Used) and the others as unused, and
+    /// settle them in the situation in which it was told again, which is usually
+    /// the embedding of the whole message. Then leave the detail out of the new
+    /// engram. The old trace grows stronger and keeps all it has learned. A
+    /// second copy would start with nothing, and cost its tokens again.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Unsettled`], which gives `woken` back, if either clock went
+    /// back, `woken` comes from another memory, or `situation` has the wrong
+    /// length.
+    pub fn settle_in(
+        &mut self,
+        now: Now,
+        woken: Woken,
+        situation: &Embedding,
+    ) -> Result<Settled, Unsettled> {
         if *woken.memory() != self.id {
             let error = MemoryError::WrongMemory {
                 woke_in: woken.memory().clone(),
             };
             return Err(Unsettled::new(error, woken));
         }
+        if let Err(error) = self.check_length(situation) {
+            return Err(Unsettled::new(error, woken));
+        }
         let mut changes = match self.fade(now) {
             Ok(changes) => changes,
             Err(error) => return Err(Unsettled::new(error, woken)),
         };
-        let used = self.credit(now.activity, &woken, &mut changes);
+        let used = self.credit(now.activity, &woken, situation, &mut changes);
         self.join(now.activity, &used, &mut changes);
         self.wear(now, &woken, &mut changes);
         Ok(Settled::new(self.id.clone(), changes, used))
@@ -328,22 +361,13 @@ impl Memory {
         &mut self,
         now: Now,
         trace: &TraceId,
-        situation: Embedding,
+        situation: &Embedding,
         weight: Probability,
     ) -> Result<Vec<Change>, MemoryError> {
         self.check_clocks(now)?;
-        self.check_length(&situation)?;
+        self.check_length(situation)?;
         let mut changes = self.fade(now)?;
-        if let Some(cues) = self.store.cues_mut(trace) {
-            let before = cues.weigh(situation, weight);
-            if before != weight {
-                changes.push(Change::SituationWeighed {
-                    trace: trace.clone(),
-                    before,
-                    after: weight,
-                });
-            }
-        }
+        changes.extend(self.store.weigh(trace, situation, weight));
         Ok(changes)
     }
 
@@ -407,7 +431,13 @@ impl Memory {
         self.store.traces()
     }
 
-    fn credit(&mut self, now: Activity, woken: &Woken, changes: &mut Vec<Change>) -> Vec<Used> {
+    fn credit(
+        &mut self,
+        now: Activity,
+        woken: &Woken,
+        situation: &Embedding,
+        changes: &mut Vec<Change>,
+    ) -> Vec<Used> {
         let mut used = Vec::new();
         for trace in woken.traces() {
             let credit = trace.verdict().credit(trace.probability());
@@ -420,6 +450,9 @@ impl Memory {
                 continue;
             };
             changes.extend(self.store.strengthen(now, trace.id(), credit, &self.rules));
+            if let Verdict::Used(credit) = trace.verdict() {
+                changes.extend(self.store.learn(trace.id(), situation, credit, &self.rules));
+            }
             used.push(Used {
                 trace: trace.id().clone(),
                 credit,

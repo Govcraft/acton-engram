@@ -26,7 +26,7 @@ use crate::types::Ticket;
 /// The number that the first line begins with. Change it when a journal written
 /// by this version can't be read by the last one, or when the same calls lead to
 /// something else.
-const FORMAT: u32 = 9;
+const FORMAT: u32 = 10;
 
 /// Stands in for words that were removed. Nothing ever shows it, because only
 /// words that no waking can bring back are removed.
@@ -142,6 +142,7 @@ struct MatchingRecord {
 struct WakingRecord {
     traces: MatchingRecord,
     situations: MatchingRecord,
+    learned_from_use: f64,
     hops: u8,
     passed_on: f64,
     ease: f64,
@@ -191,6 +192,7 @@ impl HeaderRecord {
             waking: WakingRecord {
                 traces: (&waking.traces).into(),
                 situations: (&waking.situations).into(),
+                learned_from_use: waking.learned_from_use.as_f64(),
                 hops: waking.hops.as_u8(),
                 passed_on: waking.passed_on.as_f64(),
                 ease: waking.ease,
@@ -241,6 +243,7 @@ impl HeaderRecord {
         let waking = WakeSettings {
             traces: self.waking.traces.read(),
             situations: self.waking.situations.read(),
+            learned_from_use: Probability::new(self.waking.learned_from_use).map_err(bad)?,
             hops: Hops::new(self.waking.hops).map_err(bad)?,
             passed_on: Probability::new(self.waking.passed_on).map_err(bad)?,
             ease: self.waking.ease,
@@ -344,6 +347,8 @@ enum CallRecord {
     Settle {
         ticket: String,
         verdicts: Vec<JudgedRecord>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        situation: Option<String>,
     },
     Form {
         random: String,
@@ -444,6 +449,7 @@ impl From<&Command> for CallRecord {
             Command::Settle(settle) => Self::Settle {
                 ticket: settle.ticket.as_str().to_owned(),
                 verdicts: settle.verdicts.iter().map(JudgedRecord::from).collect(),
+                situation: settle.situation.as_ref().map(write_embedding),
             },
             Command::Form {
                 random,
@@ -483,12 +489,17 @@ impl CallRecord {
                 cue: read_embedding(cue)?,
                 budget: TokenCount::new(*budget),
             },
-            Self::Settle { ticket, verdicts } => Command::Settle(Settle {
+            Self::Settle {
+                ticket,
+                verdicts,
+                situation,
+            } => Command::Settle(Settle {
                 ticket: Ticket::parse(ticket).map_err(bad)?,
                 verdicts: verdicts
                     .iter()
                     .map(JudgedRecord::read)
                     .collect::<Result<_, _>>()?,
+                situation: situation.as_deref().map(read_embedding).transpose()?,
             }),
             Self::Form {
                 random,
@@ -818,8 +829,15 @@ mod tests {
                 cue,
                 budget: TokenCount::new(budget),
             }),
-            (ticket(), vec(judged, 0..4))
-                .prop_map(|(ticket, verdicts)| Command::Settle(Settle { ticket, verdicts })),
+            (ticket(), vec(judged, 0..4), option::of(embedding())).prop_map(
+                |(ticket, verdicts, situation)| {
+                    Command::Settle(Settle {
+                        ticket,
+                        verdicts,
+                        situation,
+                    })
+                }
+            ),
             (random(), engram(), option::of(ticket())).prop_map(|(random, engram, alongside)| {
                 Command::Form {
                     random,
@@ -867,12 +885,12 @@ mod tests {
     fn journal_from_a_newer_version_is_not_guessed_at() -> Result<(), Box<dyn Error>> {
         let recorded = include_str!("../../tests/recorded/every-call.jsonl");
         let header = recorded.lines().next().unwrap_or_default();
-        let newer = header.replace("\"format\":9", "\"format\":10");
+        let newer = header.replace("\"format\":10", "\"format\":11");
         let read = serde_json::from_str::<HeaderRecord>(&newer)?.read();
         assert_eq!(
             read.err(),
             Some(BadRecord(
-                "it has format 10, and this version reads format 9".to_owned()
+                "it has format 11, and this version reads format 10".to_owned()
             ))
         );
         Ok(())

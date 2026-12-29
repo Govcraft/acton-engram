@@ -51,7 +51,7 @@ fn trace_wakes_in_its_situation_in_proportion_to_the_weight() -> TestResult {
     for next in [1.0, 0.5, 0.25] {
         let next = weight(next)?;
         assert_eq!(
-            memory.weigh_situation(day(0)?, &peanuts, restaurant()?, next)?,
+            memory.weigh_situation(day(0)?, &peanuts, &restaurant()?, next)?,
             [Change::SituationWeighed {
                 trace: peanuts.clone(),
                 before: previous,
@@ -102,7 +102,7 @@ fn forming_with_a_situation_is_the_same_as_adding_it_later() -> TestResult {
         .also_woken_by(restaurant()?, weight(0.4)?);
     let (at_once, _) = memory_of(engram_about(gist, [detail])?)?;
     let (mut later, peanuts) = peanuts()?;
-    later.weigh_situation(day(0)?, &peanuts, restaurant()?, weight(0.4)?)?;
+    later.weigh_situation(day(0)?, &peanuts, &restaurant()?, weight(0.4)?)?;
     assert_eq!(at_once, later);
     Ok(())
 }
@@ -111,8 +111,8 @@ fn forming_with_a_situation_is_the_same_as_adding_it_later() -> TestResult {
 fn weight_of_0_removes_the_situation_and_nothing_else() -> TestResult {
     let (mut memory, trace) = peanuts()?;
     let (untouched, _) = peanuts()?;
-    memory.weigh_situation(day(0)?, &trace, restaurant()?, weight(0.5)?)?;
-    let removed = memory.weigh_situation(day(0)?, &trace, restaurant()?, weight(0.0)?)?;
+    memory.weigh_situation(day(0)?, &trace, &restaurant()?, weight(0.5)?)?;
+    let removed = memory.weigh_situation(day(0)?, &trace, &restaurant()?, weight(0.0)?)?;
     assert_eq!(
         removed,
         [Change::SituationWeighed {
@@ -125,7 +125,7 @@ fn weight_of_0_removes_the_situation_and_nothing_else() -> TestResult {
 
     // What the trace says isn't a situation, even when the numbers are equal.
     let own = embedding(ANA)?;
-    let nothing = memory.weigh_situation(day(0)?, &trace, own, weight(0.0)?)?;
+    let nothing = memory.weigh_situation(day(0)?, &trace, &own, weight(0.0)?)?;
     assert_eq!(nothing, []);
     assert_eq!(memory, untouched);
 
@@ -137,8 +137,8 @@ fn weight_of_0_removes_the_situation_and_nothing_else() -> TestResult {
 #[test]
 fn same_weight_again_is_no_change() -> TestResult {
     let (mut memory, trace) = peanuts()?;
-    let first = memory.weigh_situation(day(0)?, &trace, restaurant()?, weight(0.5)?)?;
-    let again = memory.weigh_situation(day(0)?, &trace, restaurant()?, weight(0.5)?)?;
+    let first = memory.weigh_situation(day(0)?, &trace, &restaurant()?, weight(0.5)?)?;
+    let again = memory.weigh_situation(day(0)?, &trace, &restaurant()?, weight(0.5)?)?;
     assert_eq!((first.len(), again.len()), (1, 0));
     Ok(())
 }
@@ -157,7 +157,7 @@ fn situation_of_a_silent_detail_can_still_wake_the_rest() -> TestResult {
     let id = form(&mut memory, day(0)?, 1, engram_about(gist, [detail])?)?;
     let peanuts = TraceId::new(id, TraceNumber::new(1));
 
-    let changes = memory.weigh_situation(day(20)?, &peanuts, restaurant()?, weight(1.0)?)?;
+    let changes = memory.weigh_situation(day(20)?, &peanuts, &restaurant()?, weight(1.0)?)?;
     assert!(
         matches!(
             changes.as_slice(),
@@ -182,12 +182,12 @@ fn trace_that_is_gone_is_left_out_without_an_error() -> TestResult {
         TraceId::new(peanuts.engram().clone(), TraceNumber::new(2)),
     ];
     for trace in nobody {
-        let changes = memory.weigh_situation(day(0)?, &trace, restaurant()?, weight(1.0)?)?;
+        let changes = memory.weigh_situation(day(0)?, &trace, &restaurant()?, weight(1.0)?)?;
         assert!(changes.is_empty(), "{changes:?}");
     }
 
     // The engram fades first, which the caller has to hear about.
-    let changes = memory.weigh_situation(day(999)?, &peanuts, restaurant()?, weight(1.0)?)?;
+    let changes = memory.weigh_situation(day(999)?, &peanuts, &restaurant()?, weight(1.0)?)?;
     assert!(
         matches!(changes.last(), Some(Change::Ended { id }) if id == peanuts.engram()),
         "{changes:?}"
@@ -201,13 +201,13 @@ fn refused_situation_changes_nothing() -> TestResult {
     let (untouched, _) = peanuts()?;
     let too_long = Embedding::new(vec![1.0; 3])?;
     assert!(matches!(
-        memory.weigh_situation(day(20)?, &trace, too_long, weight(1.0)?),
+        memory.weigh_situation(day(20)?, &trace, &too_long, weight(1.0)?),
         Err(MemoryError::WrongEmbeddingLength { .. })
     ));
     assert_eq!(memory, untouched);
     memory.fade(day(1)?)?;
     assert!(matches!(
-        memory.weigh_situation(day(0)?, &trace, restaurant()?, weight(1.0)?),
+        memory.weigh_situation(day(0)?, &trace, &restaurant()?, weight(1.0)?),
         Err(MemoryError::TimeWentBack { .. })
     ));
     Ok(())

@@ -2,10 +2,12 @@ use alloc::vec::Vec;
 
 use crate::engram::Engram;
 use crate::new_engram::NewEngram;
+use crate::rules::Rules;
 use crate::saving::{InvalidSave, Reader, Writer, impossible};
 use crate::store::Store;
 use crate::types::{
-    EngramId, MemoryId, MemoryText, Probability, Strength, Time, TokenCount, TraceId, TraceNumber,
+    Embedding, EngramId, MemoryId, MemoryText, Probability, Strength, Time, TokenCount, TraceId,
+    TraceNumber,
 };
 use crate::verdict::Verdict;
 
@@ -21,17 +23,19 @@ use crate::verdict::Verdict;
 #[must_use = "settle this in its memory, or what helped won't last longer"]
 pub struct Woken {
     memory: MemoryId,
+    cue: Embedding,
     engrams: Vec<WokenEngram>,
     tokens: TokenCount,
 }
 
 impl Woken {
-    pub(crate) fn new(memory: MemoryId, engrams: Vec<WokenEngram>) -> Self {
+    pub(crate) fn new(memory: MemoryId, cue: Embedding, engrams: Vec<WokenEngram>) -> Self {
         let tokens = engrams.iter().fold(TokenCount::ZERO, |total, engram| {
             total.saturating_add(engram.tokens)
         });
         Self {
             memory,
+            cue,
             engrams,
             tokens,
         }
@@ -40,6 +44,7 @@ impl Woken {
     /// Writes everything except the words, which the memory still has or has
     /// lost for good.
     pub(crate) fn write(&self, writer: &mut Writer) {
+        writer.embedding(&self.cue);
         writer.list(self.engrams.iter(), |writer, engram| engram.write(writer));
     }
 
@@ -48,12 +53,14 @@ impl Woken {
     pub(crate) fn read(
         reader: &mut Reader<'_>,
         memory: &MemoryId,
+        rules: &Rules,
         store: &Store,
         latest: Time,
     ) -> Result<Self, InvalidSave> {
+        let cue = reader.embedding(rules.waking().embedding_length)?;
         let engrams = reader.list(|reader| WokenEngram::read(reader, store, latest))?;
         if engrams.is_sorted_by(|a, b| a.id < b.id) {
-            Ok(Self::new(memory.clone(), engrams))
+            Ok(Self::new(memory.clone(), cue, engrams))
         } else {
             Err(impossible("woken engrams are out of order"))
         }
@@ -81,6 +88,10 @@ impl Woken {
         self.engrams
             .iter_mut()
             .flat_map(|engram| engram.gist.iter_mut().chain(&mut engram.details))
+    }
+
+    pub(crate) const fn cue(&self) -> &Embedding {
+        &self.cue
     }
 
     pub(crate) const fn memory(&self) -> &MemoryId {

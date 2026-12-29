@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 
 use super::{InvalidSave, impossible};
+use crate::types::{Embedding, EmbeddingLength};
 
 /// Reads values in the order in which they were written.
 ///
@@ -37,6 +38,14 @@ impl<'bytes> Reader<'bytes> {
 
     pub fn f32(&mut self) -> Result<f32, InvalidSave> {
         self.array().map(f32::from_le_bytes)
+    }
+
+    pub fn embedding(&mut self, length: EmbeddingLength) -> Result<Embedding, InvalidSave> {
+        let mut values = Vec::new();
+        for _ in 0..length.as_usize() {
+            values.push(self.f32()?);
+        }
+        Embedding::new(values).map_err(|_| impossible("a cue doesn't point in any direction"))
     }
 
     pub fn f64(&mut self) -> Result<f64, InvalidSave> {

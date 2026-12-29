@@ -45,6 +45,8 @@ pub enum Action {
     },
     /// Settle what woke.
     Settle {
+        /// What was going on, which is usually the message that woke it.
+        situation: Embedding,
         /// What each woken trace turned out to be worth.
         judged: Vec<Judged>,
     },
@@ -79,6 +81,8 @@ pub struct Judged {
     pub trace: TraceId,
     /// What it earned.
     pub credit: Credit,
+    /// Whether anyone checked that. Only then does it learn.
+    pub checked: bool,
     /// What it missed.
     pub missed: MissedChance,
 }
@@ -176,7 +180,10 @@ impl Player {
         let seen = Seen::from(&woken);
         self.steps.push(Step {
             now: self.now,
-            action: Action::Wake { cue, seen },
+            action: Action::Wake {
+                cue: cue.clone(),
+                seen,
+            },
             changes: Vec::new(),
         });
         if self.reload {
@@ -198,16 +205,22 @@ impl Player {
             judged.push(Judged {
                 trace: trace.id().clone(),
                 credit,
+                checked: verdict != Verdict::Unchecked,
                 missed,
             });
         }
-        let settled = self
-            .memory
-            .settle(self.now, woken)
-            .map_err(|unsettled| unsettled.error().clone())?;
+        let told_again = self.world.told_again(topic)?;
+        let settled = match &told_again {
+            Some(message) => self.memory.settle_in(self.now, woken, message),
+            None => self.memory.settle(self.now, woken),
+        };
+        let settled = settled.map_err(|unsettled| unsettled.error().clone())?;
         self.steps.push(Step {
             now: self.now,
-            action: Action::Settle { judged },
+            action: Action::Settle {
+                situation: told_again.unwrap_or(cue),
+                judged,
+            },
             changes: settled.changes().to_vec(),
         });
         if self.reload {
@@ -248,7 +261,7 @@ impl Player {
         };
         let changes = self
             .memory
-            .weigh_situation(self.now, &trace, situation.clone(), weight)?;
+            .weigh_situation(self.now, &trace, &situation, weight)?;
         self.found.push((trace.clone(), situation.clone()));
         let action = Action::WeighSituation {
             trace,

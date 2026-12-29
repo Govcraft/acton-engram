@@ -22,6 +22,9 @@ fn drawn(id: &EngramId) -> Result<RandomBytes, Failure> {
 }
 
 fn verdict(judged: &Judged) -> Verdict {
+    if !judged.checked {
+        return Verdict::Unchecked;
+    }
     if judged.credit > Credit::NONE {
         Verdict::Used(judged.credit)
     } else {
@@ -57,13 +60,14 @@ async fn repeat(
             *ticket = Some(awake.ticket);
             Vec::new()
         }
-        Action::Settle { judged } => {
+        Action::Settle { situation, judged } => {
             let settle = Settle {
                 ticket: settled()?,
                 verdicts: judged
                     .iter()
                     .map(|judged| (judged.trace.clone(), verdict(judged)))
                     .collect(),
+                situation: Some(situation.clone()),
             };
             tell(actor, settle).await?.changes
         }

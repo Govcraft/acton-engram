@@ -33,6 +33,7 @@ use crate::types::Strength;
 /// | Strength in waking | `ease` to 0 |
 /// | Tokens in choosing | `thrift` to 0 |
 /// | New associations through use | The associations' `boost` to [`Strength::NONE`] |
+/// | Learning which cues a trace is used for | `learned_from_use` to [`Probability::ZERO`](crate::Probability::ZERO) |
 /// | Strengthening of traces | The traces' `boost` to [`Strength::NONE`] |
 /// | Fading | `fade_activity` to [`Activity::MAX`](crate::Activity::MAX) |
 /// | Missed chances | `missed_chance` to [`Activity::NONE`](crate::Activity::NONE) |
@@ -139,6 +140,7 @@ pub mod tests {
         Ok(WakeSettings {
             traces: matching,
             situations: matching,
+            learned_from_use: Probability::new(0.5)?,
             hops: Hops::new(1)?,
             passed_on: Probability::new(1.0)?,
             ease: 0.0,

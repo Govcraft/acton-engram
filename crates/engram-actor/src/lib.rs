@@ -107,6 +107,7 @@
 //! #     let waking = WakeSettings {
 //! #         traces: matching,
 //! #         situations: matching,
+//! #         learned_from_use: Probability::new(0.5)?,
 //! #         hops: Hops::new(1)?,
 //! #         passed_on: Probability::new(1.0)?,
 //! #         ease: 0.0,
