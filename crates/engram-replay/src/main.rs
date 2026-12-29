@@ -1,6 +1,8 @@
 //! Replays a recording through several versions, and writes one row for each
 //! conversation, version and budget.
 
+use std::cmp::Reverse;
+use std::collections::BTreeMap;
 use std::error::Error;
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -54,7 +56,7 @@ fn replay(options: &Options) -> Result<(), Box<dyn Error>> {
         vectors,
         &std::fs::read_to_string(words)?,
     )?;
-    let jobs: Vec<_> = (0..recording.cases.len())
+    let mut jobs: Vec<_> = (0..recording.cases.len())
         .flat_map(|case| {
             options
                 .version_of
@@ -67,19 +69,28 @@ fn replay(options: &Options) -> Result<(), Box<dyn Error>> {
                 .iter()
                 .map(move |budget| (case, version, budget))
         })
+        .enumerate()
         .collect();
+    // One person can have as many messages as fifty others. Starting with them,
+    // and handing out one job at a time, keeps every core busy until the end.
+    let steps = |case: usize| recording.cases.get(case).map_or(0, |case| case.steps.len());
+    jobs.sort_by_key(|(_, (case, ..))| Reverse(steps(*case)));
     let rows = jobs
         .par_iter()
-        .filter_map(|(number, version, budget)| {
+        .with_max_len(1)
+        .filter_map(|(place, (number, version, budget))| {
             let case = recording.cases.get(*number)?;
             Some(play(&recording, case, version, **budget).map(|wakings| {
                 let start = format!("{},{budget},{number},{}", version.name, case.group);
-                row(start, &wakings)
+                (*place, row(start, &wakings))
             }))
         })
-        .collect::<Result<Vec<_>, ReplayError>>()?;
+        .collect::<Result<BTreeMap<_, _>, ReplayError>>()?;
     let header = "version,budget,case,group,wakings,asked,share,needed,found,wrong,tokens,held\n";
-    std::fs::write(&options.out, header.to_owned() + &rows.concat())?;
+    std::fs::write(
+        &options.out,
+        header.to_owned() + &rows.into_values().collect::<String>(),
+    )?;
     Ok(())
 }
 
