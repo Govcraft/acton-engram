@@ -30,6 +30,8 @@ def related(A,X):
 def waking(z,L,most):
     p=sig(z)
     if L is None:return p
+    if isinstance(L,tuple):   # a neuron: what arrives is added before the threshold, so a neighbour far from the cue stays asleep
+        g,L=L;kept=np.minimum(1,most/np.maximum(L.sum(1),1e-9));return 1/(1+np.exp(-(1.106*(z-4.184)+g*(p[:,None]*L*kept[:,None]).sum(0))))
     kept=np.minimum(1,most/np.maximum(L.sum(1),1e-9))
     return 1-(1-p)*np.exp(np.log1p(-np.minimum(p[:,None]*L*kept[:,None],1-1e-12)).sum(0))
 def filled(P,A,b,need):
@@ -50,7 +52,11 @@ for k in(.25,.5):
 apart=lambda R:np.abs(np.subtract.outer(np.arange(len(R)),np.arange(len(R))))   # messages between two details
 for k,h in((.25,1),(.25,2),(.5,1)):V[f'close in time {k} half after {h}']=lambda R,z,k=k,h=h:k*.5**((apart(R)-1)/h)
 for c in(-1,-.5,0):V[f'both near the cue .25 over {c}, sharp']=lambda R,z,c=c:.25*STEP(6*(z-c))[None,:]*np.ones(R.shape)
+for g in(2,4,8,16,32,64,128):V[f'neuron {g}']=lambda R,z,g=g:(g,np.full(R.shape,.25))
 if len(sys.argv)>4:V={v:f for v,f in V.items() if v in('no links','equal .25') or any(x in v for x in sys.argv[4].split(','))}
+def joined(f,R,z,same):
+    if f is None:return None
+    L=f(R,z);return (L[0],L[1]*same) if isinstance(L,tuple) else L*same
 if __name__=='__main__':
     T={v:{500:[],200:[]} for v in V};group=[]
     for g,(A,X,qs) in enumerate(memories()):
@@ -58,7 +64,7 @@ if __name__=='__main__':
         for z,need in qs:
             group.append(g)
             for v,f in V.items():
-                P=waking(z,None if f is None else f(R,z)*same,.5)
+                P=waking(z,joined(f,R,z,same),.5)
                 for b in(500,200):T[v][b].append(filled(P,A,b,need))
     group=np.array(group);n=group.max()+1;draw=np.random.default_rng(0).integers(n,size=(2000,n));count=np.bincount(group,minlength=n)
     print(name.split('/')[-1],len(group),'cues,',n,'memories')
