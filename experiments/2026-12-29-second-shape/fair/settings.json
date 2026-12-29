@@ -10,5 +10,19 @@
     "crate-without-keywords": {"words": 0, "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.588 spread=0.024 thrift=0 hops=1 link=0.25 passed_on=0.5"},
     "crate-without-rivals": {"words": 0.15, "settings": "engram slope=36.054 middle=0.6527 thrift=0 hops=1 link=0.25 passed_on=0.5"},
     "crate-with-the-first-tests-settings": {"words": 0, "settings": "engram slope=33.218 middle=0.7406 thrift=0 hops=1 link=0.25"}
+  },
+  "wildchat": {
+    "similarity": {"words": 0, "settings": "plain slope=5.925 middle=1.2645 thrift=1 least=0"},
+    "similarity-plus-keywords": {"words": 0.5, "settings": "plain slope=7.068 middle=1.0148 thrift=1 least=0"},
+    "recipe": {"words": 0, "settings": "recipe slope=5.925 middle=1.2645 least=0 half_life=180"},
+    "graph": {"words": 0, "settings": "graph slope=5.925 middle=1.2645 thrift=0.5 go_on=0.85 least=0"},
+    "graph-with-keywords": {"words": 0.5, "settings": "graph slope=7.068 middle=1.0148 thrift=1 go_on=0.85 least=0"},
+    "crate": {"words": 0.5, "settings": "engram slope=0.520 middle=10.291 rivals=50 usual=0.1839 spread=0.0648 thrift=1 hops=1 link=0.25 passed_on=0.5 boost=0.5 ease=2 trace_fade=80000 link_fade=80000"},
+    "crate-without-links": {"words": 0.5, "settings": "engram slope=0.520 middle=10.291 rivals=50 usual=0.1839 spread=0.0648 thrift=1 boost=0.5 ease=2 trace_fade=80000 link_fade=80000"},
+    "crate-without-use": {"words": 0.5, "settings": "engram slope=0.520 middle=10.291 rivals=50 usual=0.1839 spread=0.0648 thrift=1 hops=1 link=0.25 passed_on=0.5 trace_fade=80000 link_fade=80000"},
+    "crate-without-fading": {"words": 0.5, "settings": "engram slope=0.520 middle=10.291 rivals=50 usual=0.1839 spread=0.0648 thrift=1 hops=1 link=0.25 passed_on=0.5 boost=0.5 ease=2"},
+    "crate-without-keywords": {"words": 0, "settings": "engram slope=.411 middle=12.859 rivals=50 usual=0.2913 spread=0.0769 thrift=1 hops=1 link=0.25 passed_on=0.5 boost=0.5 ease=2 trace_fade=80000 link_fade=80000"},
+    "crate-without-rivals": {"words": 0.5, "settings": "engram slope=7.068 middle=1.0148 thrift=1 hops=1 link=0.25 passed_on=0.5 boost=0.5 ease=2 trace_fade=80000 link_fade=80000"},
+    "crate-with-the-first-tests-settings": {"words": 0, "settings": "engram slope=5.925 middle=1.2645 thrift=1 hops=1 link=0.95 boost=0.5 ease=2 trace_fade=80000 link_fade=80000"}
   }
 }
