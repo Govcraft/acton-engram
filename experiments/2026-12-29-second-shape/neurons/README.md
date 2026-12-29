@@ -79,7 +79,7 @@ Two settings were chosen on conversations 0 to 2: the strength of the links insi
 
 The gains for hints mean more of each hint, and not more hints found. See below.
 
-**Real chats.** Settings were chosen on 160 of the tuning people, with 25% keywords, and then scored once on the 1,425 test people. This is the crate as it was before waking added up. "Plain search" is the first test's, without keywords.
+**Real chats.** Settings were chosen on the 260 tuning people with enough needed details, with 25% keywords, and then scored once on the 1,425 test people. This is the crate as it was before waking added up. "Plain search" is the first test's, without keywords.
 
 | Version | 120 tokens | 50 tokens |
 |---|---|---|
@@ -90,7 +90,7 @@ The gains for hints mean more of each hint, and not more hints found. See below.
 
 The first test had already scored other versions on these people, so this isn't new data either.
 
-With waking that adds up, the same settings that were chosen on the conversations (0.25, and half) are also the best of the four tried on the 160 tuning people. The crate finds 50.6% at 120 tokens and 31.7% at 50, where it found 49.2% and 30.1% before, the recipe 46.3% and 27.7%, and plain search with the same keywords 47.0% and 28.4%. It hasn't been scored on the test people (`chats_crate_adds_up.txt`).
+With waking that adds up, the same settings that were chosen on the conversations (0.25, and half) are also the best of the four tried on the 260 tuning people. The crate finds 50.6% at 120 tokens and 31.7% at 50, where it found 49.2% and 30.1% before, the recipe 46.3% and 27.7%, and plain search with the same keywords 47.0% and 28.4%. **Corrected later that day:** plain search does better with half keywords, 49.0% and 30.0%, so that is the fair comparison. With half keywords the crate finds 51.6% and 32.3%. It hasn't been scored on the test people (`chats_crate_adds_up.txt`).
 
 **Judging meaning and words separately doesn't help.** We also gave a cue two senses, meaning alone and meaning with 15% keywords, each judged against its own rivals, and took the better match. On the tuning conversations this looked good. On the other seven it only traded questions for hints: −0.8 to −3.3 points for questions, and +0.4 to +2.7 for hints that could be chance. So one embedding with both is enough (`senses.py`, `senses_test.py`).
 
@@ -120,5 +120,18 @@ Scripts: `standing_fit.py` `flow.py`, `anyhit.py`, `plain1.py`, `plain2.py`, `jg
 - Several versions were tried and all are in the output files. No correction was made for that.
 
 ## Running it
+
+**Links with weights that need no model.** `weighted_links.py` keeps the crate's rule and changes only how much each link inside an engram is worth. All of this data had been used before. Percentages at 500 and 200 tokens, with 15% keywords:
+
+| What sets a link's weight | LoCoMo, seven conversations: questions | The same: hints | LongMemEval |
+|---|---|---|---|
+| No links | 72.8 / 60.5 | 26.4 / 18.9 | 95.1 / 83.0 |
+| All equal, 0.25 | 76.1 / 62.5 | 36.1 / 26.2 | 94.2 / 82.0 |
+| Closeness in time | 75.5 / 62.3 | 34.6 / 25.5 | 93.2 / 81.7 |
+| Threshold: the neighbour must itself be near the cue (0.5, over 1) | 74.9 / 62.4 | 27.3 / 19.3 | 95.4 / 82.8 |
+
+Weights from how alike two details are don't help either (three tuning conversations and LongMemEval). The threshold keeps most of the gain on questions, +2.2 [1.5, 2.9] and +2.0 [0.8, 2.9], and shows no harm on LongMemEval, +0.2 [−0.7, 1.2] and −0.2 [−1.7, 1.3]. It loses most of what links gave on hints. It was picked from 22 kinds on used data, so it needs new data before it counts.
+
+So a link that knows only the engram's shape helps where neighbours belong together and hurts where they don't. Telling those apart may take knowing what the details mean, which a model's written associations could add.
 
 These are prototypes, kept as they ran. They read the work folder of [the first test](../../2026-12-28-associations/) at `/tmp/assoc`, and keep their own files in `/tmp/ll`. Order: `texts.py`, then `fair.py`, `gate.py`, `joint.py`, `jointrun.py`, `jointdiff.py`; for the chats `wtext.py`, `wprep.py`, `wrun.py`, `wdiff.py`. `wprep.py` and `wrun.py` need the texts of WildChat's tuning part, which aren't in this repository. The `.txt` files hold the output of each run. `crate_steps.py <data set> <engram-replay program>` scores a build of the crate.
