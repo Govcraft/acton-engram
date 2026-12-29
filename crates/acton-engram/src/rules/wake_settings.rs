@@ -1,25 +1,23 @@
 use super::fade_settings::read_activity;
-use super::{InvalidRules, Rivals};
+use super::{InvalidRules, Matching};
 use crate::saving::{InvalidSave, Reader, Writer, impossible};
 use crate::types::{Activity, EmbeddingLength, Hops, Probability};
 
 /// How a cue wakes traces.
 ///
-/// A trace matches a cue with probability
-/// `1 ÷ (1 + e^(−slope × (standing − middle)))`. Its standing is how far its
-/// similarity stands out from those of its [rivals](Rivals), or the similarity
-/// itself, from -1 to 1, when there are none. Fit these settings to your
-/// embedding model, because models differ in what counts as similar. Waking
-/// then spreads along associations, and strength moves the odds.
+/// A trace matches a cue by what it says, and by the situations in which it
+/// matters. Those are two kinds of match, and each has its own settings, because
+/// a phrase about a situation reads unlike a memory. Waking then spreads along
+/// associations, and strength moves the odds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WakeSettings {
-    /// How sharply the probability rises around the middle. It must be finite
-    /// and above 0.
-    pub slope: f64,
-    /// The standing at which the probability is one half. It must be finite.
-    pub middle: f64,
-    /// What each match is judged against.
-    pub rivals: Rivals,
+    /// How likely a trace is to be needed, from how similar what it says is to
+    /// the cue.
+    pub traces: Matching,
+    /// How likely it is that a situation has come up, from how similar it is to
+    /// the cue. A trace that matters in it then wakes with this times the
+    /// situation's weight.
+    pub situations: Matching,
     /// How many associations waking can cross. At [`Hops::NONE`], only a match
     /// with a trace's own cues wakes it.
     pub hops: Hops,
@@ -49,9 +47,8 @@ pub struct WakeSettings {
 
 impl WakeSettings {
     pub(super) fn write(&self, writer: &mut Writer) {
-        writer.f64(self.slope);
-        writer.f64(self.middle);
-        self.rivals.write(writer);
+        self.traces.write(writer);
+        self.situations.write(writer);
         writer.u8(self.hops.as_u8());
         writer.f64(self.passed_on.as_f64());
         writer.f64(self.ease);
@@ -63,9 +60,8 @@ impl WakeSettings {
 
     pub(super) fn read(reader: &mut Reader<'_>) -> Result<Self, InvalidSave> {
         Ok(Self {
-            slope: reader.f64()?,
-            middle: reader.f64()?,
-            rivals: Rivals::read(reader)?,
+            traces: Matching::read(reader)?,
+            situations: Matching::read(reader)?,
             hops: Hops::new(reader.u8()?)
                 .map_err(|_| impossible("the rules let waking cross too many associations"))?,
             passed_on: Probability::new(reader.f64()?)
@@ -81,15 +77,10 @@ impl WakeSettings {
     }
 
     pub(super) fn check(&self) -> Result<(), InvalidRules> {
-        if !self.slope.is_finite() || self.slope <= 0.0 {
-            return Err(InvalidRules::Slope { slope: self.slope });
-        }
-        if !self.middle.is_finite() {
-            return Err(InvalidRules::Middle {
-                middle: self.middle,
-            });
-        }
-        self.rivals.check()?;
+        self.traces.check().map_err(InvalidRules::TraceMatching)?;
+        self.situations
+            .check()
+            .map_err(InvalidRules::SituationMatching)?;
         if !self.ease.is_finite() || self.ease < 0.0 {
             return Err(InvalidRules::Ease { ease: self.ease });
         }

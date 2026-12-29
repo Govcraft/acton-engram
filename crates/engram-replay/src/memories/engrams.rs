@@ -2,9 +2,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use acton_engram::{
     Activity, Change, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, FadeSettings, Hops,
-    Memory as Engram, MemoryId, MemoryText, NewEngram, NewTrace, Now, Probability, RandomBytes,
-    Rivals, Rules, Settled, Strength, Time, TokenCount, TraceId, TraceNumber, Verdict, Viscosity,
-    WakeSettings, Woken,
+    Matching, Memory as Engram, MemoryId, MemoryText, NewEngram, NewTrace, Now, Probability,
+    RandomBytes, Rivals, Rules, Settled, Strength, Time, TokenCount, TraceId, TraceNumber, Verdict,
+    Viscosity, WakeSettings, Woken,
 };
 
 use super::{Memory, Woke};
@@ -157,13 +157,14 @@ fn rules(version: &Version, length: usize) -> Result<Rules, ReplayError> {
         trace_fade,
         link_fade,
         rivals: (most, usual, usual_spread),
+        situations,
         ..
     } = version.kind
     else {
         return Err(ReplayError::NotAnEngram);
     };
     let lasting = |fade: Option<f64>| fade.map_or(Ok(Activity::MAX), Activity::new);
-    let traces = FadeSettings {
+    let fading = FadeSettings {
         fade_activity: lasting(trace_fade)?,
         curve: Curve::EXPONENTIAL,
         formed: Strength::ONE,
@@ -177,15 +178,23 @@ fn rules(version: &Version, length: usize) -> Result<Rules, ReplayError> {
         formed: Strength::new(link)?,
         boost: Strength::new(boost)?,
         ceiling: Strength::ONE,
-        ..traces
+        ..fading
     };
-    let waking = WakeSettings {
+    let traces = Matching {
         slope: version.slope,
         middle: version.middle,
         rivals: Rivals {
             most,
             usual,
             usual_spread,
+        },
+    };
+    let waking = WakeSettings {
+        traces,
+        situations: Matching {
+            slope: situations.0,
+            middle: situations.1,
+            ..traces
         },
         hops: Hops::new(hops)?,
         passed_on: Probability::new(passed_on)?,
@@ -195,5 +204,5 @@ fn rules(version: &Version, length: usize) -> Result<Rules, ReplayError> {
         missed_chance: Activity::NONE,
         embedding_length: EmbeddingLength::new(length)?,
     };
-    Ok(Rules::new(traces, associations, waking)?)
+    Ok(Rules::new(fading, associations, waking)?)
 }

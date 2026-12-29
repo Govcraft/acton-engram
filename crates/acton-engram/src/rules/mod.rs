@@ -2,11 +2,13 @@
 
 mod fade_settings;
 mod invalid_rules;
+mod matching;
 mod rivals;
 mod wake_settings;
 
 pub use fade_settings::FadeSettings;
-pub use invalid_rules::{InvalidFading, InvalidRules};
+pub use invalid_rules::{InvalidFading, InvalidMatching, InvalidRules};
+pub use matching::Matching;
 pub use rivals::Rivals;
 pub use wake_settings::WakeSettings;
 
@@ -27,7 +29,7 @@ use crate::types::Strength;
 /// | Without | Set |
 /// |---|---|
 /// | Spreading | `hops` to [`Hops::NONE`](crate::Hops::NONE) |
-/// | Judging against rivals | `rivals` to [`Rivals::NONE`] |
+/// | Judging against rivals | Both `rivals` to [`Rivals::NONE`] |
 /// | Strength in waking | `ease` to 0 |
 /// | Tokens in choosing | `thrift` to 0 |
 /// | New associations through use | The associations' `boost` to [`Strength::NONE`] |
@@ -103,6 +105,7 @@ pub mod tests {
     use super::*;
     use crate::types::{Activity, CreditTotal, Curve, EmbeddingLength, Hops, Probability};
     use alloc::boxed::Box;
+    use alloc::format;
     use core::error::Error;
 
     type TestResult = Result<(), Box<dyn Error>>;
@@ -128,10 +131,14 @@ pub mod tests {
     }
 
     pub fn waking() -> Result<WakeSettings, Box<dyn Error>> {
-        Ok(WakeSettings {
+        let matching = Matching {
             slope: 12.0,
             middle: 0.7,
             rivals: Rivals::NONE,
+        };
+        Ok(WakeSettings {
+            traces: matching,
+            situations: matching,
             hops: Hops::new(1)?,
             passed_on: Probability::new(1.0)?,
             ease: 0.0,
@@ -207,43 +214,66 @@ pub mod tests {
         Ok(())
     }
 
+    /// Says what is wrong with the settings, as both kinds of match.
+    fn mismatched(broken: Matching, expected: impl Fn(&InvalidMatching) -> bool) -> TestResult {
+        for situations in [false, true] {
+            let waking = if situations {
+                WakeSettings {
+                    situations: broken,
+                    ..waking()?
+                }
+            } else {
+                WakeSettings {
+                    traces: broken,
+                    ..waking()?
+                }
+            };
+            let why = match Rules::new(fading()?, associations()?, waking) {
+                Err(InvalidRules::SituationMatching(why)) if situations => why,
+                Err(InvalidRules::TraceMatching(why)) if !situations => why,
+                other => return Err(format!("{other:?}").into()),
+            };
+            assert!(expected(&why), "{why:?}");
+        }
+        Ok(())
+    }
+
     #[test]
-    fn waking_that_would_not_favor_closer_or_stronger_traces_is_rejected() -> TestResult {
+    fn matching_that_would_not_favor_closer_ones_is_rejected() -> TestResult {
+        let base = waking()?.traces;
         for slope in [0.0, -1.0, f64::NAN, f64::INFINITY] {
-            let waking = WakeSettings { slope, ..waking()? };
-            assert!(matches!(
-                Rules::new(fading()?, associations()?, waking),
-                Err(InvalidRules::Slope { .. })
-            ));
+            mismatched(Matching { slope, ..base }, |why| {
+                matches!(why, InvalidMatching::Slope { .. })
+            })?;
+        }
+        for middle in [f64::NAN, f64::INFINITY] {
+            mismatched(Matching { middle, ..base }, |why| {
+                matches!(why, InvalidMatching::Middle { .. })
+            })?;
         }
         for usual in [f64::NAN, f64::INFINITY] {
             let rivals = Rivals {
                 usual,
                 ..Rivals::NONE
             };
-            let waking = WakeSettings {
-                rivals,
-                ..waking()?
-            };
-            assert!(matches!(
-                Rules::new(fading()?, associations()?, waking),
-                Err(InvalidRules::Usual { .. })
-            ));
+            mismatched(Matching { rivals, ..base }, |why| {
+                matches!(why, InvalidMatching::Usual { .. })
+            })?;
         }
         for usual_spread in [0.0, -1.0, f64::NAN, f64::INFINITY] {
             let rivals = Rivals {
                 usual_spread,
                 ..Rivals::NONE
             };
-            let waking = WakeSettings {
-                rivals,
-                ..waking()?
-            };
-            assert!(matches!(
-                Rules::new(fading()?, associations()?, waking),
-                Err(InvalidRules::UsualSpread { .. })
-            ));
+            mismatched(Matching { rivals, ..base }, |why| {
+                matches!(why, InvalidMatching::UsualSpread { .. })
+            })?;
         }
+        Ok(())
+    }
+
+    #[test]
+    fn waking_that_would_not_favor_stronger_or_cheaper_traces_is_rejected() -> TestResult {
         for ease in [-0.1, f64::NAN, f64::INFINITY] {
             let waking = WakeSettings { ease, ..waking()? };
             assert!(matches!(

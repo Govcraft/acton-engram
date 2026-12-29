@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use acton_engram::{
-    Activity, CreditTotal, Curve, EmbeddingLength, FadeSettings, Hops, Probability, Rivals, Rules,
-    Strength, Time, TokenCount, Viscosity, WakeSettings,
+    Activity, CreditTotal, Curve, EmbeddingLength, FadeSettings, Hops, Matching, Probability,
+    Rivals, Rules, Strength, Time, TokenCount, Viscosity, WakeSettings,
 };
 
 use crate::error::SimError;
@@ -59,13 +59,25 @@ impl Script {
             ceiling: Strength::ONE,
             ..traces
         };
-        let waking = WakeSettings {
+        let matching = Matching {
             slope: 2.4,
             middle: 1.0,
             rivals: Rivals {
                 most: 20,
                 usual: 0.5,
                 usual_spread: 0.2,
+            },
+        };
+        let waking = WakeSettings {
+            traces: matching,
+            situations: Matching {
+                slope: 1.6,
+                middle: 1.4,
+                rivals: Rivals {
+                    most: 10,
+                    usual: 0.4,
+                    usual_spread: 0.25,
+                },
             },
             hops: Hops::new(2)?,
             passed_on: Probability::new(0.5)?,

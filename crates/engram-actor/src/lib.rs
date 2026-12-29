@@ -75,7 +75,7 @@
 //!
 //! use acton_engram::{
 //!     Activity, CreditTotal, Curve, Embedding, EmbeddingLength, FadeSettings, Hops,
-//!     MemoryText, NewEngram, NewTrace, Probability, Rivals, Rules, Strength, TokenCount,
+//!     MemoryText, NewEngram, NewTrace, Probability, Matching, Rivals, Rules, Strength, TokenCount,
 //!     Viscosity, WakeSettings,
 //! };
 //! use acton_reactive::prelude::*;
@@ -99,10 +99,14 @@
 //! #         ceiling: Strength::ONE,
 //! #         ..traces.clone()
 //! #     };
-//! #     let waking = WakeSettings {
+//! #     let matching = Matching {
 //! #         slope: 12.0,
 //! #         middle: 0.7,
 //! #         rivals: Rivals::NONE,
+//! #     };
+//! #     let waking = WakeSettings {
+//! #         traces: matching,
+//! #         situations: matching,
 //! #         hops: Hops::new(1)?,
 //! #         passed_on: Probability::new(1.0)?,
 //! #         ease: 0.0,

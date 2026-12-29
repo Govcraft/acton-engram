@@ -8,9 +8,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use acton_engram::{
-    Activity, CreditTotal, Curve, Embedding, EmbeddingLength, FadeSettings, Hops, MemoryText,
-    NewEngram, NewTrace, Probability, RandomBytes, Rivals, Rules, Strength, Time, TokenCount,
-    Viscosity, WakeSettings,
+    Activity, CreditTotal, Curve, Embedding, EmbeddingLength, FadeSettings, Hops, Matching,
+    MemoryText, NewEngram, NewTrace, Probability, RandomBytes, Rivals, Rules, Strength, Time,
+    TokenCount, Viscosity, WakeSettings,
 };
 use acton_reactive::prelude::*;
 use engram_actor::{
@@ -158,10 +158,14 @@ pub fn settings(most_tickets: usize) -> Result<Settings, Failure> {
         ceiling: Strength::ONE,
         ..traces
     };
-    let waking = WakeSettings {
+    let matching = Matching {
         slope: 12.0,
         middle: 0.7,
         rivals: Rivals::NONE,
+    };
+    let waking = WakeSettings {
+        traces: matching,
+        situations: matching,
         hops: Hops::new(1)?,
         passed_on: Probability::new(1.0)?,
         ease: 0.5,
