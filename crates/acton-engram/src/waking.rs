@@ -123,6 +123,9 @@ fn offset(number: TraceNumber) -> usize {
 }
 
 impl<'memory> Reached<'memory> {
+    /// Lists its traces with words. The gist waits until details have had their
+    /// choice, because it says less for its tokens. When it is all that is left
+    /// of the engram, it doesn't wait.
     fn candidates(&self) -> impl Iterator<Item = Candidate<'memory>> {
         core::iter::once(&self.gist)
             .chain(&self.details)
@@ -131,6 +134,7 @@ impl<'memory> Reached<'memory> {
                 number: living.number(),
                 probability: living.probability(),
                 tokens: living.tokens(),
+                waits: living.number() == TraceNumber::GIST && !self.details.is_empty(),
             })
     }
 

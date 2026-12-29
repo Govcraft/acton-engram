@@ -1,0 +1,31 @@
+# A gist has to earn its place (commit 10ba1ae)
+locomo-test | 500 | similarity | now 69.8, before 67.3; | similarity: +2.5 [+1.5,+3.3] | plain: -0.0 [-0.1,+0.0] | recipe: -2.4 [-4.1,-0.4] | wrong 10.5 was 8.2
+locomo-test | 200 | similarity | now 55.5, before 52.2; | similarity: +3.3 [+2.2,+4.6] | plain: -0.1 [-0.2,+0.0] | recipe: -2.3 [-4.7,+0.5] | wrong 4.1 was 3.0
+locomo-test | 500 | within | now 69.7, before 67.9; | within: +1.8 [+1.2,+2.3] | plain: -0.2 [-0.9,+0.6] | recipe: -2.5 [-4.3,-0.7] | wrong 10.7 was 9.5
+locomo-test | 200 | within | now 54.8, before 52.6; | within: +2.2 [+1.1,+3.6] | plain: -0.8 [-1.6,+0.1] | recipe: -3.0 [-6.0,+0.3] | wrong 4.1 was 3.5
+locomo-test 7 s
+plus | 500 | similarity | now 19.0, before 18.1; | similarity: +0.9 [+0.0,+1.8] | plain: -0.1 [-0.4,+0.0] | recipe: -7.5 [-10.8,-4.4] | wrong 5.5 was 4.8
+plus | 200 | similarity | now 15.7, before 14.8; | similarity: +0.9 [-0.1,+1.9] | plain: -0.1 [-0.4,+0.0] | recipe: -1.4 [-3.9,+1.4] | wrong 2.7 was 2.2
+plus | 500 | within | now 22.6, before 22.2; | within: +0.4 [-0.5,+1.4] | plain: +3.5 [+2.2,+4.7] | recipe: -3.9 [-7.4,-0.5] | wrong 5.8 was 5.2
+plus | 200 | within | now 19.3, before 18.5; | within: +0.9 [+0.0,+1.9] | plain: +3.5 [+2.0,+5.0] | recipe: +2.2 [-0.9,+5.4] | wrong 2.7 was 2.4
+plus 30 s
+stories-related | 60 | similarity | now 0.0, before 0.0; | similarity: +0.0 [+0.0,+0.0] | plain: +0.0 [+0.0,+0.0] | recipe: -50.0 [-75.0,-25.0] | wrong 0.1 was 0.1
+stories-related | 60 | within | now 16.7, before 16.7; | within: +0.0 [+0.0,+0.0] | plain: +16.7 [+0.0,+41.7] | recipe: -33.3 [-66.7,+0.0] | wrong 0.4 was 0.4
+stories-related 1 s
+stories-unrelated | 60 | similarity | now 0.0, before 0.0; | similarity: +0.0 [+0.0,+0.0] | plain: +0.0 [+0.0,+0.0] | recipe: -41.7 [-66.7,-16.7] | wrong 0.1 was 0.1
+stories-unrelated | 60 | within | now 0.0, before 0.0; | within: +0.0 [+0.0,+0.0] | plain: +0.0 [+0.0,+0.0] | recipe: -41.7 [-66.7,-16.7] | wrong 0.3 was 0.3
+stories-unrelated 1 s
+wildchat-test | 120 | similarity | now 33.3, before 29.3; | similarity: +4.0 [+3.7,+4.3] | plain: -10.4 [-11.0,-9.8] | recipe: -12.2 [-13.0,-11.4] | wrong 5.2 was 3.9
+wildchat-test | 50 | similarity | now 17.8, before 14.0; | similarity: +3.8 [+3.5,+4.2] | plain: -9.4 [-10.1,-8.8] | recipe: -10.5 [-11.3,-9.8] | wrong 2.2 was 1.5
+wildchat-test | 120 | fading | now 38.7, before 34.5; | fading: +4.2 [+3.8,+4.6] | plain: -5.0 [-5.8,-4.2] | recipe: -6.8 [-7.7,-5.9] | wrong 6.5 was 5.2
+wildchat-test | 50 | fading | now 22.0, before 16.5; | fading: +5.4 [+5.0,+5.9] | plain: -5.3 [-6.1,-4.6] | recipe: -6.4 [-7.2,-5.6] | wrong 2.9 was 1.9
+wildchat-test 561 s
+
+# Details choose first
+locomo-test | 500 | within | now 69.9, before 67.9; | within: +2.0 [+1.3,+2.7] | plain: +0.0 [-0.8,+0.9] | recipe: -2.3 [-4.2,-0.5] | wrong 11.5 was 9.5
+locomo-test | 200 | within | now 55.0, before 52.6; | within: +2.4 [+1.2,+3.8] | plain: -0.6 [-1.2,+0.1] | recipe: -2.8 [-5.6,+0.5] | wrong 4.6 was 3.5
+plus | 500 | within | now 23.1, before 22.2; | within: +0.9 [+0.2,+1.6] | plain: +4.0 [+2.9,+5.0] | recipe: -3.4 [-6.8,-0.1] | wrong 5.9 was 5.2
+plus | 200 | within | now 19.7, before 18.5; | within: +1.2 [+0.4,+2.1] | plain: +3.9 [+2.5,+5.4] | recipe: +2.6 [-0.5,+5.9] | wrong 2.8 was 2.4
+wildchat-test | 120 | fading | now 44.5, before 34.5; | fading: +10.0 [+9.4,+10.5] | plain: +0.8 [+0.0,+1.6] | recipe: -1.0 [-1.9,-0.1] | wrong 8.7 was 5.2
+wildchat-test | 50 | fading | now 27.1, before 16.5; | fading: +10.6 [+10.0,+11.2] | plain: -0.2 [-0.9,+0.5] | recipe: -1.3 [-2.1,-0.5] | wrong 4.0 was 1.9
+wildchat-test 150 s

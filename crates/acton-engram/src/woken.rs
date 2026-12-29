@@ -100,8 +100,8 @@ pub struct WokenEngram {
     pub id: EngramId,
     /// When it formed.
     pub formed_at: Time,
-    /// What it was about, if that woke. The gist has to earn its tokens like any
-    /// detail, so a detail can wake without it.
+    /// What it was about, if that woke. It gets the tokens that details leave, so
+    /// a detail can wake without it.
     pub gist: Option<WokenTrace>,
     /// The details that woke, in their original order. There can be none.
     pub details: Vec<WokenTrace>,

@@ -403,8 +403,8 @@ fn associated_trace_competes_for_tokens_with_the_better_matches() -> TestResult 
         ],
     )?;
     let (memory, _) = memory_with(associative(1)?, new)?;
-    let woken = memory.wake(day(0)?, &embedding(PLACES)?, TokenCount::new(20))?;
+    let woken = memory.wake(day(0)?, &embedding(PLACES)?, TokenCount::new(10))?;
     let texts: Vec<_> = woken.traces().map(|trace| trace.text().as_str()).collect();
-    assert_eq!(texts, vec!["5th", "Thai"]);
+    assert_eq!(texts, vec!["Thai"]);
     Ok(())
 }
