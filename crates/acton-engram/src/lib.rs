@@ -4,15 +4,17 @@
 //! triggers it back into existence. That pattern is what this crate is made of:
 //!
 //! - An **engram** is a gist and its details. Each of those is a **trace**: a
-//!   short text, what it costs, and the cues that can trigger it. Every trace
-//!   in an engram is associated with every other.
+//!   short text, what it costs, and the cues that can trigger it. Those are what
+//!   it says, and weighted situations in which it matters. Every trace in an
+//!   engram is associated with every other.
 //! - A [`Memory`] holds engrams that are **dormant**. Their text can't be read.
 //! - [`Memory::wake`] takes a cue. The traces that match it wake, and waking
 //!   **spreads** along associations to traces that don't sound like the cue at
 //!   all. What fits the token budget comes back as [`Woken`].
 //! - [`Memory::settle`] uses the [`Woken`] up. The traces that helped grow
-//!   stronger, and traces that helped together become **associated**, also
-//!   across engrams.
+//!   stronger and **learn** the cue, so that they wake more easily for anything
+//!   like it. Traces that helped together become **associated**, also across
+//!   engrams.
 //! - Traces and associations **fade** with disuse, each by itself. A detail that
 //!   fades falls **silent**: its words are gone for good, but its cues can still
 //!   wake the rest of the engram.
@@ -93,6 +95,7 @@
 //! let waking = WakeSettings {
 //!     traces: matching,
 //!     situations: matching,
+//!     learned_from_use: Probability::new(0.5)?,
 //!     hops: Hops::new(1)?,
 //!     passed_on: Probability::new(1.0)?,
 //!     ease: 0.0,
@@ -172,6 +175,7 @@ mod rules;
 mod saving;
 mod selection;
 mod settled;
+mod situations;
 mod spreading;
 mod store;
 mod types;

@@ -132,6 +132,7 @@ async fn verdict_on_a_trace_that_did_not_wake_leaves_the_ticket_open() -> TestRe
     let wrong = Settle {
         ticket: ticket.clone(),
         verdicts: vec![(gist.clone(), full), (nothing.clone(), full)],
+        situation: None,
     };
     assert_eq!(
         refused(&actor, wrong).await?,
@@ -142,6 +143,7 @@ async fn verdict_on_a_trace_that_did_not_wake_leaves_the_ticket_open() -> TestRe
     let right = Settle {
         ticket,
         verdicts: vec![(gist.clone(), Verdict::Used(Credit::NONE))],
+        situation: None,
     };
     let settlement = tell(&actor, right).await?;
     assert_eq!(settlement.used.len(), 2);

@@ -19,6 +19,9 @@ pub struct Version {
     pub least: f64,
     /// Whether gists cost nothing, to see what paying for them does.
     pub free_gists: bool,
+    /// Whether a detail that is told again, and that the memory still has, is
+    /// recognized instead of stored a second time.
+    pub once: bool,
 }
 
 /// How a version remembers.
@@ -49,6 +52,10 @@ pub enum Kind {
         rivals: (u16, f64, f64),
         /// The slope and the middle for situations.
         situations: (f64, f64),
+        /// How much a trace learns from being used.
+        learned: f64,
+        /// How much a new detail matters for the message that it formed after.
+        formed: f64,
     },
     /// The same associations in a graph that never fades.
     Graph {
@@ -138,6 +145,8 @@ fn read(text: &str) -> Option<Version> {
                 settings.take("situation_slope").unwrap_or(slope),
                 settings.take("situation_middle").unwrap_or(middle),
             ),
+            learned: settings.take("learned").unwrap_or(0.0),
+            formed: settings.take("formed").unwrap_or(0.0),
         },
         _ => return None,
     };
@@ -149,6 +158,7 @@ fn read(text: &str) -> Option<Version> {
         thrift: settings.take("thrift").unwrap_or(1.0),
         least: settings.take("least").unwrap_or(0.001),
         free_gists: settings.take("free_gists").is_some(),
+        once: settings.take("once").is_some(),
     };
     settings.0.is_empty().then_some(version)
 }

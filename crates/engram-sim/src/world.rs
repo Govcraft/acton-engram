@@ -69,6 +69,16 @@ impl World {
         Ok(Embedding::new(values)?)
     }
 
+    /// Makes up the message in which something was told again, for one waking in
+    /// four.
+    pub fn told_again(&mut self, topic: usize) -> Result<Option<Embedding>, SimError> {
+        if self.random.random_bool(0.25) {
+            self.embedding(topic).map(Some)
+        } else {
+            Ok(None)
+        }
+    }
+
     pub fn random_bytes(&mut self) -> RandomBytes {
         RandomBytes::new(self.random.random())
     }

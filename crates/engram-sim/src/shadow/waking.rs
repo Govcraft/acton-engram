@@ -109,10 +109,16 @@ pub fn probabilities<'shadow>(
 /// it matters in.
 fn reminded(traces: &[&ShadowTrace], cue: &[f64], rules: &Rules) -> Vec<f64> {
     let similar = |(situation, _): &(Embedding, f64)| dot(cue, &unit(situation));
-    let all: Vec<_> = traces
+    // Each situation once, however many traces matter in it.
+    let distinct: BTreeMap<Vec<u32>, f64> = traces
         .iter()
-        .flat_map(|trace| trace.situations.iter().map(similar))
+        .flat_map(|trace| &trace.situations)
+        .map(|one| {
+            let numbers = one.0.as_slice().iter().map(|number| number.to_bits());
+            (numbers.collect(), similar(one))
+        })
         .collect();
+    let all: Vec<_> = distinct.into_values().collect();
     let judged_by = field(&all, &rules.waking().situations.rivals);
     traces
         .iter()

@@ -79,6 +79,7 @@ impl Script {
                     usual_spread: 0.25,
                 },
             },
+            learned_from_use: Probability::new(0.4)?,
             hops: Hops::new(2)?,
             passed_on: Probability::new(0.5)?,
             ease: 0.5,

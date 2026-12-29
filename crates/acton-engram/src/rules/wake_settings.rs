@@ -18,6 +18,12 @@ pub struct WakeSettings {
     /// the cue. A trace that matters in it then wakes with this times the
     /// situation's weight.
     pub situations: Matching,
+    /// How much a trace learns from having helped. With full credit, the cue that
+    /// woke it becomes a situation in which it matters, with this weight. When
+    /// it helps with the same cue again, the weight goes as much of the rest of
+    /// the way to 1. Less credit counts for less, and what nobody checked counts
+    /// for nothing. At 0, nothing is learned.
+    pub learned_from_use: Probability,
     /// How many associations waking can cross. At [`Hops::NONE`], only a match
     /// with a trace's own cues wakes it.
     pub hops: Hops,
@@ -49,6 +55,7 @@ impl WakeSettings {
     pub(super) fn write(&self, writer: &mut Writer) {
         self.traces.write(writer);
         self.situations.write(writer);
+        writer.f64(self.learned_from_use.as_f64());
         writer.u8(self.hops.as_u8());
         writer.f64(self.passed_on.as_f64());
         writer.f64(self.ease);
@@ -62,14 +69,13 @@ impl WakeSettings {
         Ok(Self {
             traces: Matching::read(reader)?,
             situations: Matching::read(reader)?,
+            learned_from_use: read_probability(reader)?,
             hops: Hops::new(reader.u8()?)
                 .map_err(|_| impossible("the rules let waking cross too many associations"))?,
-            passed_on: Probability::new(reader.f64()?)
-                .map_err(|_| impossible("a probability in the rules is out of range"))?,
+            passed_on: read_probability(reader)?,
             ease: reader.f64()?,
             thrift: reader.f64()?,
-            least_probability: Probability::new(reader.f64()?)
-                .map_err(|_| impossible("a probability in the rules is out of range"))?,
+            least_probability: read_probability(reader)?,
             missed_chance: read_activity(reader)?,
             embedding_length: EmbeddingLength::new(reader.count()?)
                 .map_err(|_| impossible("the rules say that embeddings are empty"))?,
@@ -91,4 +97,9 @@ impl WakeSettings {
         }
         Ok(())
     }
+}
+
+fn read_probability(reader: &mut Reader<'_>) -> Result<Probability, InvalidSave> {
+    Probability::new(reader.f64()?)
+        .map_err(|_| impossible("a probability in the rules is out of range"))
 }

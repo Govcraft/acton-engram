@@ -96,7 +96,7 @@ impl State {
                 trace,
                 situation,
                 weight,
-            } => drop(self.weigh_situation(now, &trace, situation, weight)),
+            } => drop(self.weigh_situation(now, &trace, &situation, weight)),
             Command::Forget { id } => drop(self.forget(now, &id)),
             Command::Advance => drop(self.advance(now)),
         }
@@ -129,7 +129,10 @@ impl State {
         let result = self
             .tickets
             .settle(&settle.ticket, &settle.verdicts, |woken| {
-                memory.settle(now, woken)
+                match &settle.situation {
+                    Some(situation) => memory.settle_in(now, woken, situation),
+                    None => memory.settle(now, woken),
+                }
             })
             .map(Settlement::from);
         self.digest
@@ -171,7 +174,7 @@ impl State {
         &mut self,
         now: Now,
         trace: &TraceId,
-        situation: Embedding,
+        situation: &Embedding,
         weight: Probability,
     ) -> Result<Changes, Refused> {
         self.latest = Some(now);

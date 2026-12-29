@@ -61,6 +61,7 @@ pub fn matching() -> Result<WakeSettings, Box<dyn Error>> {
     Ok(WakeSettings {
         traces: matching,
         situations: matching,
+        learned_from_use: Probability::ZERO,
         hops: Hops::NONE,
         passed_on: Probability::new(1.0)?,
         ease: 0.0,

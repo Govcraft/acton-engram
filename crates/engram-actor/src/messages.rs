@@ -35,6 +35,10 @@ pub struct Settle {
     /// What the woken traces turned out to be worth. Leave out those that
     /// nobody checked. If a trace is here twice, the last verdict counts.
     pub verdicts: Vec<(TraceId, Verdict)>,
+    /// What the traces that helped learn, if that isn't the cue that woke them.
+    /// It is for something that is told again; see
+    /// [`Memory::settle_in`](acton_engram::Memory::settle_in).
+    pub situation: Option<Embedding>,
 }
 
 impl Settle {
@@ -44,6 +48,7 @@ impl Settle {
         Self {
             ticket,
             verdicts: Vec::new(),
+            situation: None,
         }
     }
 }

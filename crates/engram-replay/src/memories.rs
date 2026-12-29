@@ -41,6 +41,15 @@ trait Memory {
     fn wake(&mut self, step: &Step, cue: usize, budget: u32) -> Result<Woke, ReplayError>;
     /// Learns which of the details that just woke were needed.
     fn settle(&mut self, step: &Step, needed: &BTreeSet<usize>) -> Result<(), ReplayError>;
+    /// Finds out whether it still has a detail that is told again in the message
+    /// `cue`. If it learns from use, this is one.
+    fn recognize(
+        &mut self,
+        step: &Step,
+        cue: usize,
+        place: usize,
+        piece: Piece,
+    ) -> Result<bool, ReplayError>;
     /// Stores details that belong together.
     fn form(
         &mut self,
@@ -104,7 +113,13 @@ fn run(
                 .needed
                 .iter()
                 .filter(|(place, _)| !found.contains(place));
-            news.splice(0..0, missing.copied());
+            let mut again = Vec::new();
+            for (place, piece) in missing.copied() {
+                if !(version.once && memory.recognize(step, cue, place, piece)?) {
+                    again.push((place, piece));
+                }
+            }
+            news.splice(0..0, again);
         }
         if let (Some(mut gist), false) = (step.gist, news.is_empty()) {
             if version.free_gists {

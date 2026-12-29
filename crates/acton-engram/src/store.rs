@@ -1,4 +1,4 @@
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec::Vec;
 
 use crate::associations::{Associations, Joined};
@@ -11,19 +11,23 @@ use crate::now::Now;
 use crate::rules::Rules;
 use crate::saving::{InvalidSave, Reader, Writer, impossible};
 use crate::settled::Used;
+use crate::situations::{SituationNumber, Situations};
 use crate::types::{
-    Activity, Credit, EngramId, MissedChance, Pair, Strength, Time, TraceId, TraceNumber, Viscosity,
+    Activity, Credit, Embedding, EngramId, MissedChance, Pair, Probability, Strength, Time,
+    TraceId, TraceNumber, Viscosity,
 };
 use crate::vitality::{Moved, Vitality};
 
 /// Every engram that is still alive, and the associations between them.
 ///
 /// Every association leads to traces that are here: when an engram goes, so do
-/// the associations that lead to it.
+/// the associations that lead to it, and the situations that only it mattered
+/// in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Store {
     engrams: BTreeMap<EngramId, Engram>,
     across: Associations<TraceId>,
+    situations: Situations,
 }
 
 /// Something that can fade, in the order in which things that fade at the same
@@ -40,10 +44,12 @@ impl Store {
         Self {
             engrams: BTreeMap::new(),
             across: Associations::new(),
+            situations: Situations::new(),
         }
     }
 
     pub fn write(&self, writer: &mut Writer) {
+        self.situations.write(writer);
         writer.list(self.engrams.iter(), |writer, (id, engram)| {
             writer.text(id.as_str());
             engram.write(writer);
@@ -60,10 +66,11 @@ impl Store {
     /// Reads what [`Store::write`] wrote. `latest` is the moment of the last
     /// change to the memory.
     pub fn read(reader: &mut Reader<'_>, latest: Now, rules: &Rules) -> Result<Self, InvalidSave> {
+        let situations = Situations::read(reader, rules.waking().embedding_length)?;
         let engrams = reader.list(|reader| {
             let id = EngramId::parse(reader.text()?)
                 .map_err(|_| impossible("an engram has no valid ID"))?;
-            Ok((id, Engram::read(reader, latest, rules)?))
+            Ok((id, Engram::read(reader, latest, rules, &situations)?))
         })?;
         if !engrams.is_sorted_by(|(a, _), (b, _)| a < b) {
             return Err(impossible("engrams are out of order"));
@@ -85,10 +92,16 @@ impl Store {
         if across.iter().any(|(pair, _)| inside(pair).is_some()) {
             return Err(impossible("an engram's own association is kept outside it"));
         }
-        Ok(Self {
+        let store = Self {
             engrams: engrams.into_iter().collect(),
             across,
-        })
+            situations,
+        };
+        if store.situations.are(&mattered_in(store.engrams.values())) {
+            Ok(store)
+        } else {
+            Err(impossible("a situation is kept that no trace matters in"))
+        }
     }
 
     pub fn contains(&self, id: &EngramId) -> bool {
@@ -108,21 +121,97 @@ impl Store {
     }
 
     pub fn insert(&mut self, id: EngramId, new: NewEngram, now: Now, rules: &Rules) {
+        let situations: Vec<_> = (0..)
+            .zip(new.traces())
+            .flat_map(|(number, trace)| {
+                let trace_id = TraceId::new(id.clone(), TraceNumber::new(number));
+                let situations = trace.situations().iter().cloned();
+                situations.map(move |(situation, weight)| (trace_id.clone(), situation, weight))
+            })
+            .collect();
         self.engrams.insert(id, Engram::form(new, now, rules));
+        for (trace, situation, weight) in situations {
+            self.weigh(&trace, &situation, weight);
+        }
     }
 
     /// Removes an engram and the associations that lead to it. Returns whether
     /// it was there.
     pub fn remove(&mut self, id: &EngramId) -> bool {
         self.across.remove_touching(|end| end.engram() == id);
-        self.engrams.remove(id).is_some()
+        let Some(removed) = self.engrams.remove(id) else {
+            return false;
+        };
+        self.let_go(mattered_in([&removed]));
+        true
     }
 
-    /// Returns the cues of a trace, a silent one included.
-    pub fn cues_mut(&mut self, trace: &TraceId) -> Option<&mut Cues> {
-        self.engrams
+    /// Drops those of `situations` that no trace matters in any more.
+    fn let_go(&mut self, mut situations: BTreeSet<SituationNumber>) {
+        for cues in self.engrams.values().flat_map(Engram::cues) {
+            if situations.is_empty() {
+                return;
+            }
+            situations.retain(|situation| cues.weight(*situation) == Probability::ZERO);
+        }
+        self.situations.remove(&situations);
+    }
+
+    pub const fn situations(&self) -> &Situations {
+        &self.situations
+    }
+
+    /// Sets how much a trace matters in a situation, a silent trace included.
+    /// Returns nothing if that is how it was, or if the trace is gone.
+    pub fn weigh(
+        &mut self,
+        trace: &TraceId,
+        situation: &Embedding,
+        weight: Probability,
+    ) -> Option<Change> {
+        let known = self.situations.find(situation);
+        let cues = self
+            .engrams
             .get_mut(trace.engram())?
-            .cues_mut(trace.number())
+            .cues_mut(trace.number())?;
+        let before = known.map_or(Probability::ZERO, |known| cues.weight(known));
+        if before == weight {
+            return None;
+        }
+        let situation = known.unwrap_or_else(|| self.situations.add(situation));
+        cues.weigh(situation, weight);
+        if weight == Probability::ZERO {
+            self.let_go(BTreeSet::from([situation]));
+        }
+        Some(Change::SituationWeighed {
+            trace: trace.clone(),
+            before,
+            after: weight,
+        })
+    }
+
+    /// Associates a trace with the situation that it was just used in, or
+    /// strengthens that association. The weight goes part of the way to 1, and
+    /// how much of it depends on the credit.
+    pub fn learn(
+        &mut self,
+        trace: &TraceId,
+        situation: &Embedding,
+        credit: Credit,
+        rules: &Rules,
+    ) -> Option<Change> {
+        let learned = rules.waking().learned_from_use.as_f64() * credit.as_f64();
+        if learned <= 0.0 {
+            return None;
+        }
+        let known = self.situations.find(situation);
+        let before = known.map_or(Probability::ZERO, |known| {
+            self.engrams
+                .get(trace.engram())
+                .and_then(|engram| engram.cues().nth(usize::from(trace.number().as_u16())))
+                .map_or(Probability::ZERO, |cues| cues.weight(known))
+        });
+        self.weigh(trace, situation, before.or(learned))
     }
 
     /// Returns how alive a trace is, or `None` if it is silent or gone.
@@ -334,6 +423,18 @@ impl Store {
             .filter(|at| *at > now)
             .min()
     }
+}
+
+/// Returns the situations in which the traces of some engrams matter.
+fn mattered_in<'memory>(
+    engrams: impl IntoIterator<Item = &'memory Engram>,
+) -> BTreeSet<SituationNumber> {
+    engrams
+        .into_iter()
+        .flat_map(Engram::cues)
+        .flat_map(Cues::situations)
+        .map(|(situation, _)| situation)
+        .collect()
 }
 
 /// Returns the engram and the numbers of a pair that is all in one engram.

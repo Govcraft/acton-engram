@@ -15,6 +15,10 @@ use crate::version::{Kind, Version};
 /// 1 January 2027. Real time only decides the order of the IDs here.
 const START: u64 = 1_798_761_600_000;
 
+/// The most tokens to look through for a detail that is told again. No model
+/// reads them.
+const RECOGNIZE: u32 = 2_000;
+
 /// The `acton-engram` crate.
 pub struct Engrams<'recording> {
     recording: &'recording Recording,
@@ -25,25 +29,32 @@ pub struct Engrams<'recording> {
     places: BTreeMap<TraceId, usize>,
     woken: Option<Woken>,
     settled: Option<Settled>,
+    /// The latest message, and how much a new detail matters for it.
+    cue: Option<Embedding>,
+    matters: Probability,
 }
 
 impl<'recording> Engrams<'recording> {
     pub fn new(recording: &'recording Recording, version: &Version) -> Result<Self, ReplayError> {
+        let Kind::Engram {
+            full_credit,
+            formed,
+            ..
+        } = version.kind
+        else {
+            return Err(ReplayError::NotAnEngram);
+        };
         let id = MemoryId::new(Time::from_unix_millis(START)?, RandomBytes::new([0; 10]))?;
         Ok(Self {
             recording,
             memory: Engram::new(id, rules(version, recording.length())?),
-            full_credit: matches!(
-                version.kind,
-                Kind::Engram {
-                    full_credit: true,
-                    ..
-                }
-            ),
+            full_credit,
             formed: 0,
             places: BTreeMap::new(),
             woken: None,
             settled: None,
+            cue: None,
+            matters: Probability::new(formed)?,
         })
     }
 
@@ -90,6 +101,7 @@ impl Memory for Engrams<'_> {
             tokens: woken.tokens().as_u32(),
         };
         self.woken = Some(woken);
+        self.cue = Some(cue);
         Ok(woke)
     }
 
@@ -109,6 +121,34 @@ impl Memory for Engrams<'_> {
         Ok(())
     }
 
+    fn recognize(
+        &mut self,
+        step: &Step,
+        cue: usize,
+        place: usize,
+        piece: Piece,
+    ) -> Result<bool, ReplayError> {
+        let own = Embedding::new(self.recording.vector(piece.text).to_vec())?;
+        let message = Embedding::new(self.recording.vector(cue).to_vec())?;
+        let now = self.now(step)?;
+        let mut woken = self.memory.wake(now, &own, TokenCount::new(RECOGNIZE))?;
+        let mut known = false;
+        for trace in woken.traces_mut() {
+            let same = !known && self.places.get(trace.id()) == Some(&place);
+            known |= same;
+            trace.judge(Verdict::Used(if same {
+                Credit::FULL
+            } else {
+                Credit::NONE
+            }));
+        }
+        if known {
+            let settled = self.memory.settle_in(now, woken, &message)?;
+            self.drop_silent(settled.changes());
+        }
+        Ok(known)
+    }
+
     fn form(
         &mut self,
         step: &Step,
@@ -118,9 +158,17 @@ impl Memory for Engrams<'_> {
         let Some(((_, first), rest)) = details.split_first() else {
             return Ok(());
         };
-        let mut new = NewEngram::new(self.trace(gist)?, self.trace(*first)?);
+        let cue = self.cue.take();
+        let detail = |piece| {
+            let trace = self.trace(piece)?;
+            Ok::<_, ReplayError>(match &cue {
+                Some(cue) => trace.also_woken_by(cue.clone(), self.matters),
+                None => trace,
+            })
+        };
+        let mut new = NewEngram::new(self.trace(gist)?, detail(*first)?);
         for (_, piece) in rest {
-            new = new.with(self.trace(*piece)?)?;
+            new = new.with(detail(*piece)?)?;
         }
         if let Some(settled) = self.settled.take() {
             new = new.alongside(&settled);
@@ -158,6 +206,7 @@ fn rules(version: &Version, length: usize) -> Result<Rules, ReplayError> {
         link_fade,
         rivals: (most, usual, usual_spread),
         situations,
+        learned,
         ..
     } = version.kind
     else {
@@ -196,6 +245,7 @@ fn rules(version: &Version, length: usize) -> Result<Rules, ReplayError> {
             middle: situations.1,
             ..traces
         },
+        learned_from_use: Probability::new(learned)?,
         hops: Hops::new(hops)?,
         passed_on: Probability::new(passed_on)?,
         ease,

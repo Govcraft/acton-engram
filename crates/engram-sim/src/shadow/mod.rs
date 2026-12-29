@@ -143,8 +143,8 @@ impl Shadow<'_> {
             self.fade(now, &mut changes)?;
         }
         match &step.action {
-            Action::Settle { judged } => {
-                self.settle(now, judged, &mut changes)?;
+            Action::Settle { situation, judged } => {
+                self.settle(now, situation, judged, &mut changes)?;
                 self.fade(now, &mut changes)?;
             }
             Action::Form { new, alongside } => self.form(now, new, alongside, &mut changes)?,
@@ -361,7 +361,13 @@ impl Shadow<'_> {
         self.engrams.insert(id.clone(), ShadowEngram { traces });
     }
 
-    fn settle(&mut self, now: Now, judged: &[Judged], changes: &mut Changes<'_>) -> Checked {
+    fn settle(
+        &mut self,
+        now: Now,
+        situation: &Embedding,
+        judged: &[Judged],
+        changes: &mut Changes<'_>,
+    ) -> Checked {
         let alive: Vec<_> = judged
             .iter()
             .filter(|judged| {
@@ -379,6 +385,9 @@ impl Shadow<'_> {
             self.check_moved(now, &judged.trace, "strengthened", changes, |life| {
                 life.strengthen(now, credit, rules);
             })?;
+            if judged.checked {
+                self.learn(&judged.trace, situation, credit, changes)?;
+            }
         }
         for (place, a) in used.iter().enumerate() {
             for b in used.iter().skip(place + 1) {
@@ -395,6 +404,45 @@ impl Shadow<'_> {
             self.check_moved(now, &judged.trace, "weakened", changes, |life| {
                 life.weaken(now, extra);
             })?;
+        }
+        Ok(())
+    }
+
+    /// Checks that a trace that helped came to matter more in the situation.
+    fn learn(
+        &mut self,
+        id: &TraceId,
+        situation: &Embedding,
+        credit: f64,
+        changes: &mut Changes<'_>,
+    ) -> Checked {
+        let learned = self.script.rules.waking().learned_from_use.as_f64();
+        let Some(trace) = self.trace_mut(id).filter(|_| learned > 0.0) else {
+            return Ok(());
+        };
+        let known = trace.situations.iter_mut().find(|(at, _)| at == situation);
+        let old = known.as_ref().map_or(0.0, |(_, weight)| *weight);
+        // The chance that it doesn't matter shrinks each time.
+        let not_mattering = (1.0 - old) * credit.mul_add(-learned, 1.0);
+        let new = 1.0 - not_mattering;
+        let Some(Change::SituationWeighed {
+            trace: reported,
+            before,
+            after,
+        }) = changes.next()
+        else {
+            return Err(missing("associated with what it was used for", id));
+        };
+        if reported != id {
+            return Err(missing("associated with what it was used for", id));
+        }
+        check_number("old weight", id, (before.as_f64(), old), CLOSE)?;
+        check_number("new weight", id, (after.as_f64(), new), CLOSE)?;
+        // Later changes start from the very number that the memory keeps.
+        if let Some(known) = known {
+            known.1 = after.as_f64();
+        } else {
+            trace.situations.push((situation.clone(), after.as_f64()));
         }
         Ok(())
     }

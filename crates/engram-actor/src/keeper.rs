@@ -82,12 +82,8 @@ impl Keeper {
                 weight: message.weight,
             },
         )?;
-        self.state.weigh_situation(
-            now,
-            &message.trace,
-            message.situation.clone(),
-            message.weight,
-        )
+        self.state
+            .weigh_situation(now, &message.trace, &message.situation, message.weight)
     }
 
     pub fn forget(&mut self, message: &Forget) -> Result<Changes, Refused> {
