@@ -55,6 +55,8 @@ It is tried on LoCoMo and LoCoMo-Plus with [every hint of a conversation in one 
 
 Version 2 is a rival as much as a version: searching text that a model wrote for each memory is a known method (doc2query). The engram has to beat it, and the weights have to beat counting all alike. The cost of writing gets reported in tokens.
 
+**A control, added before any association had been read.** A stand-in run with four made-up phrases scored up to 37.5% on hints, only because the phrases sat on the first message of each engram, where hints are. So each score is repeated with the phrases shuffled between messages, with counts and weights kept in place. Only the gain over the shuffled run counts as knowledge.
+
 ## A fair test
 
 The new rules were chosen after seeing the first test's scores. So that data is used up, and from now on it counts as tuning data. The new versions are judged on data that nothing here has been run on:
