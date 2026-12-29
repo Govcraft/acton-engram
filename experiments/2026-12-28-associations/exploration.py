@@ -134,24 +134,6 @@ def most_alike(work):
             print(f"  {part}, {most} messages: found {100 * np.mean(shares):.1f}, wrong {np.mean(wrong):.2f}")
 
 
-def without_gists(work):
-    """Do associations gain anything in WildChat, or do they only fill up
-    engrams whose gist is paid for? And how good is version 4 without gists?"""
-    settings = json.loads((a.HERE / "settings.json").read_text())["wildchat"]["versions"]
-    names = ("within", "strength")
-    versions = {f"{name}-free-gists": f"{settings[name]} free_gists=1" for name in names}
-    budgets = a.BUDGETS["wildchat"]
-    rows, tested = a.run(work, "wildchat-test", versions, budgets), a.results("wildchat-test")
-    print("\nWildChat's test part with free gists, 120 and 50 tokens:")
-    show("wildchat-test", rows, budgets)
-    rows |= {key: tested[key] for key in tested if key not in rows}
-    for new, old in (("within-free-gists", "similarity-free-gists"), ("strength-free-gists", "within-free-gists"),
-                     ("whole-free-gists", "strength-free-gists"), ("strength-free-gists", "plain"),
-                     ("strength-free-gists", "recipe"), ("strength-free-gists", "graph-free-gists")):
-        gained = [a.difference("wildchat-test", rows[new, b], rows[old, b]) for b in budgets]
-        print(f"  {new} against {old}: " + ", ".join("{:+.1f} ({:+.1f} to {:+.1f})".format(*g) for g in gained))
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--work", type=Path, required=True, help="the folder that the test used")
@@ -159,4 +141,3 @@ if __name__ == "__main__":
     without_cut_off(work)
     own_words(work)
     most_alike(work)
-    without_gists(work)
