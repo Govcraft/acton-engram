@@ -17,8 +17,8 @@ pub struct Seen {
 pub struct SeenEngram {
     /// The engram.
     pub id: EngramId,
-    /// Its gist.
-    pub gist: SeenTrace,
+    /// Its gist, if that woke.
+    pub gist: Option<SeenTrace>,
     /// The details that woke.
     pub details: Vec<SeenTrace>,
     /// How many details had no words left.
@@ -41,9 +41,9 @@ pub struct SeenTrace {
 }
 
 impl SeenEngram {
-    /// Lists the gist and then the details.
+    /// Lists the gist, if it woke, and then the details.
     pub fn traces(&self) -> impl Iterator<Item = &SeenTrace> {
-        std::iter::once(&self.gist).chain(&self.details)
+        self.gist.iter().chain(&self.details)
     }
 }
 
@@ -60,7 +60,7 @@ impl From<&WokenEngram> for SeenEngram {
     fn from(woken: &WokenEngram) -> Self {
         Self {
             id: woken.id.clone(),
-            gist: SeenTrace::from(&woken.gist),
+            gist: woken.gist.as_ref().map(SeenTrace::from),
             details: woken.details.iter().map(SeenTrace::from).collect(),
             silent: woken.silent,
             left_out: woken.left_out,

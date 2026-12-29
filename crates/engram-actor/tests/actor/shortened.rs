@@ -211,7 +211,7 @@ async fn saved_memory_that_was_damaged_is_not_believed() -> TestResult {
     let journal = place.journal()?;
     assert_eq!(replay(place.path())?.traces().count(), 3);
 
-    let memory = journal.find("\"memory\":\"AwAA").ok_or("no saved memory")?;
+    let memory = journal.find("\"memory\":\"BAAA").ok_or("no saved memory")?;
     let mut damaged = journal.clone().into_bytes();
     damaged[memory + 40] ^= 1;
     let end = journal.find("],\"memory\"").ok_or("no tickets")?;

@@ -25,7 +25,7 @@ use crate::types::Ticket;
 
 /// The number that the first line begins with. Change it when a journal
 /// written by this version can't be read by the last one.
-const FORMAT: u32 = 3;
+const FORMAT: u32 = 4;
 
 /// Stands in for words that were removed. Nothing ever shows it, because only
 /// words that no waking can bring back are removed.
@@ -736,12 +736,12 @@ mod tests {
     fn journal_from_a_newer_version_is_not_guessed_at() -> Result<(), Box<dyn Error>> {
         let recorded = include_str!("../../tests/recorded/every-call.jsonl");
         let header = recorded.lines().next().unwrap_or_default();
-        let newer = header.replace("\"format\":3", "\"format\":4");
+        let newer = header.replace("\"format\":4", "\"format\":5");
         let read = serde_json::from_str::<HeaderRecord>(&newer)?.read();
         assert_eq!(
             read.err(),
             Some(BadRecord(
-                "it has format 4, and this version reads format 3".to_owned()
+                "it has format 5, and this version reads format 4".to_owned()
             ))
         );
         Ok(())

@@ -531,9 +531,9 @@ impl Shadow<'_> {
         let details = engram.traces.len() - 1;
         let least = self.script.rules.waking().least_probability;
         let adds_up = seen.tokens == tokens
-            && seen.gist.id == gist_of(&seen.id)
-            && seen.traces().any(|trace| trace.probability >= least)
-            && seen.details.iter().all(|trace| trace.probability >= least)
+            && seen.gist.iter().all(|gist| gist.id == gist_of(&seen.id))
+            && seen.traces().next().is_some()
+            && seen.traces().all(|trace| trace.probability >= least)
             && seen.details.is_sorted_by(|a, b| a.id < b.id)
             && seen.details.len() + usize::from(seen.left_out) == living
             && living + usize::from(seen.silent) == details;
@@ -557,21 +557,13 @@ impl Shadow<'_> {
             .map(|trace| &trace.id)
             .collect();
         for engram in self.engrams.values().filter(|engram| engram.is_alive(now)) {
-            let Some(gist) = engram.traces.first() else {
-                continue;
-            };
             for trace in &engram.traces {
                 let could_wake = (trace.is_gist() || trace.is_living_detail(now))
                     && !shown.contains(&trace.id)
                     && expected
                         .get(&trace.id)
                         .is_some_and(|chance| *chance > least);
-                let cost = if trace.is_gist() || shown.contains(&gist.id) {
-                    trace.tokens
-                } else {
-                    trace.tokens.saturating_add(gist.tokens)
-                };
-                if could_wake && cost <= left {
+                if could_wake && trace.tokens <= left {
                     return Err(DisagreementKind::LeftOut {
                         trace: trace.id.clone(),
                     });

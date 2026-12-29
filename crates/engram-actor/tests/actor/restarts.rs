@@ -12,7 +12,7 @@ use engram_actor::{
 };
 
 use crate::common::{
-    Failure, Place, START, TestResult, cue, dinner, refused, settings, start, tell,
+    Failure, Place, START, TestResult, cue, dinner, newest, refused, settings, start, tell,
 };
 
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -60,6 +60,39 @@ async fn supervised_memory_comes_back_with_its_open_tickets() -> TestResult {
     let settlement = tell(&actor, Settle::unchecked(before.ticket.clone())).await?;
     assert_eq!(settlement.used.len(), before.traces().count());
     Ok(app.shutdown_all().await?)
+}
+
+#[acton_test]
+async fn detail_that_woke_without_its_gist_is_settled_the_same_after_a_restart() -> TestResult {
+    let mut seen = Vec::new();
+    for restart in [false, true] {
+        for settings in [settings(8)?, newest(8, 1)?] {
+            let place = Place::new(settings)?;
+            let mut app = ActonApp::launch_async().await;
+            let mut actor = place.start(&mut app).await;
+            tell(&actor, Form::new(dinner()?)?).await?;
+            let health = Wake {
+                cue: cue(0.1, 1.0)?,
+                budget: TokenCount::new(6),
+            };
+            let awake = tell(&actor, health).await?;
+            let [allergy] = &awake.engrams[..] else {
+                return Err("expected one engram".into());
+            };
+            assert_eq!((&allergy.gist, allergy.details.len()), (&None, 1));
+            if restart {
+                app.shutdown_all().await?;
+                app = ActonApp::launch_async().await;
+                actor = place.start(&mut app).await;
+            }
+            let settlement = tell(&actor, Settle::unchecked(awake.ticket)).await?;
+            let later = tell(&actor, booking()?).await?;
+            seen.push((settlement.used, settlement.changes, later.engrams));
+            app.shutdown_all().await?;
+        }
+    }
+    assert!(seen.windows(2).all(|pair| pair[0] == pair[1]), "{seen:?}");
+    Ok(())
 }
 
 /// Random bytes that panic when a test says so.

@@ -71,7 +71,7 @@ impl Woken {
         self.tokens
     }
 
-    /// Lists every woken trace. Each engram's gist comes before its details.
+    /// Lists every woken trace. A gist comes before the details of its engram.
     pub fn traces(&self) -> impl Iterator<Item = &WokenTrace> {
         self.engrams.iter().flat_map(WokenEngram::traces)
     }
@@ -80,7 +80,7 @@ impl Woken {
     pub fn traces_mut(&mut self) -> impl Iterator<Item = &mut WokenTrace> {
         self.engrams
             .iter_mut()
-            .flat_map(|engram| core::iter::once(&mut engram.gist).chain(&mut engram.details))
+            .flat_map(|engram| engram.gist.iter_mut().chain(&mut engram.details))
     }
 
     pub(crate) const fn memory(&self) -> &MemoryId {
@@ -90,8 +90,8 @@ impl Woken {
 
 /// What woke of one engram, as far as the budget allowed.
 ///
-/// Show the model the gist, the details, how long ago the engram formed and how
-/// many details are silent. Tell it that a missing detail is an answer in
+/// Show the model what woke, how long ago the engram formed and how many details
+/// are silent. Tell it that a missing detail is an answer in
 /// itself, and never save what it rebuilds as the memory.
 #[derive(Debug, PartialEq)]
 #[non_exhaustive]
@@ -100,8 +100,9 @@ pub struct WokenEngram {
     pub id: EngramId,
     /// When it formed.
     pub formed_at: Time,
-    /// What it was about.
-    pub gist: WokenTrace,
+    /// What it was about, if that woke. The gist has to earn its tokens like any
+    /// detail, so a detail can wake without it.
+    pub gist: Option<WokenTrace>,
     /// The details that woke, in their original order. There can be none.
     pub details: Vec<WokenTrace>,
     /// How many of its details have lost their words for good.
@@ -109,7 +110,7 @@ pub struct WokenEngram {
     /// How many of its details still have words but didn't wake, because they
     /// were unlikely to be needed or didn't fit the budget.
     pub left_out: u16,
-    /// What the gist and the woken details cost together.
+    /// What all that woke of it costs together.
     pub tokens: TokenCount,
 }
 
@@ -117,7 +118,7 @@ impl WokenEngram {
     fn write(&self, writer: &mut Writer) {
         writer.text(self.id.as_str());
         writer.u64(self.formed_at.as_unix_millis());
-        self.gist.write(writer);
+        writer.option(self.gist.as_ref(), |writer, gist| gist.write(writer));
         writer.list(self.details.iter(), |writer, detail| {
             writer.u16(detail.id.number().as_u16());
             detail.write(writer);
@@ -136,16 +137,18 @@ impl WokenEngram {
             return Err(impossible("a woken engram formed after the last change"));
         }
         let engram = store.engram(&id);
-        let gist = WokenTrace::read(reader, TraceId::new(id.clone(), TraceNumber::GIST), engram)?;
+        let gist = reader.option(|reader| {
+            WokenTrace::read(reader, TraceId::new(id.clone(), TraceNumber::GIST), engram)
+        })?;
         let details = reader.list(|reader| {
             let number = TraceNumber::new(reader.u16()?);
             WokenTrace::read(reader, TraceId::new(id.clone(), number), engram)
         })?;
-        if !core::iter::once(&gist)
-            .chain(&details)
-            .is_sorted_by(|a, b| a.id < b.id)
-        {
+        if !gist.iter().chain(&details).is_sorted_by(|a, b| a.id < b.id) {
             return Err(impossible("woken traces are out of order"));
+        }
+        if gist.is_none() && details.is_empty() {
+            return Err(impossible("an engram woke without any trace"));
         }
         Ok(Self {
             id,
@@ -158,9 +161,9 @@ impl WokenEngram {
         })
     }
 
-    /// Lists the gist and then the details.
+    /// Lists the gist, if it woke, and then the details.
     pub fn traces(&self) -> impl Iterator<Item = &WokenTrace> {
-        core::iter::once(&self.gist).chain(&self.details)
+        self.gist.iter().chain(&self.details)
     }
 }
 

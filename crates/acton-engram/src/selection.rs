@@ -13,7 +13,6 @@ pub struct Candidate<'memory> {
     pub number: TraceNumber,
     pub probability: Probability,
     pub tokens: TokenCount,
-    pub gist_tokens: TokenCount,
 }
 
 impl Candidate<'_> {
@@ -31,24 +30,12 @@ impl Candidate<'_> {
             .then_with(|| self.engram.cmp(other.engram))
             .then_with(|| self.number.cmp(&other.number))
     }
-
-    /// What it costs to add this to what is already chosen from its engram. The
-    /// first detail also pays for the gist, because no detail is shown without
-    /// it.
-    fn cost(&self, chosen: Option<&BTreeSet<TraceNumber>>) -> Option<TokenCount> {
-        match chosen {
-            Some(chosen) if chosen.contains(&self.number) => Some(TokenCount::ZERO),
-            Some(_) => Some(self.tokens),
-            None if self.number == TraceNumber::GIST => Some(self.gist_tokens),
-            None => self.tokens.checked_add(self.gist_tokens),
-        }
-    }
 }
 
 /// Chooses the most valuable traces for this `thrift`, until no more fit.
 ///
-/// Every engram in the result has its gist chosen. A trace that doesn't fit is
-/// passed over, so a smaller one can still use what is left.
+/// A gist is chosen like any other trace. A trace that doesn't fit is passed
+/// over, so a smaller one can still use what is left.
 pub fn within_budget(
     mut candidates: Vec<Candidate<'_>>,
     budget: TokenCount,
@@ -58,15 +45,12 @@ pub fn within_budget(
     let mut left = budget;
     let mut chosen = BTreeMap::<_, BTreeSet<_>>::new();
     for candidate in candidates {
-        let rest = candidate
-            .cost(chosen.get(candidate.engram))
-            .and_then(|cost| left.checked_sub(cost));
-        if let Some(rest) = rest {
+        if let Some(rest) = left.checked_sub(candidate.tokens) {
             left = rest;
             chosen
                 .entry(candidate.engram)
                 .or_default()
-                .extend([TraceNumber::GIST, candidate.number]);
+                .insert(candidate.number);
         }
     }
     chosen

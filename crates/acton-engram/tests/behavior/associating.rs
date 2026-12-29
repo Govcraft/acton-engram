@@ -273,7 +273,8 @@ fn silent_detail_still_wakes_the_rest_of_its_engram() -> TestResult {
     };
     assert_eq!((&dinner.id, dinner.silent), (&id, 1));
     assert_eq!(dinner.details, []);
-    assert_eq!(dinner.gist.text().as_str(), "Dinner with Ana");
+    let gist = dinner.gist.as_ref().map(|gist| gist.text().as_str());
+    assert_eq!(gist, Some("Dinner with Ana"));
     Ok(())
 }
 
@@ -295,18 +296,12 @@ fn waking_crosses_as_many_associations_as_the_rules_allow() -> TestResult {
             &[trace_id(person.clone(), 1), trace_id(place, 1)],
         )?;
         let woken = wake(&memory, day(0)?, PLACES)?;
-        let gist = woken
-            .engrams()
-            .iter()
-            .find(|engram| engram.id == person)
-            .map(|engram| engram.gist.probability());
-        Ok(gist)
+        let person = woken.engrams().iter().find(|engram| engram.id == person);
+        Ok(person.map(|engram| (engram.gist.is_some(), engram.details.len())))
     };
     assert_eq!(reached(0)?, None);
-    let (one, two) = (reached(1)?, reached(2)?);
-    // One hop reaches the detail, which brings its gist along.
-    assert!(one.is_some());
-    assert!(two > one, "{two:?} isn't more than {one:?}");
+    assert_eq!(reached(1)?, Some((false, 1)), "one hop reaches the detail");
+    assert_eq!(reached(2)?, Some((true, 1)), "two hops reach her gist too");
     Ok(())
 }
 
