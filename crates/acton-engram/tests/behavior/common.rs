@@ -58,6 +58,7 @@ pub fn matching() -> Result<WakeSettings, Box<dyn Error>> {
         middle: 0.7,
         hops: Hops::NONE,
         ease: 0.0,
+        thrift: 1.0,
         least_probability: Probability::new(0.1)?,
         missed_chance: Activity::new(2.5)?,
         embedding_length: EmbeddingLength::new(2)?,

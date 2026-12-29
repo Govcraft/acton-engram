@@ -23,7 +23,7 @@ use crate::types::Ticket;
 
 /// The number that the first line begins with. Change it when a journal
 /// written by this version can't be read by the last one.
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
 
 /// Stands in for words that were removed. Nothing ever shows it, because only
 /// words that no waking can bring back are removed.
@@ -75,6 +75,7 @@ struct WakingRecord {
     middle: f64,
     hops: u8,
     ease: f64,
+    thrift: f64,
     least_probability: f64,
     missed_chance: f64,
     embedding_length: usize,
@@ -94,6 +95,7 @@ impl HeaderRecord {
                 middle: waking.middle,
                 hops: waking.hops.as_u8(),
                 ease: waking.ease,
+                thrift: waking.thrift,
                 least_probability: waking.least_probability.as_f64(),
                 missed_chance: waking.missed_chance.as_f64(),
                 embedding_length: waking.embedding_length.as_usize(),
@@ -113,6 +115,7 @@ impl HeaderRecord {
             middle: self.waking.middle,
             hops: Hops::new(self.waking.hops).map_err(bad)?,
             ease: self.waking.ease,
+            thrift: self.waking.thrift,
             least_probability: Probability::new(self.waking.least_probability).map_err(bad)?,
             missed_chance: Activity::new(self.waking.missed_chance).map_err(bad)?,
             embedding_length: EmbeddingLength::new(self.waking.embedding_length).map_err(bad)?,
@@ -620,12 +623,12 @@ mod tests {
     fn journal_from_a_newer_version_is_not_guessed_at() -> Result<(), Box<dyn Error>> {
         let recorded = include_str!("../../tests/recorded/every-call.jsonl");
         let header = recorded.lines().next().unwrap_or_default();
-        let newer = header.replace("\"format\":1", "\"format\":2");
+        let newer = header.replace("\"format\":2", "\"format\":3");
         let read = serde_json::from_str::<HeaderRecord>(&newer)?.read();
         assert_eq!(
             read.err(),
             Some(BadRecord(
-                "it has format 2, and this version reads format 1".to_owned()
+                "it has format 3, and this version reads format 2".to_owned()
             ))
         );
         Ok(())

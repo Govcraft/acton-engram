@@ -1,8 +1,11 @@
-use acton_engram::{Activity, Embedding, MemoryError, Now, TokenCount, Woken};
+use acton_engram::{
+    Activity, Embedding, MemoryError, NewTrace, Now, Rules, TokenCount, WakeSettings, Woken,
+};
 
 use crate::common::{
-    ALONG, PLENTY, TestResult, date, day, dinner, embedding, empty, engram, engram_about, form,
-    matching, memory_of, memory_with, rules, trace, trace_towards, traces,
+    ALONG, PLENTY, TestResult, date, day, dinner, embedding, empty, engram, engram_about,
+    fixed_associations, form, matching, memory_of, memory_with, rules, trace, trace_towards,
+    traces,
 };
 
 fn texts(woken: &Woken) -> Vec<&str> {
@@ -141,6 +144,34 @@ fn tight_budget_goes_to_the_better_match() -> TestResult {
     }
     let woken = memory.wake(day(1)?, &embedding(ALONG)?, TokenCount::new(20))?;
     assert_eq!(texts(&woken), vec!["closer"]);
+    Ok(())
+}
+
+/// The likelier detail costs 20 tokens and the other 10, so which is worth more
+/// depends on whether tokens count.
+#[test]
+fn thrift_decides_how_much_tokens_count() -> TestResult {
+    let close = trace_towards("close and long", 1.0, ALONG)?;
+    let close = NewTrace::new(
+        close.text().clone(),
+        embedding(ALONG)?,
+        TokenCount::new(20),
+        close.viscosity(),
+    );
+    let near = trace_towards("near and short", 1.0, [1.0, 0.7])?;
+    let new = engram("Two", [close, near])?;
+    let chosen = |thrift| -> Result<_, Box<dyn core::error::Error>> {
+        let waking = WakeSettings {
+            thrift,
+            ..matching()?
+        };
+        let rules = Rules::new(traces()?, fixed_associations()?, waking)?;
+        let (memory, _) = memory_with(rules, new.clone())?;
+        let woken = memory.wake(day(0)?, &embedding(ALONG)?, TokenCount::new(24))?;
+        Ok(texts(&woken).join(", "))
+    };
+    assert_eq!(chosen(0.0)?, "close and long");
+    assert_eq!(chosen(1.0)?, "near and short");
     Ok(())
 }
 

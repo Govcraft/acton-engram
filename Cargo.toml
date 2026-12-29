@@ -23,6 +23,9 @@ opt-level = 2
 [profile.dev.package.engram-sim]
 opt-level = 2
 
+[profile.dev.package.engram-replay]
+opt-level = 2
+
 [package]
 name = "engram-experiment-1"
 version = "0.2.0"

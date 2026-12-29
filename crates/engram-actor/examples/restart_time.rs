@@ -46,6 +46,7 @@ fn settings(length: usize) -> anyhow::Result<Settings> {
         middle: 0.7,
         hops: Hops::new(2)?,
         ease: 0.5,
+        thrift: 1.0,
         least_probability: Probability::new(0.1)?,
         missed_chance: Activity::NONE,
         embedding_length: EmbeddingLength::new(length)?,

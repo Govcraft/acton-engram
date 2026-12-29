@@ -26,6 +26,7 @@ use crate::types::Strength;
 /// |---|---|
 /// | Spreading | `hops` to [`Hops::NONE`](crate::Hops::NONE) |
 /// | Strength in waking | `ease` to 0 |
+/// | Tokens in choosing | `thrift` to 0 |
 /// | New associations through use | The associations' `boost` to [`Strength::NONE`] |
 /// | Strengthening of traces | The traces' `boost` to [`Strength::NONE`] |
 /// | Fading | `fade_activity` to [`Activity::MAX`](crate::Activity::MAX) |
@@ -129,6 +130,7 @@ pub mod tests {
             middle: 0.7,
             hops: Hops::new(1)?,
             ease: 0.0,
+            thrift: 1.0,
             least_probability: Probability::new(0.1)?,
             missed_chance: Activity::new(250.0)?,
             embedding_length: EmbeddingLength::new(2)?,
@@ -214,6 +216,16 @@ pub mod tests {
             assert!(matches!(
                 Rules::new(fading()?, associations()?, waking),
                 Err(InvalidRules::Ease { .. })
+            ));
+        }
+        for thrift in [-0.1, f64::NAN, f64::INFINITY] {
+            let waking = WakeSettings {
+                thrift,
+                ..waking()?
+            };
+            assert!(matches!(
+                Rules::new(fading()?, associations()?, waking),
+                Err(InvalidRules::Thrift { .. })
             ));
         }
         Ok(())

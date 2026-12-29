@@ -943,6 +943,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-replay"
+version = "0.1.0"
+dependencies = [
+ "acton-engram",
+ "clap",
+ "rayon",
+]
+
+[[package]]
 name = "engram-sim"
 version = "0.1.0"
 dependencies = [

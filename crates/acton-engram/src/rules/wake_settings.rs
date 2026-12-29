@@ -24,6 +24,11 @@ pub struct WakeSettings {
     /// `strength^ease`, so at 0 it doesn't matter. It must be finite and at
     /// least 0.
     pub ease: f64,
+    /// How much a trace's tokens count against it when not everything fits.
+    /// Traces are chosen by `probability ÷ tokens^thrift`: at 0 the likeliest
+    /// come first whatever they cost, and at 1 the ones that buy the most
+    /// probability with each token. It must be finite and at least 0.
+    pub thrift: f64,
     /// Traces less likely than this never wake by themselves, even with tokens
     /// to spare.
     pub least_probability: Probability,
@@ -40,6 +45,7 @@ impl WakeSettings {
         writer.f64(self.middle);
         writer.u8(self.hops.as_u8());
         writer.f64(self.ease);
+        writer.f64(self.thrift);
         writer.f64(self.least_probability.as_f64());
         writer.f64(self.missed_chance.as_f64());
         writer.count(self.embedding_length.as_usize());
@@ -52,6 +58,7 @@ impl WakeSettings {
             hops: Hops::new(reader.u8()?)
                 .map_err(|_| impossible("the rules let waking cross too many associations"))?,
             ease: reader.f64()?,
+            thrift: reader.f64()?,
             least_probability: Probability::new(reader.f64()?)
                 .map_err(|_| impossible("a probability in the rules is out of range"))?,
             missed_chance: read_activity(reader)?,
@@ -71,6 +78,11 @@ impl WakeSettings {
         }
         if !self.ease.is_finite() || self.ease < 0.0 {
             return Err(InvalidRules::Ease { ease: self.ease });
+        }
+        if !self.thrift.is_finite() || self.thrift < 0.0 {
+            return Err(InvalidRules::Thrift {
+                thrift: self.thrift,
+            });
         }
         Ok(())
     }

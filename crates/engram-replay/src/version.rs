@@ -1,0 +1,165 @@
+use std::error::Error;
+use std::fmt;
+use std::str::FromStr;
+
+/// One way to remember, with all its settings.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Version {
+    /// What the results are filed under.
+    pub name: String,
+    /// How it works.
+    pub kind: Kind,
+    /// How steeply the probability rises with similarity.
+    pub slope: f64,
+    /// The similarity at which the probability is one half.
+    pub middle: f64,
+    /// How much tokens count when choosing: by probability ÷ tokens^thrift.
+    pub thrift: f64,
+    /// Traces with a lower probability stay out.
+    pub least: f64,
+    /// Whether gists cost nothing, to see what paying for them does.
+    pub free_gists: bool,
+}
+
+/// How a version remembers.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Kind {
+    /// Details ranked by similarity alone. Nothing fades.
+    Plain,
+    /// The `acton-engram` crate.
+    Engram {
+        /// The most associations that waking crosses.
+        hops: u8,
+        /// The strength of a new association inside an engram.
+        link: f64,
+        /// What use adds to an association. 0 associates nothing by use.
+        boost: f64,
+        /// How much strength matters to waking.
+        ease: f64,
+        /// How long a trace lasts, or nothing if traces don't fade.
+        trace_fade: Option<f64>,
+        /// How long an association lasts, or nothing if none fade.
+        link_fade: Option<f64>,
+        /// Whether everything that wakes earns full credit.
+        full_credit: bool,
+    },
+    /// The same associations in a graph that never fades.
+    Graph {
+        /// The chance to go on along a link.
+        go_on: f64,
+    },
+    /// `SurrealDB`'s recipe.
+    Recipe {
+        /// The days in which strength halves, or nothing if it doesn't.
+        half_life: Option<f64>,
+    },
+}
+
+/// The error for a version that can't be read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BadVersion {
+    text: String,
+}
+
+impl fmt::Display for BadVersion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "can't read the version {:?}; write a name, one of plain, engram, graph or recipe, \
+             and then settings such as slope=5.9 and hops=1",
+            self.text
+        )
+    }
+}
+
+impl Error for BadVersion {}
+
+impl FromStr for Version {
+    type Err = BadVersion;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        read(text).ok_or_else(|| BadVersion {
+            text: text.to_owned(),
+        })
+    }
+}
+
+/// Reads a version. Every setting has to be known and used, so that a typing
+/// mistake can't go unnoticed.
+fn read(text: &str) -> Option<Version> {
+    let mut words = text.split_whitespace();
+    let name = words.next()?.to_owned();
+    let kind = words.next()?;
+    let mut settings = Settings(
+        words
+            .map(|word| {
+                let (key, value) = word.split_once('=')?;
+                Some((key, value.parse().ok()?))
+            })
+            .collect::<Option<_>>()?,
+    );
+    let kind = match kind {
+        "plain" => Kind::Plain,
+        "graph" => Kind::Graph {
+            go_on: settings.take("go_on")?,
+        },
+        "recipe" => Kind::Recipe {
+            half_life: settings.take("half_life"),
+        },
+        "engram" => Kind::Engram {
+            hops: match settings.take("hops") {
+                None => 0,
+                Some(1.0) => 1,
+                Some(2.0) => 2,
+                Some(_) => return None,
+            },
+            link: settings.take("link").unwrap_or(0.5),
+            boost: settings.take("boost").unwrap_or(0.0),
+            ease: settings.take("ease").unwrap_or(0.0),
+            trace_fade: settings.take("trace_fade"),
+            link_fade: settings.take("link_fade"),
+            full_credit: settings.take("full_credit").is_some(),
+        },
+        _ => return None,
+    };
+    let version = Version {
+        name,
+        kind,
+        slope: settings.take("slope")?,
+        middle: settings.take("middle")?,
+        thrift: settings.take("thrift").unwrap_or(1.0),
+        least: settings.take("least").unwrap_or(0.001),
+        free_gists: settings.take("free_gists").is_some(),
+    };
+    settings.0.is_empty().then_some(version)
+}
+
+struct Settings<'text>(Vec<(&'text str, f64)>);
+
+impl Settings<'_> {
+    fn take(&mut self, key: &str) -> Option<f64> {
+        let place = self.0.iter().position(|(name, _)| *name == key)?;
+        Some(self.0.swap_remove(place).1)
+    }
+}
+
+impl Version {
+    /// The probability that something this similar to the cue is needed.
+    #[must_use]
+    pub fn probability(&self, similarity: f64) -> f64 {
+        1.0 / (1.0 + (-self.slope * (similarity - self.middle)).exp())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Kind, Version};
+
+    #[test]
+    fn version_with_an_unknown_setting_is_refused() {
+        let good = "search plain slope=5 middle=1";
+        assert!(good.parse::<Version>().is_ok_and(|v| v.kind == Kind::Plain));
+        assert!(format!("{good} hop=1").parse::<Version>().is_err());
+        assert!("search plain slope=5".parse::<Version>().is_err());
+    }
+}

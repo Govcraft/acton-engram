@@ -17,16 +17,17 @@ pub struct Candidate<'memory> {
 }
 
 impl Candidate<'_> {
-    /// The probability that each token spent on this trace buys.
-    fn value(&self) -> f64 {
-        self.probability.as_f64() / f64::from(self.tokens.as_u32().max(1))
+    /// The probability, less what `thrift` takes off for the tokens.
+    fn value(&self, thrift: f64) -> f64 {
+        let tokens = f64::from(self.tokens.as_u32().max(1));
+        self.probability.as_f64() / libm::pow(tokens, thrift)
     }
 
     /// Best value first. Equal values go by ID, so the oldest comes first.
-    fn best_first(&self, other: &Self) -> Ordering {
+    fn best_first(&self, other: &Self, thrift: f64) -> Ordering {
         other
-            .value()
-            .total_cmp(&self.value())
+            .value(thrift)
+            .total_cmp(&self.value(thrift))
             .then_with(|| self.engram.cmp(other.engram))
             .then_with(|| self.number.cmp(&other.number))
     }
@@ -44,15 +45,16 @@ impl Candidate<'_> {
     }
 }
 
-/// Chooses traces by the probability each token buys, until no more fit.
+/// Chooses the most valuable traces for this `thrift`, until no more fit.
 ///
 /// Every engram in the result has its gist chosen. A trace that doesn't fit is
 /// passed over, so a smaller one can still use what is left.
 pub fn within_budget(
     mut candidates: Vec<Candidate<'_>>,
     budget: TokenCount,
+    thrift: f64,
 ) -> BTreeMap<&EngramId, BTreeSet<TraceNumber>> {
-    candidates.sort_unstable_by(Candidate::best_first);
+    candidates.sort_unstable_by(|a, b| a.best_first(b, thrift));
     let mut left = budget;
     let mut chosen = BTreeMap::<_, BTreeSet<_>>::new();
     for candidate in candidates {

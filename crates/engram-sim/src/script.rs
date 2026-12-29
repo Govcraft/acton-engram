@@ -64,6 +64,7 @@ impl Script {
             middle: 0.7,
             hops: Hops::new(2)?,
             ease: 0.5,
+            thrift: 1.0,
             least_probability: Probability::new(0.1)?,
             missed_chance: Activity::new(4_000.0)?,
             embedding_length: EmbeddingLength::new(8)?,
