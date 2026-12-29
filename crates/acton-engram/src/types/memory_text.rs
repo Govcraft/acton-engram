@@ -32,6 +32,11 @@ impl MemoryText {
         Ok(Self(text))
     }
 
+    /// Stands in for words that are gone for good.
+    pub(crate) fn lost() -> Self {
+        Self(String::from("[forgotten]"))
+    }
+
     /// Returns the text.
     #[must_use]
     pub const fn as_str(&self) -> &str {

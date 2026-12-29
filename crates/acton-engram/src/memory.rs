@@ -76,9 +76,41 @@ impl Memory {
     /// The bytes hold text. See [`SavedMemory`] before you store them.
     ///
     /// What woke and isn't settled yet isn't part of a memory, so it isn't
-    /// saved. Whoever still has it can settle it, in this memory or a loaded one.
+    /// saved. [`Memory::save_with`] saves that too.
     #[must_use]
     pub fn save(&self) -> SavedMemory {
+        self.seal(&[], &[])
+    }
+
+    /// Copies the whole memory into bytes, together with what is awake and what
+    /// was settled and may still be used by
+    /// [`NewEngram::alongside`](crate::NewEngram::alongside).
+    ///
+    /// The words of what is awake aren't saved again. They are the memory's own,
+    /// and words that it has lost since then stay lost.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MemoryError::WrongMemory`] if any of them comes from another
+    /// memory.
+    pub fn save_with(
+        &self,
+        woken: &[&Woken],
+        settled: &[&Settled],
+    ) -> Result<SavedMemory, MemoryError> {
+        let mut memories = woken
+            .iter()
+            .map(|woken| woken.memory())
+            .chain(settled.iter().map(|settled| settled.memory()));
+        if let Some(other) = memories.find(|memory| **memory != self.id) {
+            return Err(MemoryError::WrongMemory {
+                woke_in: other.clone(),
+            });
+        }
+        Ok(self.seal(woken, settled))
+    }
+
+    fn seal(&self, woken: &[&Woken], settled: &[&Settled]) -> SavedMemory {
         SavedMemory::seal(|writer| {
             writer.text(self.id.as_str());
             self.rules.write(writer);
@@ -87,6 +119,8 @@ impl Memory {
                 writer.f64(latest.activity.as_f64());
             });
             self.store.write(writer);
+            writer.list(woken.iter(), |writer, woken| woken.write(writer));
+            writer.list(settled.iter(), |writer, settled| settled.write(writer));
         })
     }
 
@@ -101,9 +135,37 @@ impl Memory {
     /// # Errors
     ///
     /// Returns [`InvalidSave`] if another version of the crate saved the memory
+    /// in a form that this one can't read, if the bytes are damaged or describe
+    /// something that can't be a memory, or if something awake was saved with it.
+    pub fn load(saved: &SavedMemory) -> Result<Self, InvalidSave> {
+        let (memory, woken, settled) = Self::load_with(saved)?;
+        if woken.is_empty() && settled.is_empty() {
+            Ok(memory)
+        } else {
+            Err(InvalidSave::Awake)
+        }
+    }
+
+    /// Makes a memory again from what [`Memory::save_with`] returned, together
+    /// with what was awake and what was settled.
+    ///
+    /// **Both lists are in the order in which they were given to
+    /// [`Memory::save_with`].** What was awake has its verdicts, and settles as it
+    /// would have. Two things come back changed:
+    ///
+    /// - A trace whose words the memory had lost by then says `[forgotten]`.
+    ///   Settling skips it, as it always does.
+    /// - [`Settled::changes`] is empty.
+    ///
+    /// The warning about two owners at [`Memory::load`] holds here too. Within the
+    /// memory that comes back, each waking can still be settled only once.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidSave`] if another version of the crate saved the memory
     /// in a form that this one can't read, or if the bytes are damaged or
     /// describe something that can't be a memory.
-    pub fn load(saved: &SavedMemory) -> Result<Self, InvalidSave> {
+    pub fn load_with(saved: &SavedMemory) -> Result<(Self, Vec<Woken>, Vec<Settled>), InvalidSave> {
         let mut reader = saved.open()?;
         let id = MemoryId::parse(reader.text()?)
             .map_err(|_| impossible("the memory has no valid ID"))?;
@@ -123,13 +185,16 @@ impl Memory {
         if latest.is_none() && store.engrams().next().is_some() {
             return Err(impossible("it holds engrams that never formed"));
         }
+        let woken = reader.list(|reader| Woken::read(reader, &id, &store, reached.time))?;
+        let settled = reader.list(|reader| Settled::read(reader, &id))?;
         reader.finish()?;
-        Ok(Self {
+        let memory = Self {
             id,
             rules,
             latest,
             store,
-        })
+        };
+        Ok((memory, woken, settled))
     }
 
     /// Forms an engram, removes the one it replaces, and associates it with

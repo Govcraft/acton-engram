@@ -98,6 +98,10 @@ impl Store {
         self.engrams.iter()
     }
 
+    pub fn engram(&self, id: &EngramId) -> Option<&Engram> {
+        self.engrams.get(id)
+    }
+
     pub const fn across(&self) -> &Associations<TraceId> {
         &self.across
     }

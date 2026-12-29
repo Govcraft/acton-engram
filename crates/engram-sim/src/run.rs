@@ -50,9 +50,9 @@ pub enum Action {
     },
     /// Form an engram.
     Form {
-        /// The engram.
+        /// The engram, without what it was to be associated with.
         new: Box<NewEngram>,
-        /// What it was to be associated with, and how much each trace had
+        /// What that was, and how much each trace had
         /// helped.
         alongside: Vec<(TraceId, Credit)>,
     },
@@ -161,7 +161,17 @@ impl Player {
         let cue = self.world.embedding(topic)?;
         let mut woken = self.memory.wake(self.now, &cue, script.budget)?;
         let seen = Seen::from(&woken);
-        self.record(Action::Wake { cue, seen }, Vec::new())?;
+        self.steps.push(Step {
+            now: self.now,
+            action: Action::Wake { cue, seen },
+            changes: Vec::new(),
+        });
+        if self.reload {
+            let saved = self.memory.save_with(&[&woken], &[])?;
+            let (memory, mut awake, _) = Memory::load_with(&saved)?;
+            self.memory = memory;
+            woken = awake.pop().ok_or(SimError::NotReloaded)?;
+        }
 
         let mut judged = Vec::new();
         for trace in woken.traces_mut() {
@@ -182,7 +192,17 @@ impl Player {
             .memory
             .settle(self.now, woken)
             .map_err(|unsettled| unsettled.error().clone())?;
-        self.record(Action::Settle { judged }, settled.changes().to_vec())?;
+        self.steps.push(Step {
+            now: self.now,
+            action: Action::Settle { judged },
+            changes: settled.changes().to_vec(),
+        });
+        if self.reload {
+            let saved = self.memory.save_with(&[], &[&settled])?;
+            let (memory, _, mut reloaded) = Memory::load_with(&saved)?;
+            self.memory = memory;
+            return reloaded.pop().ok_or(SimError::NotReloaded);
+        }
         Ok(settled)
     }
 
@@ -191,6 +211,7 @@ impl Player {
             Some(old) => new.replacing(old),
             None => new,
         };
+        let recorded = Box::new(new.clone());
         let (new, alongside) = if self.world.is_alongside() {
             let used = settled
                 .used()
@@ -201,8 +222,8 @@ impl Player {
             (new, Vec::new())
         };
         let random = self.world.random_bytes();
-        let changes = self.memory.form(self.now, random, new.clone())?;
-        let new = Box::new(new);
+        let changes = self.memory.form(self.now, random, new)?;
+        let new = recorded;
         self.record(Action::Form { new, alongside }, changes)?;
         Ok(())
     }

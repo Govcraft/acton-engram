@@ -39,13 +39,15 @@ pub enum SimError {
     Id(InvalidId),
     /// A saved memory couldn't be loaded.
     Save(InvalidSave),
+    /// A saved memory came back without what was awake.
+    NotReloaded,
     /// The memory refused a call that the script expected to work.
     Memory(MemoryError),
 }
 
 impl SimError {
-    fn cause(&self) -> &(dyn Error + 'static) {
-        match self {
+    fn cause(&self) -> Option<&(dyn Error + 'static)> {
+        Some(match self {
             Self::Strength(error) => error,
             Self::CreditTotal(error) => error,
             Self::Probability(error) => error,
@@ -61,19 +63,23 @@ impl SimError {
             Self::Id(error) => error,
             Self::Save(error) => error,
             Self::Memory(error) => error,
-        }
+            Self::NotReloaded => return None,
+        })
     }
 }
 
 impl fmt::Display for SimError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "simulation stopped: {}", self.cause())
+        match self.cause() {
+            Some(cause) => write!(f, "simulation stopped: {cause}"),
+            None => f.write_str("simulation stopped: what was awake didn't come back"),
+        }
     }
 }
 
 impl Error for SimError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
-        Some(self.cause())
+        self.cause()
     }
 }
 
