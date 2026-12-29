@@ -20,6 +20,8 @@ pub struct Rebuilt {
     pub complete: u64,
     /// The traces whose words are in the file.
     pub worded: BTreeSet<TraceId>,
+    /// How many calls the file holds.
+    pub calls: usize,
 }
 
 /// Plays a journal from its start.
@@ -29,9 +31,9 @@ pub fn rebuild(path: &Path) -> Result<Rebuilt, JournalError> {
         Some(line) => parse(path, &line)?,
         None => return Err(unreadable(path, 1, &Empty)),
     };
-    let (id, settings) = header.read().map_err(|error| unreadable(path, 1, &error))?;
-    let mut state = State::new(id, settings.clone());
-    let mut worded = BTreeSet::new();
+    let (settings, mut state) = header.read().map_err(|error| unreadable(path, 1, &error))?;
+    let mut worded: BTreeSet<_> = state.memory().traces().collect();
+    let mut calls = 0;
     while let Some(line) = lines.next()? {
         let entry: EntryRecord = parse(path, &line)?;
         let at_line = |error| unreadable(path, line.number, &error);
@@ -44,12 +46,14 @@ pub fn rebuild(path: &Path) -> Result<Rebuilt, JournalError> {
             });
         }
         state.replay(now, command);
+        calls += 1;
     }
     Ok(Rebuilt {
         settings,
         state,
         complete: lines.read,
         worded,
+        calls,
     })
 }
 

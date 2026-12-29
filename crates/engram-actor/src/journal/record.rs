@@ -7,9 +7,9 @@ use std::num::NonZeroUsize;
 
 use acton_engram::{
     Activity, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, EngramId, FadeSettings, Hops,
-    MemoryId, MemoryText, MissedChance, NewDetail, NewEngram, NewTrace, Now, Probability,
-    RandomBytes, Rules, Strength, Time, TokenCount, TraceId, TraceNumber, Verdict, Viscosity,
-    WakeSettings,
+    Memory, MemoryError, MemoryId, MemoryText, MissedChance, NewDetail, NewEngram, NewTrace, Now,
+    Probability, RandomBytes, Rules, SavedMemory, Strength, Time, TokenCount, TraceId, TraceNumber,
+    Verdict, Viscosity, WakeSettings,
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
@@ -17,13 +17,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::command::Command;
 use crate::digest::Digest;
-use crate::home::Settings;
+use crate::home::{History, Settings};
 use crate::messages::Settle;
+use crate::state::State;
+use crate::tickets::Tickets;
 use crate::types::Ticket;
 
 /// The number that the first line begins with. Change it when a journal
 /// written by this version can't be read by the last one.
-const FORMAT: u32 = 2;
+const FORMAT: u32 = 3;
 
 /// Stands in for words that were removed. Nothing ever shows it, because only
 /// words that no waking can bring back are removed.
@@ -54,6 +56,37 @@ pub struct HeaderRecord {
     traces: FadeRecord,
     associations: FadeRecord,
     waking: WakingRecord,
+    history: HistoryRecord,
+    /// What the calls led to that are no longer in the journal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    saved: Option<SavedRecord>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum HistoryRecord {
+    Everything,
+    Newest(NonZeroUsize),
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SavedRecord {
+    /// The fingerprint of every call so far, in hexadecimal.
+    after: String,
+    /// The moment of the last call.
+    time: u64,
+    activity: f64,
+    tickets: Vec<TicketRecord>,
+    /// What `Memory::save_with` returned, with what the tickets stand for.
+    memory: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TicketRecord {
+    ticket: String,
+    settled: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -100,10 +133,41 @@ impl HeaderRecord {
                 missed_chance: waking.missed_chance.as_f64(),
                 embedding_length: waking.embedding_length.as_usize(),
             },
+            history: match settings.history {
+                History::Everything => HistoryRecord::Everything,
+                History::Newest { calls } => HistoryRecord::Newest(calls),
+            },
+            saved: None,
         }
     }
 
-    pub fn read(&self) -> Result<(MemoryId, Settings), BadRecord> {
+    /// Makes the first line of a journal that goes on from `state`.
+    pub fn going_on_from(state: &State, settings: &Settings) -> Result<Self, MemoryError> {
+        let header = Self::new(state.memory().id(), settings);
+        let Some(latest) = state.latest() else {
+            return Ok(header);
+        };
+        let memory = state.tickets().save(state.memory())?;
+        let tickets = state.tickets().list();
+        Ok(Self {
+            saved: Some(SavedRecord {
+                after: write_digest(state.digest()),
+                time: latest.time.as_unix_millis(),
+                activity: latest.activity.as_f64(),
+                tickets: tickets
+                    .map(|(ticket, settled)| TicketRecord {
+                        ticket: ticket.as_str().to_owned(),
+                        settled,
+                    })
+                    .collect(),
+                memory: BASE64_STANDARD.encode(memory.as_bytes()),
+            }),
+            ..header
+        })
+    }
+
+    /// Returns the settings, and where the calls in the journal begin.
+    pub fn read(&self) -> Result<(Settings, State), BadRecord> {
         if self.format != FORMAT {
             return Err(BadRecord(format!(
                 "it has format {}, and this version reads format {FORMAT}",
@@ -125,8 +189,44 @@ impl HeaderRecord {
         let settings = Settings {
             rules,
             most_tickets: self.most_tickets,
+            history: match self.history {
+                HistoryRecord::Everything => History::Everything,
+                HistoryRecord::Newest(calls) => History::Newest { calls },
+            },
         };
-        Ok((MemoryId::parse(&self.memory).map_err(bad)?, settings))
+        let id = MemoryId::parse(&self.memory).map_err(bad)?;
+        let state = match &self.saved {
+            None => State::new(id, settings.clone()),
+            Some(saved) => saved.read(&id, &settings)?,
+        };
+        Ok((settings, state))
+    }
+}
+
+impl SavedRecord {
+    fn read(&self, id: &MemoryId, settings: &Settings) -> Result<State, BadRecord> {
+        let bytes = BASE64_STANDARD.decode(&self.memory).map_err(bad)?;
+        let (memory, woken, settled) =
+            Memory::load_with(&SavedMemory::from_bytes(bytes)).map_err(bad)?;
+        if memory.id() != id || *memory.rules() != settings.rules {
+            return Err(BadRecord(
+                "the saved memory isn't the one that the settings are for".to_owned(),
+            ));
+        }
+        let tickets = self
+            .tickets
+            .iter()
+            .map(|record| Ok((Ticket::parse(&record.ticket).map_err(bad)?, record.settled)))
+            .collect::<Result<_, BadRecord>>()?;
+        let tickets = Tickets::restore(settings.most_tickets, tickets, woken, settled)
+            .ok_or_else(|| BadRecord("the tickets aren't those of the saved memory".to_owned()))?;
+        let latest = read_now(self.time, self.activity)?;
+        Ok(State::restore(
+            memory,
+            tickets,
+            latest,
+            read_digest(&self.after)?,
+        ))
     }
 }
 
@@ -211,7 +311,7 @@ enum VerdictRecord {
 impl EntryRecord {
     pub fn new(after: Digest, now: Now, command: &Command) -> Self {
         Self {
-            after: format!("{:016x}", after.as_u64()),
+            after: write_digest(after),
             time: now.time.as_unix_millis(),
             activity: now.activity.as_f64(),
             call: command.into(),
@@ -219,13 +319,11 @@ impl EntryRecord {
     }
 
     pub fn read(&self) -> Result<(Digest, Now, Command), BadRecord> {
-        let after = u64::from_str_radix(&self.after, 16).map_err(bad)?;
-        Ok((Digest::from_u64(after), self.now()?, self.call.read()?))
+        Ok((read_digest(&self.after)?, self.now()?, self.call.read()?))
     }
 
     fn now(&self) -> Result<Now, BadRecord> {
-        let time = Time::from_unix_millis(self.time).map_err(bad)?;
-        Ok(Now::new(time, Activity::new(self.activity).map_err(bad)?))
+        read_now(self.time, self.activity)
     }
 
     /// Lists the traces whose words this call would leave in the journal.
@@ -460,6 +558,21 @@ impl TraceRecord {
     }
 }
 
+fn write_digest(digest: Digest) -> String {
+    format!("{:016x}", digest.as_u64())
+}
+
+fn read_digest(text: &str) -> Result<Digest, BadRecord> {
+    u64::from_str_radix(text, 16)
+        .map(Digest::from_u64)
+        .map_err(bad)
+}
+
+fn read_now(time: u64, activity: f64) -> Result<Now, BadRecord> {
+    let time = Time::from_unix_millis(time).map_err(bad)?;
+    Ok(Now::new(time, Activity::new(activity).map_err(bad)?))
+}
+
 /// Writes the exact bits, four bytes a number, lowest byte first.
 fn write_embedding(embedding: &Embedding) -> String {
     let bytes: Vec<u8> = embedding
@@ -623,12 +736,12 @@ mod tests {
     fn journal_from_a_newer_version_is_not_guessed_at() -> Result<(), Box<dyn Error>> {
         let recorded = include_str!("../../tests/recorded/every-call.jsonl");
         let header = recorded.lines().next().unwrap_or_default();
-        let newer = header.replace("\"format\":2", "\"format\":3");
+        let newer = header.replace("\"format\":3", "\"format\":4");
         let read = serde_json::from_str::<HeaderRecord>(&newer)?.read();
         assert_eq!(
             read.err(),
             Some(BadRecord(
-                "it has format 3, and this version reads format 2".to_owned()
+                "it has format 4, and this version reads format 3".to_owned()
             ))
         );
         Ok(())

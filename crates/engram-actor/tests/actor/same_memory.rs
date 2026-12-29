@@ -6,7 +6,7 @@ use std::num::NonZeroUsize;
 use acton_engram::{Activity, Change, Credit, EngramId, NewEngram, RandomBytes, Verdict};
 use acton_reactive::prelude::*;
 use acton_test::prelude::acton_test;
-use engram_actor::{Advance, Forget, Form, Settings, Settle, Ticket, Wake, replay};
+use engram_actor::{Advance, Forget, Form, History, Settings, Settle, Ticket, Wake, replay};
 use engram_sim::{Action, Judged, Script, SeenEngram, Step, play};
 
 use crate::common::{Failure, Place, TestResult, tell};
@@ -25,21 +25,6 @@ fn verdict(judged: &Judged) -> Verdict {
     } else {
         Verdict::Unused(judged.missed)
     }
-}
-
-/// Makes an engram again without what it was associated with, which the actor
-/// takes as a ticket.
-fn unassociated(engram: &NewEngram) -> Result<NewEngram, Failure> {
-    let mut details = engram.details().iter().cloned();
-    let first = details.next().ok_or("an engram has a detail")?;
-    let mut new = NewEngram::new(engram.gist().clone(), first);
-    for detail in details {
-        new = new.with(detail)?;
-    }
-    Ok(match engram.replaces() {
-        Some(old) => new.replacing(old.clone()),
-        None => new,
-    })
 }
 
 /// Repeats one step of a simulation.
@@ -80,7 +65,7 @@ async fn repeat(
             };
             tell(actor, settle).await?.changes
         }
-        Action::Form { new, .. } => {
+        Action::Form { new, alongside } => {
             let formed = step.changes.iter().find_map(|change| match change {
                 Change::Formed { id, .. } => Some(id),
                 _ => None,
@@ -88,9 +73,11 @@ async fn repeat(
             place
                 .bytes
                 .choose(drawn(formed.ok_or("no engram formed")?)?);
-            let form = match Form::new(NewEngram::clone(new)) {
-                Ok(form) => form,
-                Err(_) => Form::new(unassociated(new)?)?.alongside(settled()?),
+            let form = Form::new(NewEngram::clone(new))?;
+            let form = if alongside.is_empty() {
+                form
+            } else {
+                form.alongside(settled()?)
             };
             tell(actor, form).await?.changes
         }
@@ -100,12 +87,13 @@ async fn repeat(
 }
 
 /// Plays a seed, and stops and starts the actor every so many steps.
-async fn check(seed: u64, days: u32, restart_every: usize) -> TestResult {
+async fn check(seed: u64, days: u32, restart_every: usize, history: History) -> TestResult {
     let script = Script::standard(days)?;
     let run = play(seed, &script)?;
     let place = Place::new(Settings {
         rules: script.rules.clone(),
         most_tickets: NonZeroUsize::MIN,
+        history,
     })?;
     place.clock.set(script.starts_at.as_unix_millis());
 
@@ -137,8 +125,16 @@ async fn check(seed: u64, days: u32, restart_every: usize) -> TestResult {
 
 #[acton_test(worker_threads = 4)]
 async fn actor_gives_the_same_changes_as_the_crate_called_directly() -> TestResult {
+    let newest = |calls| History::Newest { calls };
+    let histories = [
+        History::Everything,
+        newest(NonZeroUsize::MIN),
+        newest(NonZeroUsize::MIN.saturating_add(6)),
+        newest(NonZeroUsize::MIN.saturating_add(99)),
+    ];
     let seeds: Vec<_> = (0..16)
-        .map(|seed| runtime::spawn(check(seed, 20, 41)))
+        .zip(histories.into_iter().cycle())
+        .map(|(seed, history)| runtime::spawn(check(seed, 20, 41, history)))
         .collect();
     for seed in seeds {
         seed.await??;

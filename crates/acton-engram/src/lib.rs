@@ -48,6 +48,8 @@
 //! [`Memory::save`] copies a whole memory into bytes, and [`Memory::load`] makes
 //! it again. The caller decides where the bytes are kept. They hold the words of
 //! every trace that has them, so read [`SavedMemory`] before you store them.
+//! [`Memory::save_with`] and [`Memory::load_with`] do the same while something
+//! is awake.
 //!
 //! # Two clocks
 //!

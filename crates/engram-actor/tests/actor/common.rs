@@ -13,7 +13,9 @@ use acton_engram::{
     WakeSettings,
 };
 use acton_reactive::prelude::*;
-use engram_actor::{Home, MemoryActor, NoRandomness, Randomness, Refused, Settings, WallClock};
+use engram_actor::{
+    History, Home, MemoryActor, NoRandomness, Randomness, Refused, Settings, WallClock,
+};
 use tempfile::TempDir;
 
 pub type Failure = Box<dyn Error + Send + Sync>;
@@ -169,6 +171,16 @@ pub fn settings(most_tickets: usize) -> Result<Settings, Failure> {
     Ok(Settings {
         rules: Rules::new(traces, associations, waking)?,
         most_tickets: NonZeroUsize::new(most_tickets).ok_or("keep at least one ticket")?,
+        history: History::Everything,
+    })
+}
+
+/// The same settings, for a journal that keeps this many calls.
+pub fn newest(most_tickets: usize, calls: usize) -> Result<Settings, Failure> {
+    let calls = NonZeroUsize::new(calls).ok_or("keep at least one call")?;
+    Ok(Settings {
+        history: History::Newest { calls },
+        ..settings(most_tickets)?
     })
 }
 

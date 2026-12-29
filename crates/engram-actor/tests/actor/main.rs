@@ -5,4 +5,5 @@ mod journal;
 mod order;
 mod restarts;
 mod same_memory;
+mod shortened;
 mod tickets;

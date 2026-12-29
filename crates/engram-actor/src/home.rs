@@ -15,6 +15,25 @@ pub struct Settings {
     /// the oldest is dropped. What woke for a ticket is held in working memory
     /// for as long as the ticket is kept.
     pub most_tickets: NonZeroUsize,
+    /// How much of what the memory was told stays on the disk.
+    pub history: History,
+}
+
+/// How much of what a memory was told stays in its journal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum History {
+    /// Every call, for good. The journal repeats the whole life of the memory,
+    /// which an experiment needs. It only grows, opening it takes longer every
+    /// time, and the embeddings of what was forgotten stay in it.
+    Everything,
+    /// The newest calls, and before them a copy of the memory that all the
+    /// others led to. This is for a memory in daily use.
+    Newest {
+        /// How many calls to collect before they are replaced by a new copy.
+        /// Fewer make a restart faster. Each copy writes the whole memory to the
+        /// disk again, so more of them make the calls slower.
+        calls: NonZeroUsize,
+    },
 }
 
 /// Where one memory lives, and what its actor needs to run it.

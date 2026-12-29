@@ -19,6 +19,12 @@ pub enum InvalidSave {
         /// What is wrong with them.
         what: &'static str,
     },
+    /// Something awake was saved with the memory, and [`Memory::load`] would
+    /// lose it. [`Memory::load_with`] gives it back.
+    ///
+    /// [`Memory::load`]: crate::Memory::load
+    /// [`Memory::load_with`]: crate::Memory::load_with
+    Awake,
 }
 
 impl fmt::Display for InvalidSave {
@@ -34,6 +40,9 @@ impl fmt::Display for InvalidSave {
             Self::Impossible { what } => write!(
                 f,
                 "the saved memory can't be right: {what}; use bytes that Memory::save made"
+            ),
+            Self::Awake => f.write_str(
+                "something awake was saved with the memory; use Memory::load_with, which gives it back",
             ),
         }
     }
