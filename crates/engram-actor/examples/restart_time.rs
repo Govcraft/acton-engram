@@ -9,7 +9,8 @@
 //! ```
 //!
 //! The first number is how many turns to play, and the second how long an
-//! embedding is.
+//! embedding is. A third one makes the journal keep only that many calls, behind
+//! a copy of the memory. Without it, the journal keeps every call.
 
 use std::fs;
 use std::num::NonZeroUsize;
@@ -20,12 +21,12 @@ use acton_engram::{
     NewEngram, NewTrace, Probability, Rules, Strength, TokenCount, Viscosity, WakeSettings,
 };
 use acton_reactive::prelude::*;
-use engram_actor::{Advance, Form, Home, MemoryActor, Settings, Settle, Wake};
+use engram_actor::{Advance, Form, History, Home, MemoryActor, Settings, Settle, Wake};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
 /// Placeholders like those of the simulations, and not recommendations.
-fn settings(length: usize) -> anyhow::Result<Settings> {
+fn settings(length: usize, calls: usize) -> anyhow::Result<Settings> {
     let traces = FadeSettings {
         fade_activity: Activity::new(8_000.0)?,
         curve: Curve::EXPONENTIAL,
@@ -54,6 +55,8 @@ fn settings(length: usize) -> anyhow::Result<Settings> {
     Ok(Settings {
         rules: Rules::new(traces, associations, waking)?,
         most_tickets: NonZeroUsize::new(16).unwrap_or(NonZeroUsize::MIN),
+        history: NonZeroUsize::new(calls)
+            .map_or(History::Everything, |calls| History::Newest { calls }),
     })
 }
 
@@ -107,15 +110,18 @@ async fn main() -> anyhow::Result<()> {
     let mut numbers = std::env::args().skip(1).map(|number| number.parse());
     let turns: u32 = numbers.next().transpose()?.unwrap_or(1_000);
     let length = numbers.next().transpose()?.unwrap_or(1_024) as usize;
+    let calls = numbers.next().transpose()?.unwrap_or(0) as usize;
 
     let folder = tempfile::tempdir()?;
-    let home = Home::new(folder.path().join("memory.jsonl"), settings(length)?);
+    let home = Home::new(folder.path().join("memory.jsonl"), settings(length, calls)?);
     let mut subjects = Subjects::new(length);
     let mut app = ActonApp::launch_async().await;
     let memory = start(&mut app, &home).await;
 
+    let mut played = Vec::new();
     let began = Instant::now();
     for _ in 0..turns {
+        let turn = Instant::now();
         let by = Activity::new(subjects.random.random_range(20.0..1_000.0))?;
         memory.ask(Advance { by }).await??;
         let cue = subjects.embedding()?;
@@ -130,8 +136,10 @@ async fn main() -> anyhow::Result<()> {
         }
         let form = Form::new(engram)?.alongside(awake.ticket);
         memory.ask(form).await??;
+        played.push(turn.elapsed());
     }
     let playing = began.elapsed();
+    played.sort_unstable();
     memory.stop().await?;
 
     let bytes = fs::metadata(home.path())?.len();
@@ -142,6 +150,10 @@ async fn main() -> anyhow::Result<()> {
 
     println!("turns played:         {turns}, with embeddings of {length} numbers");
     println!("time for each turn:   {:?}", playing / turns.max(1));
+    println!(
+        "slowest turn:        {:.2?}",
+        played.last().copied().unwrap_or_default()
+    );
     println!("journal:              {} kB", bytes / 1_000);
     println!("time to come back:    {opening:.2?}");
     app.shutdown_all().await

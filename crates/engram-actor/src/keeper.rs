@@ -1,7 +1,7 @@
 use acton_engram::{Activity, MemoryId, NewEngram, Now};
 
 use crate::command::Command;
-use crate::error::{JournalError, Refused};
+use crate::error::Refused;
 use crate::home::Home;
 use crate::journal::Journal;
 use crate::messages::{Advance, Forget, Form, Settle, Wake};
@@ -81,8 +81,7 @@ impl Keeper {
             },
         )?;
         let changes = self.state.forget(now, &message.id)?;
-        self.journal
-            .remove_words(&self.state.memory().traces().collect())?;
+        self.journal.forget(self.home.settings(), &self.state)?;
         Ok(changes)
     }
 
@@ -101,12 +100,15 @@ impl Keeper {
         )
     }
 
-    fn write(&mut self, now: Now, command: &Command) -> Result<(), JournalError> {
-        self.journal.append(self.state.digest(), now, command)
+    fn write(&mut self, now: Now, command: &Command) -> Result<(), Refused> {
+        // This comes first, so that a problem with it is known before the call
+        // has changed anything.
+        self.journal.make_room(self.home.settings(), &self.state)?;
+        Ok(self.journal.append(self.state.digest(), now, command)?)
     }
 
-    fn save(&mut self, now: Now, command: &Command) -> Result<(), JournalError> {
+    fn save(&mut self, now: Now, command: &Command) -> Result<(), Refused> {
         self.write(now, command)?;
-        self.journal.sync()
+        Ok(self.journal.sync()?)
     }
 }
