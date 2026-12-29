@@ -39,7 +39,17 @@ Also explored, and not settled: [keywords as neurons](neurons/README.md) with li
 
 One cut-off now means nearly the same thing in all four sets. The last two had been scored by the first test, so they can't confirm anything.
 
-Still to be settled on tuning data: what to do in a small memory, where there aren't 50 rivals, and how strong associations should be on the new scale.
+**Small memories.** Added on 2026-12-29, from LoCoMo's tuning part only ([`small.py`](neurons/small.py), run beside [`proto.py`](neurons/proto.py)). With fewer than 50 details, the rivals say little about the cue. The mean and the spread then each lean on the usual ones for the embedding model, by the share of rivals that are missing. The cut-off stays the one that gives 2 wrong wakes for each cue in the full memories:
+
+| Details in the memory | 5 | 10 | 20 | 50 | 200 |
+|---|---|---|---|---|---|
+| Similarity itself | 31.7% | 31.7% | 31.8% | 32.2% | 32.6% |
+| The rivals alone | 0.5% | 26.0% | 41.3% | 58.9% | 61.8% |
+| **Leaning on the usual values** | **49.7%** | **47.9%** | **48.6%** | **58.9%** | **61.8%** |
+
+It wakes about half a wrong detail for each cue in memories of up to 20, and up to 1.9 in larger ones. The usual values are a mean of 0.588 and a spread of 0.024 for Harrier 0.6B. A caller with another model has to measure its own.
+
+Still to be settled on tuning data: how strong associations should be on the new scale.
 
 ## Exploration to come: associations written when an engram forms
 
@@ -77,12 +87,36 @@ The new rules were chosen after seeing the first test's scores. So that data is 
 
 | Data | What it shows | Why it is new |
 |---|---|---|
-| LongMemEval-S, cleaned, 500 questions | Ordinary questions about long histories, with the needed turns marked | Never used in this project |
-| WildChat-4.8M, only conversations dated after the last one in WildChat-1M, from people who aren't in WildChat-1M | Real chats, with use and time | Later people and conversations |
+| LongMemEval-S, cleaned (`xiaowu0162/longmemeval-cleaned` at `98d7416c`, MIT), 500 questions | Ordinary questions about long histories, with the needed turns marked | Never used in this project |
+| WildChat-4.8M (`allenai/WildChat-4.8M` at `c827c6df`, ODC-BY), only conversations dated after the last one in WildChat-1M, from people who aren't in WildChat-1M | Real chats, with use and time | Later people and conversations |
 | InMind, 125 tasks, if we can get the data | Needs that share no words or meaning with the memory, such as a nut allergy and macarons | Made by others for exactly this problem |
 
 The first two are needed for a result. InMind ([arXiv:2607.24368](https://arxiv.org/abs/2607.24368)) reports that six memory systems brought back the needed memory in at most 12% of its tasks. Its memories are single remarks with nothing learned beside them, so we expect associations alone to help little there.
 
-**Versions:** the crate as the first test ran it, the crate with each new rule alone, with both, and with both and keywords. The rivals are plain search, plain search with keywords, the lasting graph, and SurrealDB's recipe. Every rival gets keywords or free gists wherever we do.
+### Details, fixed on 2026-12-29 before any of this data was downloaded
 
-**Scores and rules** are those of the first plan. The question that counts is whether the engram with both rules and keywords finds more than plain search with the same keywords. If it doesn't, associations haven't earned their place on that data, and we say so.
+**Memories.** For LongMemEval, one memory for each question: the sessions of its history in order, six messages to an engram, one detail for each message, as for LoCoMo. A message longer than 60 tokens is split at the ends of sentences into details of up to 60 tokens. If the message is marked as needed, all of its parts count as needed, and the score is the share of needed messages of which at least one part wakes. Abstention questions have nothing to find and are left out. WildChat is prepared exactly as in the first test.
+
+**Main measures.** All are the share of needed details found, at 500 tokens for LongMemEval and 120 for WildChat:
+
+1. LongMemEval, all question types except preferences
+2. **LongMemEval, preference questions.** They ask for advice without saying that a remark from long ago matters, which is the allergy problem. There are only about 30, so the range will be wide
+3. WildChat, later people
+
+InMind becomes a fourth if we get it. Smaller budgets, 200 and 50 tokens, and the search at about 2 wrong wakes are reported too.
+
+**Versions.** Weights that are learned come from data used before (LoCoMo, LoCoMo-Plus and WildChat's tuning part), by the same procedure for every version. Settings, weights and code are committed before the new data is scored, and it is scored once.
+
+| Version | What it adds |
+|---|---|
+| Similarity | |
+| **Similarity plus keywords** | The rival that counts |
+| SurrealDB's recipe | |
+| The lasting graph | Fixed links, and spreading as in HippoRAG |
+| The crate as it is when the settings are committed | Whatever has earned its place by then |
+| The crate with each of its parts switched off | What each part is worth |
+| Similarity, keywords and written associations without an engram | Only if the crate uses written associations |
+
+**What counts as a gain.** The crate finds more than similarity plus keywords, and the 95% range of the difference stays above 0. It is worked out for each measure by drawing questions or people again 10,000 times. With three main measures, one could pass by luck, so the result names all three whatever they show, and a range that only just clears 0 on one of them is called weak. If the crate gains on none, associations haven't earned their place, and we say so.
+
+**What this can't show.** Whether a model answers better with what woke. That needs model runs, and comes after.

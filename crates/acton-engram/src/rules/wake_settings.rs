@@ -1,22 +1,25 @@
-use super::InvalidRules;
 use super::fade_settings::read_activity;
+use super::{InvalidRules, Rivals};
 use crate::saving::{InvalidSave, Reader, Writer, impossible};
 use crate::types::{Activity, EmbeddingLength, Hops, Probability};
 
 /// How a cue wakes traces.
 ///
 /// A trace matches a cue with probability
-/// `1 ÷ (1 + e^(−slope × (similarity − middle)))`, where similarity runs from
-/// -1 to 1. Fit `slope` and `middle` to your embedding model: a similarity that
-/// means "clearly related" for one model means little for another. Waking then
-/// spreads along associations, and strength moves the odds.
+/// `1 ÷ (1 + e^(−slope × (standing − middle)))`. Its standing is how far its
+/// similarity stands out from those of its [rivals](Rivals), or the similarity
+/// itself, from -1 to 1, when there are none. Fit these settings to your
+/// embedding model, because models differ in what counts as similar. Waking
+/// then spreads along associations, and strength moves the odds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WakeSettings {
     /// How sharply the probability rises around the middle. It must be finite
     /// and above 0.
     pub slope: f64,
-    /// The similarity at which the probability is one half. It must be finite.
+    /// The standing at which the probability is one half. It must be finite.
     pub middle: f64,
+    /// What each match is judged against.
+    pub rivals: Rivals,
     /// How many associations waking can cross. At [`Hops::NONE`], only a match
     /// with a trace's own cues wakes it.
     pub hops: Hops,
@@ -43,6 +46,7 @@ impl WakeSettings {
     pub(super) fn write(&self, writer: &mut Writer) {
         writer.f64(self.slope);
         writer.f64(self.middle);
+        self.rivals.write(writer);
         writer.u8(self.hops.as_u8());
         writer.f64(self.ease);
         writer.f64(self.thrift);
@@ -55,6 +59,7 @@ impl WakeSettings {
         Ok(Self {
             slope: reader.f64()?,
             middle: reader.f64()?,
+            rivals: Rivals::read(reader)?,
             hops: Hops::new(reader.u8()?)
                 .map_err(|_| impossible("the rules let waking cross too many associations"))?,
             ease: reader.f64()?,
@@ -76,6 +81,7 @@ impl WakeSettings {
                 middle: self.middle,
             });
         }
+        self.rivals.check()?;
         if !self.ease.is_finite() || self.ease < 0.0 {
             return Err(InvalidRules::Ease { ease: self.ease });
         }

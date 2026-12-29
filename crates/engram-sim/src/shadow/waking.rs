@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use acton_engram::{Embedding, Now, Rules, TraceId};
+use acton_engram::{Embedding, Now, Rivals, Rules, TraceId};
 
 use super::Shadow;
 
@@ -69,13 +69,18 @@ pub fn probabilities<'shadow>(
         }
     }
     let hops = usize::from(rules.waking().hops.as_u8());
+    let similarities: Vec<_> = traces
+        .iter()
+        .map(|trace| {
+            let similarities = trace.cues.iter().map(|own| dot(&cue, own));
+            similarities.fold(-1.0, f64::max)
+        })
+        .collect();
+    let judged_by = field(&similarities, &rules.waking().rivals);
     let mut routes = Routes {
-        matches: traces
-            .iter()
-            .map(|trace| {
-                let similarities = trace.cues.iter().map(|own| dot(&cue, own));
-                chance(similarities.fold(-1.0, f64::max), rules)
-            })
+        matches: similarities
+            .into_iter()
+            .map(|similarity| chance(similarity, judged_by, rules))
             .collect(),
         neighbors,
         known: vec![vec![None; traces.len()]; hops],
@@ -96,11 +101,47 @@ pub fn probabilities<'shadow>(
         .collect()
 }
 
-fn chance(similarity: f64, rules: &Rules) -> f64 {
+fn chance(similarity: f64, (mean, spread): (f64, f64), rules: &Rules) -> f64 {
     let waking = rules.waking();
-    f64::midpoint(
-        1.0,
-        (waking.slope * (similarity - waking.middle) / 2.0).tanh(),
+    // The similarity at which the chance is even, and how steep it is there.
+    let (even, steep) = (waking.middle.mul_add(spread, mean), waking.slope / spread);
+    f64::midpoint(1.0, (steep * (similarity - even) / 2.0).tanh())
+}
+
+/// Returns the mean and the spread of the rivals. A rival that is missing gives
+/// its share of both to the usual values.
+fn field(similarities: &[f64], rivals: &Rivals) -> (f64, f64) {
+    if rivals.most == 0 {
+        return (rivals.usual, rivals.usual_spread);
+    }
+    let mut ordered = similarities.to_vec();
+    ordered.sort_by(f64::total_cmp);
+    let best: Vec<_> = ordered
+        .into_iter()
+        .rev()
+        .take(usize::from(rivals.most))
+        .collect();
+    let (mut count, mut sum, mut squares) = (0.0, 0.0, 0.0);
+    for one in best {
+        count += 1.0;
+        sum += one;
+        squares = one.mul_add(one, squares);
+    }
+    let missing = f64::from(rivals.most) - count;
+    // The variance as the mean square less the squared mean.
+    let own = if count > 0.0 {
+        (-(sum / count))
+            .mul_add(sum / count, squares / count)
+            .max(0.0)
+            .sqrt()
+    } else {
+        0.0
+    };
+    let share = |total: f64| total / f64::from(rivals.most);
+    let spread = share(missing.mul_add(rivals.usual_spread, own * count));
+    (
+        share(missing.mul_add(rivals.usual, sum)),
+        spread.max(rivals.usual_spread / 10.0),
     )
 }
 

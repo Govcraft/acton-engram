@@ -2,10 +2,12 @@
 
 mod fade_settings;
 mod invalid_rules;
+mod rivals;
 mod wake_settings;
 
 pub use fade_settings::FadeSettings;
 pub use invalid_rules::{InvalidFading, InvalidRules};
+pub use rivals::Rivals;
 pub use wake_settings::WakeSettings;
 
 use crate::saving::{InvalidSave, Reader, Writer, impossible};
@@ -25,6 +27,7 @@ use crate::types::Strength;
 /// | Without | Set |
 /// |---|---|
 /// | Spreading | `hops` to [`Hops::NONE`](crate::Hops::NONE) |
+/// | Judging against rivals | `rivals` to [`Rivals::NONE`] |
 /// | Strength in waking | `ease` to 0 |
 /// | Tokens in choosing | `thrift` to 0 |
 /// | New associations through use | The associations' `boost` to [`Strength::NONE`] |
@@ -128,6 +131,7 @@ pub mod tests {
         Ok(WakeSettings {
             slope: 12.0,
             middle: 0.7,
+            rivals: Rivals::NONE,
             hops: Hops::new(1)?,
             ease: 0.0,
             thrift: 1.0,
@@ -209,6 +213,34 @@ pub mod tests {
             assert!(matches!(
                 Rules::new(fading()?, associations()?, waking),
                 Err(InvalidRules::Slope { .. })
+            ));
+        }
+        for usual in [f64::NAN, f64::INFINITY] {
+            let rivals = Rivals {
+                usual,
+                ..Rivals::NONE
+            };
+            let waking = WakeSettings {
+                rivals,
+                ..waking()?
+            };
+            assert!(matches!(
+                Rules::new(fading()?, associations()?, waking),
+                Err(InvalidRules::Usual { .. })
+            ));
+        }
+        for usual_spread in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            let rivals = Rivals {
+                usual_spread,
+                ..Rivals::NONE
+            };
+            let waking = WakeSettings {
+                rivals,
+                ..waking()?
+            };
+            assert!(matches!(
+                Rules::new(fading()?, associations()?, waking),
+                Err(InvalidRules::UsualSpread { .. })
             ));
         }
         for ease in [-0.1, f64::NAN, f64::INFINITY] {

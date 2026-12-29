@@ -10,7 +10,7 @@ use crate::rules::Rules;
 use crate::selection::{self, Candidate};
 use crate::spreading::{self, Edge};
 use crate::store::Store;
-use crate::types::{Embedding, EngramId, Hops, TokenCount, TraceNumber};
+use crate::types::{Embedding, EngramId, Hops, Probability, TokenCount, TraceNumber};
 use crate::woken::WokenEngram;
 
 /// An engram that is alive, and where its traces start in the list of
@@ -38,19 +38,19 @@ pub fn wake(
     rules: &Rules,
 ) -> Vec<WokenEngram> {
     let mut places = Vec::new();
-    let mut matches = Vec::new();
+    let mut similarities = Vec::new();
     for (id, engram) in store.engrams().filter(|(_, engram)| engram.is_alive(now)) {
         places.push(Place {
             id,
             engram,
-            start: matches.len(),
+            start: similarities.len(),
         });
-        matches.extend(
-            engram
-                .cues()
-                .map(|own| matching::probability(cue, own, rules.waking()).as_f64()),
-        );
+        similarities.extend(engram.cues().map(|own| matching::closest(cue, own)));
     }
+    let matches = matching::probabilities(&similarities, rules.waking())
+        .into_iter()
+        .map(Probability::as_f64)
+        .collect();
     let hops = rules.waking().hops;
     let edges = if hops == Hops::NONE {
         Vec::new()

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use acton_engram::TraceId;
 
-use super::{EntryRecord, HeaderRecord};
+use super::{EntryRecord, FormatRecord, HeaderRecord};
 use crate::error::JournalError;
 use crate::home::Settings;
 use crate::state::State;
@@ -28,7 +28,14 @@ pub struct Rebuilt {
 pub fn rebuild(path: &Path) -> Result<Rebuilt, JournalError> {
     let mut lines = Lines::open(path)?;
     let header: HeaderRecord = match lines.next()? {
-        Some(line) => parse(path, &line)?,
+        Some(line) => {
+            // Another version's settings may look different, so ask for the
+            // version before reading them.
+            parse::<FormatRecord>(path, &line)?
+                .check()
+                .map_err(|error| unreadable(path, 1, &error))?;
+            parse(path, &line)?
+        }
         None => return Err(unreadable(path, 1, &Empty)),
     };
     let (settings, mut state) = header.read().map_err(|error| unreadable(path, 1, &error))?;

@@ -42,6 +42,9 @@ pub enum Kind {
         link_fade: Option<f64>,
         /// Whether everything that wakes earns full credit.
         full_credit: bool,
+        /// How many of the best matches a match is judged against, their usual
+        /// similarity, and its usual spread.
+        rivals: (u16, f64, f64),
     },
     /// The same associations in a graph that never fades.
     Graph {
@@ -119,6 +122,11 @@ fn read(text: &str) -> Option<Version> {
             trace_fade: settings.take("trace_fade"),
             link_fade: settings.take("link_fade"),
             full_credit: settings.take("full_credit").is_some(),
+            rivals: match settings.take("rivals") {
+                None => (0, 0.0, 1.0),
+                Some(50.0) => (50, settings.take("usual")?, settings.take("spread")?),
+                Some(_) => return None,
+            },
         },
         _ => return None,
     };

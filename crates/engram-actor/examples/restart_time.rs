@@ -18,7 +18,7 @@ use std::time::Instant;
 
 use acton_engram::{
     Activity, CreditTotal, Curve, Embedding, EmbeddingLength, FadeSettings, Hops, MemoryText,
-    NewEngram, NewTrace, Probability, Rules, Strength, TokenCount, Viscosity, WakeSettings,
+    NewEngram, NewTrace, Probability, Rivals, Rules, Strength, TokenCount, Viscosity, WakeSettings,
 };
 use acton_reactive::prelude::*;
 use engram_actor::{Advance, Form, History, Home, MemoryActor, Settings, Settle, Wake};
@@ -45,6 +45,7 @@ fn settings(length: usize, calls: usize) -> anyhow::Result<Settings> {
     let waking = WakeSettings {
         slope: 12.0,
         middle: 0.7,
+        rivals: Rivals::NONE,
         hops: Hops::new(2)?,
         ease: 0.5,
         thrift: 1.0,

@@ -66,7 +66,7 @@
 //! use core::time::Duration;
 //! use acton_engram::{
 //!     Activity, CreditTotal, Curve, Embedding, EmbeddingLength, FadeSettings, Hops, Memory,
-//!     MemoryId, MemoryText, NewEngram, NewTrace, Now, Probability, RandomBytes, Rules, Strength,
+//!     MemoryId, MemoryText, NewEngram, NewTrace, Now, Probability, RandomBytes, Rivals, Rules, Strength,
 //!     Time, TokenCount, Viscosity, WakeSettings,
 //! };
 //!
@@ -88,6 +88,7 @@
 //! let waking = WakeSettings {
 //!     slope: 12.0,
 //!     middle: 0.7,
+//!     rivals: Rivals::NONE,
 //!     hops: Hops::new(1)?,
 //!     ease: 0.0,
 //!     thrift: 1.0,
@@ -183,7 +184,7 @@ pub use new_detail::NewDetail;
 pub use new_engram::{NewEngram, TooManyDetails};
 pub use new_trace::NewTrace;
 pub use now::Now;
-pub use rules::{FadeSettings, InvalidFading, InvalidRules, Rules, WakeSettings};
+pub use rules::{FadeSettings, InvalidFading, InvalidRules, Rivals, Rules, WakeSettings};
 pub use saving::{InvalidSave, SavedMemory};
 pub use settled::Settled;
 pub use types::{

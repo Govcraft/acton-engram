@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use acton_engram::{
-    Activity, CreditTotal, Curve, EmbeddingLength, FadeSettings, Hops, Probability, Rules,
+    Activity, CreditTotal, Curve, EmbeddingLength, FadeSettings, Hops, Probability, Rivals, Rules,
     Strength, Time, TokenCount, Viscosity, WakeSettings,
 };
 
@@ -60,8 +60,13 @@ impl Script {
             ..traces
         };
         let waking = WakeSettings {
-            slope: 12.0,
-            middle: 0.7,
+            slope: 2.4,
+            middle: 1.0,
+            rivals: Rivals {
+                most: 20,
+                usual: 0.5,
+                usual_spread: 0.2,
+            },
             hops: Hops::new(2)?,
             ease: 0.5,
             thrift: 1.0,

@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use acton_engram::{
     Activity, Change, Credit, CreditTotal, Curve, Embedding, EmbeddingLength, FadeSettings, Hops,
     Memory as Engram, MemoryId, MemoryText, NewEngram, NewTrace, Now, Probability, RandomBytes,
-    Rules, Settled, Strength, Time, TokenCount, TraceId, TraceNumber, Verdict, Viscosity,
+    Rivals, Rules, Settled, Strength, Time, TokenCount, TraceId, TraceNumber, Verdict, Viscosity,
     WakeSettings, Woken,
 };
 
@@ -155,6 +155,7 @@ fn rules(version: &Version, length: usize) -> Result<Rules, ReplayError> {
         ease,
         trace_fade,
         link_fade,
+        rivals: (most, usual, usual_spread),
         ..
     } = version.kind
     else {
@@ -180,6 +181,11 @@ fn rules(version: &Version, length: usize) -> Result<Rules, ReplayError> {
     let waking = WakeSettings {
         slope: version.slope,
         middle: version.middle,
+        rivals: Rivals {
+            most,
+            usual,
+            usual_spread,
+        },
         hops: Hops::new(hops)?,
         ease,
         thrift: version.thrift,

@@ -195,6 +195,30 @@ async fn journal_that_was_changed_by_hand_is_not_believed() -> TestResult {
     Ok(())
 }
 
+/// The settings of an older journal may lack some that are needed now. The
+/// number still has to be what the error is about.
+#[acton_test]
+async fn journal_from_an_older_version_is_refused_for_its_number() -> TestResult {
+    let place = Place::new(settings(8)?)?;
+    everything(&place).await?;
+    let journal = place.journal()?;
+    let start = journal.find(r#""rivals":{"#).ok_or("no rivals")?;
+    let end = journal[start..].find("},").ok_or("no end")? + start + 2;
+    let mut older = journal.replacen(r#""format":5"#, r#""format":4"#, 1);
+    older.replace_range(start..end, "");
+    fs::write(place.path(), older)?;
+
+    let Err(error) = replay(place.path()) else {
+        return Err("an older journal was read".into());
+    };
+    let error = error.to_string();
+    assert!(
+        error.contains("it has format 4, and this version reads format 5"),
+        "{error}"
+    );
+    Ok(())
+}
+
 /// Returns the fingerprint that begins every line but the first.
 fn fingerprint(line: &str) -> Option<&str> {
     line.strip_prefix(r#"{"after":""#)?.get(..16)
