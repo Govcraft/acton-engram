@@ -1,0 +1,104 @@
+
+all but preferences, 500 tokens, 389 questions: share of what was needed
+  similarity                            94.4%   the crate finds -0.4 [-1.6, +0.7]
+  similarity-plus-keywords              95.1%   the crate finds -1.2 [-2.2, -0.1] *
+  recipe                                93.4%   the crate finds +0.5 [-1.0, +2.1]
+  graph                                 89.6%   the crate finds +4.4 [+2.9, +5.9]
+  graph-with-keywords                   88.6%   the crate finds +5.3 [+3.8, +7.0]
+  crate                                 93.9%
+  crate-without-links                   95.1%   the crate finds -1.2 [-2.2, -0.1]
+  crate-without-keywords                93.8%   the crate finds +0.1 [-0.6, +0.8]
+  crate-without-rivals                  88.7%   the crate finds +5.3 [+3.7, +7.1]
+  crate-with-the-first-tests-settings   87.4%   the crate finds +6.6 [+4.6, +8.8]
+
+all but preferences, 500 tokens, 389 questions: anything needed at all
+  similarity                            98.5%   the crate finds +0.0 [-0.8, +0.8]
+  similarity-plus-keywords              98.5%   the crate finds +0.0 [-0.8, +0.8] *
+  recipe                                98.2%   the crate finds +0.3 [-0.8, +1.3]
+  graph                                 97.2%   the crate finds +1.3 [+0.3, +2.6]
+  graph-with-keywords                   97.2%   the crate finds +1.3 [+0.3, +2.6]
+  crate                                 98.5%
+  crate-without-links                   98.5%   the crate finds +0.0 [-0.8, +0.8]
+  crate-without-keywords                98.5%   the crate finds +0.0 [+0.0, +0.0]
+  crate-without-rivals                  96.4%   the crate finds +2.1 [+0.8, +3.6]
+  crate-with-the-first-tests-settings   94.6%   the crate finds +3.9 [+2.1, +5.9]
+
+all but preferences, 200 tokens, 389 questions: share of what was needed
+  similarity                            82.3%   the crate finds +0.0 [-1.6, +1.7]
+  similarity-plus-keywords              83.4%   the crate finds -1.1 [-2.5, +0.2] *
+  recipe                                83.0%   the crate finds -0.7 [-2.7, +1.3]
+  graph                                 72.2%   the crate finds +10.1 [+7.9, +12.3]
+  graph-with-keywords                   71.6%   the crate finds +10.8 [+8.6, +12.9]
+  crate                                 82.3%
+  crate-without-links                   83.4%   the crate finds -1.1 [-2.5, +0.2]
+  crate-without-keywords                80.6%   the crate finds +1.7 [+0.2, +3.3]
+  crate-without-rivals                  78.0%   the crate finds +4.4 [+2.9, +5.9]
+  crate-with-the-first-tests-settings   76.1%   the crate finds +6.3 [+4.1, +8.5]
+
+all but preferences, 200 tokens, 389 questions: anything needed at all
+  similarity                            94.6%   the crate finds +1.0 [+0.0, +2.3]
+  similarity-plus-keywords              94.9%   the crate finds +0.8 [-0.3, +2.1] *
+  recipe                                94.1%   the crate finds +1.5 [-0.3, +3.3]
+  graph                                 93.3%   the crate finds +2.3 [+0.5, +4.1]
+  graph-with-keywords                   92.8%   the crate finds +2.8 [+1.0, +4.6]
+  crate                                 95.6%
+  crate-without-links                   94.9%   the crate finds +0.8 [-0.3, +2.1]
+  crate-without-keywords                94.9%   the crate finds +0.8 [-0.3, +2.1]
+  crate-without-rivals                  93.8%   the crate finds +1.8 [+0.5, +3.1]
+  crate-with-the-first-tests-settings   92.3%   the crate finds +3.3 [+1.3, +5.4]
+
+preferences, 500 tokens, 30 questions: share of what was needed
+  similarity                            93.9%   the crate finds +4.4 [+0.0, +12.2]
+  similarity-plus-keywords              95.6%   the crate finds +2.8 [-3.3, +11.1] *
+  recipe                                89.4%   the crate finds +8.9 [-0.6, +20.0]
+  graph                                 95.0%   the crate finds +3.3 [+0.0, +8.3]
+  graph-with-keywords                   91.7%   the crate finds +6.7 [+0.0, +15.0]
+  crate                                 98.3%
+  crate-without-links                   95.6%   the crate finds +2.8 [-3.3, +11.1]
+  crate-without-keywords                95.0%   the crate finds +3.3 [+0.0, +8.3]
+  crate-without-rivals                  91.7%   the crate finds +6.7 [+0.0, +15.0]
+  crate-with-the-first-tests-settings   88.3%   the crate finds +10.0 [+1.7, +20.0]
+
+preferences, 500 tokens, 30 questions: anything needed at all
+  similarity                            96.7%   the crate finds +3.3 [+0.0, +10.0]
+  similarity-plus-keywords              96.7%   the crate finds +3.3 [+0.0, +10.0] *
+  recipe                                93.3%   the crate finds +6.7 [+0.0, +16.7]
+  graph                                 96.7%   the crate finds +3.3 [+0.0, +10.0]
+  graph-with-keywords                   93.3%   the crate finds +6.7 [+0.0, +16.7]
+  crate                                100.0%
+  crate-without-links                   96.7%   the crate finds +3.3 [+0.0, +10.0]
+  crate-without-keywords                96.7%   the crate finds +3.3 [+0.0, +10.0]
+  crate-without-rivals                  93.3%   the crate finds +6.7 [+0.0, +16.7]
+  crate-with-the-first-tests-settings   90.0%   the crate finds +10.0 [+0.0, +20.0]
+
+preferences, 200 tokens, 30 questions: share of what was needed
+  similarity                            84.4%   the crate finds -6.7 [-16.7, +0.0]
+  similarity-plus-keywords              77.8%   the crate finds +0.0 [+0.0, +0.0] *
+  recipe                                63.3%   the crate finds +14.4 [-1.7, +31.1]
+  graph                                 81.1%   the crate finds -3.3 [-10.0, +0.0]
+  graph-with-keywords                   77.8%   the crate finds +0.0 [+0.0, +0.0]
+  crate                                 77.8%
+  crate-without-links                   77.8%   the crate finds +0.0 [+0.0, +0.0]
+  crate-without-keywords                85.6%   the crate finds -7.8 [-17.8, +0.0]
+  crate-without-rivals                  77.8%   the crate finds +0.0 [+0.0, +0.0]
+  crate-with-the-first-tests-settings   81.1%   the crate finds -3.3 [-10.0, +0.0]
+
+preferences, 200 tokens, 30 questions: anything needed at all
+  similarity                            90.0%   the crate finds -6.7 [-16.7, +0.0]
+  similarity-plus-keywords              83.3%   the crate finds +0.0 [+0.0, +0.0] *
+  recipe                                70.0%   the crate finds +13.3 [+0.0, +30.0]
+  graph                                 86.7%   the crate finds -3.3 [-10.0, +0.0]
+  graph-with-keywords                   83.3%   the crate finds +0.0 [+0.0, +0.0]
+  crate                                 83.3%
+  crate-without-links                   83.3%   the crate finds +0.0 [+0.0, +0.0]
+  crate-without-keywords                90.0%   the crate finds -6.7 [-16.7, +0.0]
+  crate-without-rivals                  83.3%   the crate finds +0.0 [+0.0, +0.0]
+  crate-with-the-first-tests-settings   86.7%   the crate finds -3.3 [-10.0, +0.0]
+
+by kind, 500 tokens: the crate, and similarity plus keywords
+  knowledge-update               72  99.3%  99.3%
+  multi-session                 121  90.3%  93.3%
+  single-session-assistant        5 100.0% 100.0%
+  single-session-preference      30  98.3%  95.6%
+  single-session-user            64 100.0% 100.0%
+  temporal-reasoning            127  91.0%  91.8%
