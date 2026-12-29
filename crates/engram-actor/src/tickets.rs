@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 use std::num::NonZeroUsize;
 
-use acton_engram::{Settled, TraceId, Unsettled, Verdict, Woken};
+use acton_engram::{Memory, MemoryError, SavedMemory, Settled, TraceId, Unsettled, Verdict, Woken};
 
 use crate::error::Refused;
 use crate::types::Ticket;
@@ -25,6 +25,49 @@ impl Tickets {
             kept: VecDeque::new(),
             most,
         }
+    }
+
+    /// Saves what the tickets stand for, together with their memory.
+    pub fn save(&self, memory: &Memory) -> Result<SavedMemory, MemoryError> {
+        let (mut woken, mut settled) = (Vec::new(), Vec::new());
+        for (_, stands) in &self.kept {
+            match stands {
+                Stands::Open(open) => woken.push(open),
+                Stands::Settled(done) => settled.push(done),
+            }
+        }
+        memory.save_with(&woken, &settled)
+    }
+
+    /// Lists the tickets, oldest first, and whether each has been settled.
+    pub fn list(&self) -> impl Iterator<Item = (&Ticket, bool)> {
+        self.kept
+            .iter()
+            .map(|(ticket, stands)| (ticket, matches!(stands, Stands::Settled(_))))
+    }
+
+    /// Puts together what [`Tickets::list`] and [`Tickets::save`] took apart.
+    /// Returns `None` if they don't belong together.
+    pub fn restore(
+        most: NonZeroUsize,
+        tickets: Vec<(Ticket, bool)>,
+        woken: Vec<Woken>,
+        settled: Vec<Settled>,
+    ) -> Option<Self> {
+        let (mut woken, mut settled) = (woken.into_iter(), settled.into_iter());
+        let kept: VecDeque<_> = tickets
+            .into_iter()
+            .map(|(ticket, is_settled)| {
+                let stands = if is_settled {
+                    Stands::Settled(settled.next()?)
+                } else {
+                    Stands::Open(woken.next()?)
+                };
+                Some((ticket, stands))
+            })
+            .collect::<Option<_>>()?;
+        let nothing_left = woken.next().is_none() && settled.next().is_none();
+        (nothing_left && kept.len() <= most.get()).then_some(Self { kept, most })
     }
 
     pub fn keep(&mut self, ticket: Ticket, woken: Woken) {

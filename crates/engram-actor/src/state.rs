@@ -45,6 +45,20 @@ impl State {
         }
     }
 
+    /// Goes on from a memory and its tickets, as they were after `latest`.
+    pub const fn restore(memory: Memory, tickets: Tickets, latest: Now, digest: Digest) -> Self {
+        Self {
+            memory,
+            tickets,
+            latest: Some(latest),
+            digest,
+        }
+    }
+
+    pub const fn tickets(&self) -> &Tickets {
+        &self.tickets
+    }
+
     pub const fn memory(&self) -> &Memory {
         &self.memory
     }

@@ -8,11 +8,11 @@ use acton_engram::{MemoryId, Now, TraceId};
 use serde::Serialize;
 
 use super::read::{Lines, parse};
-use super::{EntryRecord, HeaderRecord, Rebuilt, rebuild};
+use super::{EntryRecord, HeaderRecord, rebuild};
 use crate::command::Command;
 use crate::digest::Digest;
-use crate::error::JournalError;
-use crate::home::Settings;
+use crate::error::{JournalError, Refused};
+use crate::home::{History, Settings};
 use crate::state::State;
 
 /// An open journal. Nobody else can open it until this is dropped.
@@ -23,15 +23,17 @@ pub struct Journal {
     /// Held for its lock. The journal itself can't carry the lock, because
     /// removing words replaces the file.
     _lock: File,
+    /// How many calls the journal holds.
+    calls: usize,
 }
 
 impl Journal {
     /// Opens the journal at `path`, or makes one with an ID from `new_id`.
-    pub fn open<E: From<JournalError>>(
+    pub fn open(
         path: &Path,
         settings: &Settings,
-        new_id: impl FnOnce() -> Result<MemoryId, E>,
-    ) -> Result<(Self, State), E> {
+        new_id: impl FnOnce() -> Result<MemoryId, Refused>,
+    ) -> Result<(Self, State), Refused> {
         let lock = lock(path)?;
         let exists = path
             .try_exists()
@@ -47,12 +49,20 @@ impl Journal {
             }
             .into());
         }
-        tidy(path, &rebuilt)?;
-        let journal = Self {
+        // Removes what a crash left half written.
+        let file = open_to_append(path).map_err(at(path))?;
+        file.set_len(rebuilt.complete).map_err(at(path))?;
+        file.sync_all().map_err(at(path))?;
+        let mut journal = Self {
             path: path.to_owned(),
-            file: open_to_append(path).map_err(at(path))?,
+            file,
             _lock: lock,
+            calls: rebuilt.calls,
         };
+        let keep = rebuilt.state.memory().traces().collect();
+        if !rebuilt.worded.is_subset(&keep) {
+            journal.forget(settings, &rebuilt.state)?;
+        }
         Ok((journal, rebuilt.state))
     }
 
@@ -65,7 +75,35 @@ impl Journal {
         now: Now,
         command: &Command,
     ) -> Result<(), JournalError> {
-        write_line(&mut self.file, &EntryRecord::new(after, now, command)).map_err(at(&self.path))
+        write_line(&mut self.file, &EntryRecord::new(after, now, command))
+            .map_err(at(&self.path))?;
+        self.calls += 1;
+        Ok(())
+    }
+
+    /// Makes room for another call, if the settings say that there are enough.
+    pub fn make_room(&mut self, settings: &Settings, state: &State) -> Result<(), Refused> {
+        match settings.history {
+            History::Newest { calls } if self.calls >= calls.get() => self.shorten(settings, state),
+            _ => Ok(()),
+        }
+    }
+
+    /// Removes what the memory has lost, as far as the settings allow.
+    pub fn forget(&mut self, settings: &Settings, state: &State) -> Result<(), Refused> {
+        match settings.history {
+            History::Newest { .. } => self.shorten(settings, state),
+            History::Everything => Ok(self.remove_words(&state.memory().traces().collect())?),
+        }
+    }
+
+    /// Replaces every call by what they led to.
+    fn shorten(&mut self, settings: &Settings, state: &State) -> Result<(), Refused> {
+        let header = HeaderRecord::going_on_from(state, settings)?;
+        replace(&self.path, |file| write_line(file, &header)).map_err(at(&self.path))?;
+        self.file = open_to_append(&self.path).map_err(at(&self.path))?;
+        self.calls = 0;
+        Ok(())
     }
 
     /// Waits until everything is on the disk.
@@ -74,23 +112,11 @@ impl Journal {
     }
 
     /// Replaces the journal with one that has only the words in `keep`.
-    pub fn remove_words(&mut self, keep: &BTreeSet<TraceId>) -> Result<(), JournalError> {
+    fn remove_words(&mut self, keep: &BTreeSet<TraceId>) -> Result<(), JournalError> {
         remove_words(&self.path, keep)?;
         self.file = open_to_append(&self.path).map_err(at(&self.path))?;
         Ok(())
     }
-}
-
-/// Removes what a crash left half written, and the words that the memory has
-/// lost since the journal was last opened.
-fn tidy(path: &Path, rebuilt: &Rebuilt) -> Result<(), JournalError> {
-    let keep: BTreeSet<_> = rebuilt.state.memory().traces().collect();
-    if !rebuilt.worded.is_subset(&keep) {
-        return remove_words(path, &keep);
-    }
-    let file = open_to_append(path).map_err(at(path))?;
-    file.set_len(rebuilt.complete).map_err(at(path))?;
-    file.sync_all().map_err(at(path))
 }
 
 fn remove_words(path: &Path, keep: &BTreeSet<TraceId>) -> Result<(), JournalError> {

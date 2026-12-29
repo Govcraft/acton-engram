@@ -3,10 +3,10 @@ use std::fs;
 use acton_engram::{Activity, Credit, MissedChance, TokenCount, Verdict};
 use acton_reactive::prelude::*;
 use acton_test::prelude::acton_test;
-use engram_actor::{Advance, Forget, Form, JournalError, Refused, Settle, Wake, replay};
+use engram_actor::{Advance, Forget, Form, JournalError, Refused, Settings, Settle, Wake, replay};
 
 use crate::common::{
-    Failure, Place, START, TestResult, cue, dinner, refused, settings, tell, trace,
+    Failure, Place, START, TestResult, cue, dinner, newest, refused, settings, tell, trace,
 };
 
 fn booking() -> Result<Wake, Failure> {
@@ -145,19 +145,25 @@ async fn everything(place: &Place) -> TestResult {
     Ok(app.shutdown_all().await?)
 }
 
-/// The recorded file is in the repository. If this test fails on one kind of
+/// The recorded files are in the repository. If this test fails on one kind of
 /// machine only, the two would remember different things. If it fails on all of
 /// them, journals from before can't be opened any more: raise the format's
-/// number, and record again by copying the new file over the old one.
+/// number, and record again by copying the new files over the old ones.
 #[acton_test]
 async fn journal_recorded_on_another_machine_is_written_and_read_the_same() -> TestResult {
-    let recorded = include_str!("../recorded/every-call.jsonl");
-    let place = Place::new(settings(8)?)?;
-    everything(&place).await?;
-    let written = format!("{}/every-call.jsonl", env!("CARGO_TARGET_TMPDIR"));
-    fs::write(&written, place.journal()?)?;
-    assert!(place.journal()? == recorded, "compare it with {written}");
-    assert_eq!(replay(&written)?.traces().count(), 3);
+    let every_call = include_str!("../recorded/every-call.jsonl");
+    let newest_calls = include_str!("../recorded/newest-calls.jsonl");
+    for (name, settings, recorded) in [
+        ("every-call", settings(8)?, every_call),
+        ("newest-calls", newest(8, 4)?, newest_calls),
+    ] {
+        let place = Place::new(settings)?;
+        everything(&place).await?;
+        let written = format!("{}/{name}.jsonl", env!("CARGO_TARGET_TMPDIR"));
+        fs::write(&written, place.journal()?)?;
+        assert!(place.journal()? == recorded, "compare it with {written}");
+        assert_eq!(replay(&written)?.traces().count(), 3);
+    }
     Ok(())
 }
 
@@ -196,7 +202,15 @@ fn fingerprint(line: &str) -> Option<&str> {
 
 #[acton_test]
 async fn journal_cut_off_at_any_byte_holds_exactly_the_calls_that_were_written() -> TestResult {
-    let place = Place::new(settings(8)?)?;
+    // The second one begins with a saved memory.
+    for settings in [settings(8)?, newest(8, 40)?] {
+        cut_off_at_any_byte(settings).await?;
+    }
+    Ok(())
+}
+
+async fn cut_off_at_any_byte(settings: Settings) -> TestResult {
+    let place = Place::new(settings)?;
     everything(&place).await?;
     let journal = fs::read(place.path())?;
     let text = String::from_utf8(journal.clone())?;

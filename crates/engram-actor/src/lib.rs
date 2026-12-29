@@ -67,7 +67,7 @@
 //!     NewEngram, NewTrace, Probability, Rules, Strength, TokenCount, Viscosity, WakeSettings,
 //! };
 //! use acton_reactive::prelude::*;
-//! use engram_actor::{Advance, Form, Home, MemoryActor, Settings, Settle, Wake};
+//! use engram_actor::{Advance, Form, History, Home, MemoryActor, Settings, Settle, Wake};
 //!
 //! #[acton_actor]
 //! struct Memories;
@@ -107,6 +107,9 @@
 //!     let settings = Settings {
 //!         rules: rules()?,
 //!         most_tickets: NonZeroUsize::new(16).unwrap_or(NonZeroUsize::MIN),
+//!         history: History::Newest {
+//!             calls: NonZeroUsize::new(256).unwrap_or(NonZeroUsize::MIN),
+//!         },
 //!     };
 //!     let ana = MemoryActor::blueprint(Home::new(path, settings));
 //!
@@ -166,7 +169,7 @@ use acton_engram::Memory;
 
 pub use actor::MemoryActor;
 pub use error::{JournalError, Refused};
-pub use home::{Home, Settings};
+pub use home::{History, Home, Settings};
 pub use messages::{Advance, AlreadyAlongside, Forget, Form, Settle, Wake};
 pub use replies::{Awake, AwakeEngram, AwakeTrace, Changes, Formed, Settlement};
 pub use senses::{ComputerClock, ComputerRandomness, NoRandomness, Randomness, WallClock};

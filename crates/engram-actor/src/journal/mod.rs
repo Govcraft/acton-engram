@@ -9,7 +9,7 @@ mod read;
 mod record;
 
 pub use file::Journal;
-pub use read::{Rebuilt, rebuild};
+pub use read::rebuild;
 pub use record::EngramRecord;
 
 use record::{EntryRecord, HeaderRecord};
