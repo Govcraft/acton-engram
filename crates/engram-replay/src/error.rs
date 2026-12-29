@@ -74,6 +74,8 @@ causes! {
     Memory(MemoryError),
     /// An engram has too many details.
     Engram(TooManyDetails),
+    /// Nobody said what was used, or not in the expected form.
+    Reply(std::io::Error),
     /// What woke couldn't be settled.
     Unsettled(Box<Unsettled>),
 }

@@ -5,11 +5,12 @@ use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::fmt::Write as _;
+use std::io::{BufRead as _, Write as _};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::Parser;
-use engram_replay::{Recording, ReplayError, Version, Waking, play};
+use engram_replay::{Recording, ReplayError, Version, Waking, converse, play};
 use rayon::prelude::*;
 
 /// Replay recorded conversations through different memories.
@@ -27,8 +28,13 @@ struct Options {
     #[arg(long, required = true)]
     version_of: Vec<Version>,
     /// Where to write the rows.
-    #[arg(long)]
-    out: PathBuf,
+    #[arg(long, required_unless_present = "ask")]
+    out: Option<PathBuf>,
+    /// Ask about every waking instead, with one version and one budget. Prints
+    /// the conversation, the text of the cue and the places of what woke, and
+    /// reads "used" with places, or "again" with another budget.
+    #[arg(long, conflicts_with = "out")]
+    ask: bool,
 }
 
 fn main() -> ExitCode {
@@ -56,6 +62,9 @@ fn replay(options: &Options) -> Result<(), Box<dyn Error>> {
         vectors,
         &std::fs::read_to_string(words)?,
     )?;
+    let Some(out) = &options.out else {
+        return ask(options, &recording);
+    };
     let mut jobs: Vec<_> = (0..recording.cases.len())
         .flat_map(|case| {
             options
@@ -89,9 +98,30 @@ fn replay(options: &Options) -> Result<(), Box<dyn Error>> {
     let header =
         "version,budget,case,group,wakings,asked,share,needed,found,wrong,tokens,held,any\n";
     std::fs::write(
-        &options.out,
+        out,
         header.to_owned() + &rows.into_values().collect::<String>(),
     )?;
+    Ok(())
+}
+
+fn ask(options: &Options, recording: &Recording) -> Result<(), Box<dyn Error>> {
+    let ([version], [budget]) = (options.version_of.as_slice(), options.budget.as_slice()) else {
+        return Err("name one version and one budget with --ask".into());
+    };
+    let mut replies = std::io::stdin().lock().lines();
+    let mut shown = std::io::stdout().lock();
+    for (number, case) in recording.cases.iter().enumerate() {
+        converse(recording, case, version, *budget, |cue, places| {
+            write!(shown, "{number} {cue}")?;
+            for place in places {
+                write!(shown, " {place}")?;
+            }
+            writeln!(shown)?;
+            shown.flush()?;
+            let nobody = || std::io::Error::from(std::io::ErrorKind::UnexpectedEof);
+            Ok(replies.next().ok_or_else(nobody)??.parse()?)
+        })?;
+    }
     Ok(())
 }
 
