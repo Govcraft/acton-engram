@@ -1,5 +1,14 @@
 # Result
 
+At 300 tokens, the main budget, the crate against memory that keeps whole messages:
+
+| Data set | Right answers | Wrong answers | A gain, by [the plan's](plan.md) rule? |
+|---|---|---|---|
+| LoCoMo | 44.4% against 43.7%: +0.7 [−2.8, 4.0] | +0.9 [−1.0, 2.9] | **No** |
+| LongMemEval | 55.7% against 44.8%: +10.9 [6.2, 15.9] | −2.7 [−6.0, 0.7] | **Yes** |
+
+**The gain on LongMemEval comes from storing small pieces.** Plain search over the same pieces gains as much there (+10.2). What the crate adds to pieces shows at 120 tokens, and on LoCoMo. Nothing faded in either test, so neither says anything about forgetting.
+
 ## LoCoMo: no gain at 300 tokens
 
 Run once on 2026-12-29 at commit `deffea6`, with the versions, settings and prompts [planned](plan.md) before any test question. Conversations 4 to 10: 1,489 questions, of which 334 have no answer.
@@ -43,6 +52,35 @@ Right and incomplete are shares of the questions that have an answer. Wrong is t
 - **One interruption:** the judge stopped for about 38 minutes, after all answers were complete. The 45 judgements it had saved were kept, and nothing was judged twice.
 - **Scores for every question:** `raw/test.csv`, SHA-256 `c8f0529c751ffd8ffc57a83f94453caefd27c188f3ed150123c7c990a7a7e122`. It isn't in the repository yet.
 
-## LongMemEval
+## LongMemEval: a gain, and most of it from the pieces
 
-Not finished yet.
+Run once on 2026-12-29 and 30, at the same commit and with the same versions, models and prompts. 414 questions, each with a history of its own, of which 30 have no answer.
+
+**Main measures, the crate minus whole messages, at 300 tokens:**
+
+1. Right answers: **+10.9 points [6.2, 15.9]**. By the plan's rule this is a gain.
+2. Wrong answers: **−2.7 points [−6.0, 0.7]**. More inventing isn't shown. The range still allows 0.7 points more.
+
+| Version | Right, 300 tokens | Incomplete | Wrong | Right, 120 tokens | Incomplete | Wrong |
+|---|---|---|---|---|---|---|
+| **The crate** | 55.7% | 2.6% | 10.1% | 40.6% | 1.8% | 9.7% |
+| **Whole messages** | 44.8% | 2.9% | 12.8% | 11.2% | 1.3% | 7.2% |
+| Pieces | 54.9% | 1.3% | 8.5% | 35.9% | 1.6% | 9.7% |
+| The crate without links | 54.4% | 2.3% | 8.9% | 38.0% | 1.8% | 8.9% |
+| The evidence | 62.5% | 1.8% | 9.4% | | | |
+| Nothing remembered | 0.0% | 0.0% | 0.0% | | | |
+
+The crate without learning scores exactly the same as the crate, because each history has one question and nothing is learned before it.
+
+**At 120 tokens** the crate gives +29.4 points more right answers [24.5, 34.4], and +2.4 more wrong ones [−1.0, 5.8]. Whole messages are often longer than that, so they can't be shown at all.
+
+**What to make of it:**
+
+- **Plain search over the same pieces does as well at 300 tokens:** +10.2 [5.5, 15.1]. At 120 it is behind the crate, 35.9% against 40.6%. We planned no range for that difference.
+- **Long messages are the likely reason that whole messages do badly here.** The plan names that limit. LoCoMo's messages are short, and there whole messages did as well as the crate.
+- **The gain is where an answer needs more than one message.** With one needed message, both were right about as often at 300 tokens (74 and 73 of 101). With two, it was 127 against 94 of 219. This was looked at after the result.
+- The data isn't quite unused. We had scored once what memories find on it, and chose no setting from that.
+
+**Check by hand:** Claude read 100 of the 751 judgements and disagreed with 3, all borderline. Nothing was interrupted, and no answer was without a clear verdict.
+
+**Scores for every question:** `raw/longmemeval.csv`, SHA-256 `d1bf563c0f4e389586c0eea12c416b41c30bf57007c9d6d9afdd86ac56d79b8a`. It isn't in the repository yet.
