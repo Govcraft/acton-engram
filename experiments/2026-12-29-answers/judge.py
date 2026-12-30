@@ -147,17 +147,26 @@ def main():
               f"{100 * rows[answerable, 7].mean():5.1f}%  words {100 * rows[answerable, 6].mean():5.1f}  "
               f"wrong {100 * rows[:, 5].mean():5.1f}%  {100 * rows[~answerable, 5].mean():5.1f}%  "
               f"tokens {rows[:, 3].mean():4.0f}")
-    print(f"\nchanges from {MAIN} at the same budget")
-    for name, rows in scores.items():
-        # With the same budget, and with as much forgotten.
-        ending = re.search(r"(-keep\d+)?-\d+$", name)
-        other = scores.get(MAIN + ending.group()) if ending else None
-        if other is None or name.startswith(MAIN):
-            continue
-        right = difference(rows[answerable, 4], other[answerable, 4], groups[answerable])
-        wrong = difference(rows[:, 5], other[:, 5], groups)
+
+    def compare(name, base):
+        new, old = scores[name], scores[base]
+        right = difference(new[answerable, 4], old[answerable, 4], groups[answerable])
+        wrong = difference(new[:, 5], old[:, 5], groups)
         print(f"{name:32} right {right[0]:+.1f} [{right[1]:+.1f}, {right[2]:+.1f}]  "
               f"wrong {wrong[0]:+.1f} [{wrong[1]:+.1f}, {wrong[2]:+.1f}]")
+
+    # With the same budget, and with as much forgotten.
+    endings = {name: found.group() for name in scores if (found := re.search(r"(-keep\d+)?-\d+$", name))}
+    for base in (MAIN, "pieces"):
+        print(f"\nchanges from {base} at the same budget")
+        for name, ending in endings.items():
+            if base + ending in scores and not name.startswith((MAIN, base)):
+                compare(name, base + ending)
+    print(f"\nchanges from {MAIN} that forgot nothing")
+    for name, ending in endings.items():
+        everything = f"{MAIN}-{ending.rsplit('-', 1)[-1]}"
+        if "-keep" in ending and everything in scores and not name.startswith(MAIN):
+            compare(name, everything)
 
 
 if __name__ == "__main__":
