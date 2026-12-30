@@ -1,5 +1,7 @@
 # Forgetting pieces or whole messages
 
+[Result](result.md)
+
 **This is exploration on LoCoMo's three tuning conversations. It proves nothing, and chooses how to forget in a later test.** Written on 2026-12-30, before any answer of this run.
 
 ## Question
