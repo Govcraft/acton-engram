@@ -1,6 +1,6 @@
 # Does forgetting piece by piece keep more correct answers?
 
-**Draft, 2026-12-30.** It becomes final when the [second forgetting run](../2026-12-30-forgetting/result.md#second-run-planned-before-its-answers) is in, before any question of BEAM is answered.
+**Final, 2026-12-30, before any question of BEAM was answered.** The [second forgetting run](../2026-12-30-forgetting/result.md#result-of-the-second-run) chose the rule for what goes first.
 
 ## Question
 
@@ -34,7 +34,7 @@ What has the most common words goes first, counted in the conversation itself, b
 
 - The same at 120 tokens.
 - The same with nothing forgotten, which repeats [the last test](../2026-12-29-answers/result.md).
-- The crate minus plain pieces, with as much forgotten. It shows what the crate adds to storing small pieces.
+- The crate minus plain pieces, with as much forgotten. It shows what the crate adds to storing small pieces. On the tuning conversations, it added nothing at 300 tokens and gave 3.2 points more wrong answers [0.4, 6.5].
 - The crate with half kept minus whole messages with everything kept. We saw that comparison only after the scores last time.
 
 Everything is reported whatever it shows. We check 100 judgements by hand, without knowing the versions.

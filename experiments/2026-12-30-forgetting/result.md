@@ -37,3 +37,24 @@ An agent has its own conversation at hand and no other, so the last one is what 
 
 1. Whole messages, pieces and the crate, with word counts **from the conversation itself**. If the crate still gives more right answers than whole messages, this is the rule for the test on unused conversations. If it doesn't, we need another rule first.
 2. Whole messages and the crate with what goes chosen **by chance**. It shows whether it matters what goes, or only how small the pieces are.
+
+## Result of the second run
+
+Run on 2026-12-30 at commit `827c4a2`. Half of the tokens kept, 497 questions.
+
+| What goes first | Version | Right, 300 tokens | Wrong | Right, 120 tokens | Wrong |
+|---|---|---|---|---|---|
+| The commonest words, by the conversation itself | Whole messages | 40.3% | 10.7% | 30.9% | 10.1% |
+| | Pieces | 49.9% | 8.9% | 39.0% | 10.7% |
+| | **The crate** | 49.6% | 12.1% | 42.9% | 10.7% |
+| Chance | Whole messages | 27.8% | 9.7% | 21.6% | 9.5% |
+| | The crate | 26.5% | 10.9% | 21.8% | 8.2% |
+
+1. **The crate still gives more right answers than whole messages:** +9.4 points [2.5, 14.7] at 300 tokens and +11.9 [6.1, 18.9] at 120. So this is the rule for the test on unused conversations. Wrong answers were +1.4 [−2.8, 5.7] and +0.6 [−2.8, 4.2].
+2. **It matters what goes.** With the commonest words first, the crate gave 23.1 [11.5, 31.8] and 21.0 [15.6, 26.5] points more right answers than by chance. By chance, it was no better than whole messages: −1.3 [−7.2, 7.0] and +0.3 [−5.9, 8.6].
+
+So forgetting piece by piece helps because a memory can then choose better what to keep.
+
+**A warning about the crate:** plain search over the same pieces gave as many right answers at 300 tokens (−0.3 [−4.8, 3.5]), and the crate gave 3.2 points more wrong ones [0.4, 6.5]. That is one of several comparisons we looked at, so it may be chance. The first run pointed the same way, with +1.8 [−1.0, 5.0]. The test on unused conversations compares them too.
+
+Every one of the 1,110 different answers got a clear verdict. Claude read 50 without knowing the versions and disagreed with 3. Scores for every question are in `raw/forgetting-tuning-2.csv`, SHA-256 `f44542e480c1d968850dbf57e159ed4463fc5e5dfad2474ade8730df51d62fdd`, which isn't in the repository yet.
