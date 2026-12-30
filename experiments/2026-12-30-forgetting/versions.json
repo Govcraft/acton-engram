@@ -17,7 +17,7 @@
   },
   "crate-keep50": {
    "unit": "pieces-of-messages",
-   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.5 passed_on=1",
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.5 passed_on=0.75",
    "keep": 50
   },
   "whole-messages-keep25": {
@@ -32,7 +32,7 @@
   },
   "crate-keep25": {
    "unit": "pieces-of-messages",
-   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.5 passed_on=1",
+   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.5 passed_on=0.75",
    "keep": 25
   }
  }
