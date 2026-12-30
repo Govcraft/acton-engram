@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["numpy==2.6.0"]
+# dependencies = ["numpy==2.6.0", "pyarrow==27.0.0"]
 # ///
 """Judges the answers of answers.py with a second model, and scores the versions.
 
