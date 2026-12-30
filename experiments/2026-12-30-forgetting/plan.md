@@ -33,7 +33,7 @@ This count favours the rule a little: it looks for an answer's words, and those 
 
 - The [answer scripts](../2026-12-29-answers), models and prompts of the last test, with the versions of [`versions.json`](versions.json) and shorter dates: whole messages, plain search over pieces, and the crate, each with 50% and 25% of the tokens kept. 497 questions, at 300 and 120 tokens.
 - The crate's cue for a message stays that of the whole message when some of its pieces are gone. Every version gives up a message completely when nothing of it is left.
-- The crate finishes messages here (`passed_on=1`), unless [the run before](../2026-12-30-finishing/plan.md) chooses otherwise. That would be changed here before this run.
+- The crate passes on 0.75 of a detail's waking to the rest of its message, as [the run before](../2026-12-30-finishing/result.md) chose. This said 1 until that result. It was changed after whole messages and pieces had started, and before any answer of the crate.
 - We look at right answers and wrong ones, against whole messages with as much forgotten. **More wrong answers would matter most here:** a model that fills gaps in what is left would be inventing.
 
 A gain here has to be repeated, planned first, on conversations we have never used.
