@@ -8,6 +8,7 @@ import hashlib
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "embedding_models"))
@@ -28,6 +29,14 @@ def load(path, part):
     if part == "longmemeval":
         return [longmemeval(one) for one in raw if one["question_type"] not in LEFT_OUT]
     return [locomo(one) for one in {"tuning": raw[:3], "test": raw[3:]}[part]]
+
+
+def day_of(when):
+    """The day of a date and time, in fewer tokens: "1:56 pm on 8 May, 2023" is "8 May 2023"."""
+    if " on " in when:
+        return when.split(" on ")[1].replace(",", "")
+    day = datetime.strptime(when.split(" (")[0], "%Y/%m/%d")
+    return f"{day.day} {day:%B %Y}"
 
 
 def locomo(sample):
