@@ -424,6 +424,12 @@ impl Memory {
     /// the most common words went first. A caller gets that by giving a detail a
     /// higher viscosity, the rarer its words are.
     ///
+    /// Two things matter for that. Every word looks less rare while little has
+    /// been said, so divide the rarity of a new detail by the mean of those
+    /// before it. And let details fade slowly, over at least eight times as many
+    /// tokens of conversation as there is room for. With faster fading, age
+    /// decides what goes, and most of the advantage is lost.
+    ///
     /// # Errors
     ///
     /// Returns [`MemoryError::TimeWentBack`] or

@@ -72,3 +72,29 @@ The crate can now make room (`Memory::make_room`): the detail that would become 
 By rarity alone, it is 76.6%. So age must count for little: either details fade slowly compared with the length of what is remembered, or viscosity rises steeply with rarity. With a short life, the memory mostly drops what is oldest, and most of the advantage is lost.
 
 LoCoMo asks about all parts of a conversation alike. Where people mostly ask about recent things, age may deserve more weight. This count can't show that.
+
+## Forgetting during the conversation
+
+Everything above forgot once, after the conversation, and knew by then how rare each word was. A real memory has to choose while the conversation goes on. [`during.py`](during.py) imitates that without a model, on the same three conversations (exploration again). The memory has room for a share of all tokens. After each message, the piece or message with the most common words goes until the rest fits. This is how often the words of an answer survive:
+
+| Room | Kept as | Rarity from the finished conversation | Counted again whenever something goes | Counted once, when stored | Counted once, and divided by the mean so far |
+|---|---|---|---|---|---|
+| 50% | Whole messages | 68.9% | 68.9% | 59.5% | 67.6% |
+| 50% | Pieces | 76.6% | 76.6% | 70.9% | 78.9% |
+| 25% | Whole messages | 43.5% | 42.8% | 36.5% | 41.1% |
+| 25% | Pieces | 50.5% | 50.5% | 46.8% | 48.2% |
+
+- **Choosing during the conversation costs nothing** if rarity is counted again each time.
+- **Counting it once costs 4 to 9 points**, because every word looks less rare while little has been said, so what is old goes too early. Dividing by the mean so far repairs most of that. A viscosity is set once, so this is the way to set it.
+- **Pieces stay ahead of whole messages** in every column, by 7 to 11 points.
+
+`Memory::make_room` also looks at age. With `viscosity = (rarity ÷ mean so far)²`, it depends on how long an unused detail of average rarity lasts, here in tokens of conversation as a multiple of the room:
+
+| Room | Kept as | 1 | 2 | 4 | 8 | 16 | 64 |
+|---|---|---|---|---|---|---|---|
+| 50% | Whole messages | 48.8% | 53.2% | 64.5% | 66.9% | 67.9% | 67.9% |
+| 50% | Pieces | 55.9% | 63.9% | 75.3% | 78.9% | 78.3% | 79.3% |
+| 25% | Whole messages | 29.1% | 31.1% | 31.1% | 35.5% | 40.8% | 40.8% |
+| 25% | Pieces | 30.4% | 34.4% | 42.1% | 44.1% | 46.2% | 48.2% |
+
+So a memory with a size should fade slowly, over 8 to 16 times its room or more, and let the size decide. The script imitates the crate's rule. The crate itself hasn't been run this way yet, and nobody used a detail in between, which would make it last longer.
