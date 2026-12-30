@@ -40,6 +40,7 @@ impl MemoryActor {
             on(actor, &home, Keeper::form);
             on(actor, &home, Keeper::weigh_situation);
             on(actor, &home, Keeper::forget);
+            on(actor, &home, Keeper::make_room);
             on(actor, &home, Keeper::advance);
             // A supervisor starts the next actor after this, and that one needs
             // the journal to be closed.
