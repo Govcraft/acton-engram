@@ -33,6 +33,8 @@ Right and incomplete are shares of the questions that have an answer. Wrong is t
 
 **The tuning conversations promised more than the test held.** There the same version led by 4.7 points at 300 tokens, and by 7.3 in the short check with the final prompts.
 
+[Why the gain disappears at 300 tokens](why.md) is explored separately.
+
 ### How it ran
 
 - **Answers:** Gemma 4 26B-A4B (`gemma-4-26B-A4B-it-UD-Q4_K_M.gguf`, SHA-256 `f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f`) on llama-server 1.1.1-dev, whose commit is unknown, with thinking off. The server also had a writing adapter loaded at strength 0, and a chat template of its own (`f569559d8868b12e484924833f021d644f0c26445d759437df62a5b9b174d3a2`).
