@@ -9,13 +9,16 @@ usage: uv run answers.py <data file> <harrier.gguf> <work folder> <engram-replay
 
 The parts are tuning and test, of LoCoMo, and longmemeval. Tuning goes first.
 Embeds the texts once, then plays every version of versions.json at every budget.
+ANSWERS_VERSIONS can name another file of versions, for a later experiment.
 The answering server has to be running already, with the answering model. Answers
 are kept, so it can be stopped and started again. LoCoMo's licence forbids
 commercial use, so the work folder must stay out of the repository.
 """
+import collections
 import hashlib
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -29,7 +32,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "2026-12-28-associations")]
 import associations as first  # noqa: E402
-from data import load  # noqa: E402
+from data import day_of, load  # noqa: E402
 from pieces import pieces  # noqa: E402
 
 HARRIER = next(one for one in first.models.MODELS if one.name == "harrier-0.6b")
@@ -211,9 +214,14 @@ def play(conversations, path, settings, budget, program, model, rarity, out):
 def ask(one, number, place, question, places, model):
     shown = one.shown(places)
     prompt = PROMPT.format(people=one.people, memory=shown, question=question["asked"])
+    needed = collections.defaultdict(set)
+    for needs in one.evidence(question):
+        needed[one.stored[needs][0]].add(needs)
+    messages = {"needed": len(needed), "started": sum(bool(some & places) for some in needed.values()),
+                "complete": sum(some <= places for some in needed.values())}
     return {"conversation": number, "question": place, "kind": question["kind"], "unanswerable": question["unanswerable"],
             "tokens": model.tokens(shown) if places else 0, "evidence": len(one.evidence(question)),
-            "found": len(places & one.evidence(question)), "answer": model.answer(prompt)}
+            "found": len(places & one.evidence(question)), **messages, "answer": model.answer(prompt)}
 
 
 def fixed(conversations, choose, model, out):
@@ -228,7 +236,10 @@ def main():
     program, server, url, part = sys.argv[4:8]
     work.mkdir(parents=True, exist_ok=True)
     chosen = load(data, part)
-    file = json.loads((HERE / "versions.json").read_text())
+    file = json.loads(Path(os.environ.get("ANSWERS_VERSIONS", HERE / "versions.json")).read_text())
+    if file.get("short_dates"):
+        for one in chosen:
+            one["turns"] = [(name, day_of(when), *rest) for name, when, *rest in one["turns"]]
     model = Model(url, work / "answers.jsonl")
     assert hashlib.sha256(harrier.read_bytes()).hexdigest() == HARRIER.sha256, "another model"
     known = first.models.Vectors(work / "harrier.npz")
