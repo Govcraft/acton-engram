@@ -27,7 +27,7 @@ Right and incomplete are shares of the questions that have an answer. Wrong is t
 
 - **Small pieces alone do worse than whole messages**, by 6.1 points [2.0, 10.4].
 - **The links between a message's pieces make up for it.** Without them the crate is 5.9 points behind whole messages [2.2, 9.7]. With them it is level.
-- **Learning from use adds nothing here** (44.4% against 43.9%). The questions come in no real person's order, so we expected that.
+- **Learning from use adds nothing here** (44.4% against 43.9%). LoCoMo's questions don't come in a real person's order, so this says little about learning in real use.
 
 **On questions without an answer** the crate replies anyway for 15.3%, and whole messages for 11.7%, at 300 tokens. We planned no range for this difference.
 
