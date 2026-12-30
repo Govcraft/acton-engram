@@ -61,6 +61,9 @@ pub enum Kind {
         learned: f64,
         /// How much a new detail matters for the message that it formed after.
         formed: f64,
+        /// The most tokens that all the words may cost together, as a share of
+        /// what the details of the whole conversation cost.
+        room: Option<f64>,
     },
     /// The same associations in a graph that never fades.
     Graph {
@@ -152,6 +155,7 @@ fn read(text: &str) -> Option<Version> {
             ),
             learned: settings.take("learned").unwrap_or(0.0),
             formed: settings.take("formed").unwrap_or(0.0),
+            room: settings.take("room"),
         },
         _ => return None,
     };

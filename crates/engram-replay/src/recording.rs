@@ -42,12 +42,14 @@ pub struct Step {
 }
 
 /// A stored text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Piece {
     /// What it costs to show.
     pub tokens: u32,
     /// Which text it is.
     pub text: usize,
+    /// How slowly it fades, compared with others.
+    pub viscosity: f64,
 }
 
 /// The error for a recording that doesn't have the expected form.
@@ -132,6 +134,11 @@ impl Recording {
                 let fresh = (place.parse().ok()?, self.piece(tokens, text)?);
                 self.last()?.fresh.push(fresh);
             }
+            ["F", place, tokens, text, viscosity] => {
+                let mut piece = self.piece(tokens, text)?;
+                piece.viscosity = viscosity.parse().ok()?;
+                self.last()?.fresh.push((place.parse().ok()?, piece));
+            }
             _ => return None,
         }
         Some(())
@@ -166,6 +173,7 @@ impl Recording {
         Some(Piece {
             tokens: tokens.parse().ok()?,
             text: self.text(text)?,
+            viscosity: 1.0,
         })
     }
 

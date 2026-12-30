@@ -186,3 +186,28 @@ fn whoever_answers_says_what_was_used_and_can_ask_for_less() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn memory_with_a_size_keeps_the_most_viscous_details() -> TestResult {
+    // Two details of 6 tokens. With room for half of that, one of them goes, and
+    // a question about health finds out which.
+    let steps =
+        |older: &str| format!("S 0 0\nG 0 1\nF 7 6 2{older}\nS 1 0\nG 0 1\nF 8 6 3\nQ 2\nN 7 0 2");
+    let half = "engram free_gists=1 trace_fade=100 room=0.5";
+    for (version, older, found, held) in [
+        ("engram", "", 1, 2),
+        (half, "", 0, 1),
+        (half, " 2", 1, 1),
+        ("plain", " 2", 1, 2),
+    ] {
+        let [waking] = wakings(&steps(older), version, 100)?[..] else {
+            return Err("expected one waking".into());
+        };
+        assert_eq!(
+            (waking.found, waking.held),
+            (found, held),
+            "{version}{older}"
+        );
+    }
+    Ok(())
+}

@@ -21,7 +21,6 @@ viscosity of share^2. A detail with a viscosity of 1 that nobody uses lasts for
 as many tokens of conversation as that many times the room.
 """
 import collections
-import math
 import statistics
 import sys
 from pathlib import Path
@@ -30,20 +29,6 @@ from count import COMMON, answers
 
 RULES = ("after", "now", "formed", "share")
 ROOMS = (1, 2, 4, 8, 16, 64)
-
-
-class Words:
-    """How many texts had each word, so far."""
-
-    def __init__(self):
-        self.texts, self.having = 0, collections.Counter()
-
-    def add(self, stems):
-        self.texts += 1
-        self.having.update(set(stems))
-
-    def rare(self, stems):
-        return sum(math.log(1 + self.texts / self.having[s]) for s in stems) / max(1, len(stems))
 
 
 def left(one, unit, model, share, rule):
@@ -58,7 +43,7 @@ def left(one, unit, model, share, rule):
     places = collections.defaultdict(list)
     for place, (message, _, _) in enumerate(memory.stored):
         places[message].append(place)
-    room, words, value, seen, kept, cost, told_so_far = share * sum(costs), Words(), {}, [], set(), 0, 0
+    room, words, value, seen, kept, cost, told_so_far = share * sum(costs), answers.Words(), {}, [], set(), 0, 0
     if rule == "after":
         for message in told:
             for some in told[message]:
