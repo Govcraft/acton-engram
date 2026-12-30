@@ -158,6 +158,10 @@ impl Digest {
                 self.text("too faint");
                 self.number(at.as_f64().to_bits());
             }
+            FadeReason::NoRoom { at } => {
+                self.text("no room");
+                self.number(at.as_f64().to_bits());
+            }
             other => self.text(format_args!("{other:?}")),
         }
     }

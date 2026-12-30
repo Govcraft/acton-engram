@@ -98,6 +98,7 @@ impl State {
                 weight,
             } => drop(self.weigh_situation(now, &trace, &situation, weight)),
             Command::Forget { id } => drop(self.forget(now, &id)),
+            Command::MakeRoom { room } => drop(self.make_room(now, room)),
             Command::Advance => drop(self.advance(now)),
         }
     }
@@ -189,6 +190,13 @@ impl State {
     pub fn forget(&mut self, now: Now, id: &EngramId) -> Result<Changes, Refused> {
         self.latest = Some(now);
         let result = self.memory.forget(now, id).map_err(Refused::from);
+        self.digest.add_changes(result.as_ref());
+        result
+    }
+
+    pub fn make_room(&mut self, now: Now, room: TokenCount) -> Result<Changes, Refused> {
+        self.latest = Some(now);
+        let result = self.memory.make_room(now, room).map_err(Refused::from);
         self.digest.add_changes(result.as_ref());
         result
     }

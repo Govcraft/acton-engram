@@ -407,6 +407,40 @@ impl Memory {
         Ok(self.store.fade(before, now))
     }
 
+    /// Carries out the fading up to `now`, and then forgets more until the words
+    /// that are left cost no more than `room`.
+    ///
+    /// Details go one by one, the one that would become too faint first before
+    /// the others. That depends on how long ago it was formed or used, and on its
+    /// [viscosity](crate::Viscosity). A silent detail keeps its cues, as after any
+    /// fading. A gist goes after the last of its details, and its engram ends with
+    /// it. Nothing here looks at how much a detail costs, so a long one can go
+    /// where a short one would have been enough.
+    ///
+    /// **What goes matters more than how much.** With equal viscosities, the
+    /// oldest details that nobody used go first. In our tests with a model, a
+    /// memory that dropped half of its words at random answered no better in small
+    /// pieces than in whole messages. It answered much better when the pieces with
+    /// the most common words went first. A caller gets that by giving a detail a
+    /// higher viscosity, the rarer its words are.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MemoryError::TimeWentBack`] or
+    /// [`MemoryError::ActivityWentBack`] if either clock went back.
+    pub fn make_room(&mut self, now: Now, room: TokenCount) -> Result<Vec<Change>, MemoryError> {
+        let mut changes = self.fade(now)?;
+        changes.extend(self.store.make_room(now.activity, room));
+        Ok(changes)
+    }
+
+    /// Returns what all the words cost together as of the last change, gists
+    /// included.
+    #[must_use]
+    pub fn tokens(&self) -> TokenCount {
+        self.store.tokens()
+    }
+
     /// Returns the next end date, or `None` if no detail with words has one.
     ///
     /// A caller that wants to act on it can sleep until then.

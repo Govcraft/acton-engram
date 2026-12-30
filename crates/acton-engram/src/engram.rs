@@ -344,6 +344,21 @@ impl Engram {
         }
     }
 
+    /// Lists the traces that have words as of the last change, in the order of
+    /// their numbers, with what they cost and when they become too faint. The
+    /// gist lasts at least as long as every detail.
+    pub fn lasting(&self) -> impl Iterator<Item = (TraceNumber, TokenCount, Activity)> {
+        let details = || {
+            numbered(&self.details)
+                .filter_map(|(number, detail)| Some((number, detail.dormant()?)))
+                .map(|(number, trace)| (number, trace.tokens, trace.vitality.faint_at()))
+        };
+        let longest = details()
+            .map(|(_, _, faint_at)| faint_at)
+            .fold(self.gist.vitality.faint_at(), Activity::max);
+        core::iter::once((TraceNumber::GIST, self.gist.tokens, longest)).chain(details())
+    }
+
     /// Lists the traces that have words as of the last change.
     pub fn numbers(&self) -> impl Iterator<Item = TraceNumber> {
         let details = numbered(&self.details)

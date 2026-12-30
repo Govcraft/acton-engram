@@ -58,3 +58,17 @@ So forgetting piece by piece helps because a memory can then choose better what 
 **A warning about the crate:** plain search over the same pieces gave as many right answers at 300 tokens (−0.3 [−4.8, 3.5]), and the crate gave 3.2 points more wrong ones [0.4, 6.5]. That is one of several comparisons we looked at, so it may be chance. The first run pointed the same way, with +1.8 [−1.0, 5.0]. The test on unused conversations compares them too.
 
 Every one of the 1,110 different answers got a clear verdict. Claude read 50 without knowing the versions and disagreed with 3. Scores for every question are in `raw/forgetting-tuning-2.csv`, SHA-256 `f44542e480c1d968850dbf57e159ed4463fc5e5dfad2474ade8730df51d62fdd`, which isn't in the repository yet.
+
+## How a memory can use this rule
+
+The crate can now make room (`Memory::make_room`): the detail that would become too faint first goes first. That depends on age as well as on viscosity, and the tests above left age out. So we counted, without a model, how often the words of an answer survive when half of the tokens go, with `viscosity = (rarity ÷ mean rarity)^power`. This is exploration on the same three conversations. A life of 1 means that a detail of average rarity lasts as long as the whole conversation. [`ageing.py`](ageing.py) makes the table.
+
+| Life | 0.5 | 1 | 2 | 4 | 16 |
+|---|---|---|---|---|---|
+| Power 1 | 51.8% | 55.9% | 65.6% | 71.9% | 76.9% |
+| Power 2 | 55.2% | 64.2% | 71.9% | 76.6% | 76.3% |
+| Power 4 | 65.9% | 72.2% | 76.6% | 76.9% | 76.3% |
+
+By rarity alone, it is 76.6%. So age must count for little: either details fade slowly compared with the length of what is remembered, or viscosity rises steeply with rarity. With a short life, the memory mostly drops what is oldest, and most of the advantage is lost.
+
+LoCoMo asks about all parts of a conversation alike. Where people mostly ask about recent things, age may deserve more weight. This count can't show that.

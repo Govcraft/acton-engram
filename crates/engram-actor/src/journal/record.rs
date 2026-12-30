@@ -26,7 +26,7 @@ use crate::types::Ticket;
 /// The number that the first line begins with. Change it when a journal written
 /// by this version can't be read by the last one, or when the same calls lead to
 /// something else.
-const FORMAT: u32 = 10;
+const FORMAT: u32 = 11;
 
 /// Stands in for words that were removed. Nothing ever shows it, because only
 /// words that no waking can bring back are removed.
@@ -364,6 +364,9 @@ enum CallRecord {
     Forget {
         id: String,
     },
+    MakeRoom {
+        room: u32,
+    },
     Advance,
 }
 
@@ -472,6 +475,9 @@ impl From<&Command> for CallRecord {
             Command::Forget { id } => Self::Forget {
                 id: id.as_str().to_owned(),
             },
+            Command::MakeRoom { room } => Self::MakeRoom {
+                room: room.as_u32(),
+            },
             Command::Advance => Self::Advance,
         }
     }
@@ -529,6 +535,9 @@ impl CallRecord {
             }
             Self::Forget { id } => Command::Forget {
                 id: EngramId::parse(id).map_err(bad)?,
+            },
+            Self::MakeRoom { room } => Command::MakeRoom {
+                room: TokenCount::new(*room),
             },
             Self::Advance => Command::Advance,
         })
@@ -853,6 +862,9 @@ mod tests {
                 }
             ),
             engram_id().prop_map(|id| Command::Forget { id }),
+            any::<u32>().prop_map(|room| Command::MakeRoom {
+                room: TokenCount::new(room),
+            }),
             Just(Command::Advance),
         ]
     }
@@ -885,12 +897,12 @@ mod tests {
     fn journal_from_a_newer_version_is_not_guessed_at() -> Result<(), Box<dyn Error>> {
         let recorded = include_str!("../../tests/recorded/every-call.jsonl");
         let header = recorded.lines().next().unwrap_or_default();
-        let newer = header.replace("\"format\":10", "\"format\":11");
+        let newer = header.replace("\"format\":11", "\"format\":12");
         let read = serde_json::from_str::<HeaderRecord>(&newer)?.read();
         assert_eq!(
             read.err(),
             Some(BadRecord(
-                "it has format 11, and this version reads format 10".to_owned()
+                "it has format 12, and this version reads format 11".to_owned()
             ))
         );
         Ok(())

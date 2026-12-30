@@ -6,7 +6,8 @@ use acton_engram::{
 use acton_reactive::prelude::*;
 use acton_test::prelude::acton_test;
 use engram_actor::{
-    Advance, Forget, Form, JournalError, Refused, Settings, Settle, Wake, WeighSituation, replay,
+    Advance, Forget, Form, JournalError, MakeRoom, Refused, Settings, Settle, Wake, WeighSituation,
+    replay,
 };
 
 use crate::common::{
@@ -151,6 +152,9 @@ async fn everything(place: &Place) -> TestResult {
     place.clock.set(START + 10_000);
     tell(&actor, Advance { by: Activity::NONE }).await?;
     let third = tell(&actor, Form::new(dinner()?)?).await?.id;
+    let room = TokenCount::new(24);
+    let made = tell(&actor, MakeRoom { room }).await?;
+    assert_eq!(made.len(), 1, "one detail goes: {made:?}");
     tell(&actor, Forget { id: second }).await?;
     assert_eq!(tell(&actor, booking()?).await?.engrams[0].id, third);
     Ok(app.shutdown_all().await?)
@@ -173,7 +177,7 @@ async fn journal_recorded_on_another_machine_is_written_and_read_the_same() -> T
         let written = format!("{}/{name}.jsonl", env!("CARGO_TARGET_TMPDIR"));
         fs::write(&written, place.journal()?)?;
         assert!(place.journal()? == recorded, "compare it with {written}");
-        assert_eq!(replay(&written)?.traces().count(), 3);
+        assert_eq!(replay(&written)?.traces().count(), 2);
     }
     Ok(())
 }
@@ -213,7 +217,7 @@ async fn journal_from_an_older_version_is_refused_for_its_number() -> TestResult
     let place = Place::new(settings(8)?)?;
     everything(&place).await?;
     let journal = place.journal()?;
-    let mut older = journal.replacen(r#""format":10"#, r#""format":9"#, 1);
+    let mut older = journal.replacen(r#""format":11"#, r#""format":10"#, 1);
     let start = older.find(r#","rivals":{"#).ok_or("no rivals")?;
     let end = older[start..].find('}').ok_or("no end")? + start + 1;
     older.replace_range(start..end, "");
@@ -224,7 +228,7 @@ async fn journal_from_an_older_version_is_refused_for_its_number() -> TestResult
     };
     let error = error.to_string();
     assert!(
-        error.contains("it has format 9, and this version reads format 10"),
+        error.contains("it has format 10, and this version reads format 11"),
         "{error}"
     );
     Ok(())

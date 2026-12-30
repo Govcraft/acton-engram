@@ -25,5 +25,8 @@ pub enum Command {
     Forget {
         id: EngramId,
     },
+    MakeRoom {
+        room: TokenCount,
+    },
     Advance,
 }

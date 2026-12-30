@@ -61,6 +61,7 @@ Age goes up by `activity ÷ (fade activity × viscosity)`. On a curve of 1, a tr
 - **A missed chance** makes a trace weaker when it woke and a check shows that the answer didn't depend on it. The rules can turn this off, and so far they should.
 - **The floor** is where a detail falls silent. The engram ends once its details are silent and its gist is too faint.
 - **An end date** silences a detail that stops being true, however strong it is.
+- **Making room** gives a memory a size. When its words cost more than that, the detail that would become too faint first goes first. What goes matters: give a detail a higher viscosity the rarer its words are, because by chance alone small pieces keep no more answers than whole messages ([the test](experiments/2026-12-30-forgetting/result.md)).
 
 ## Run the checks
 

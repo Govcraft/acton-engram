@@ -14,7 +14,7 @@ use crate::settled::Used;
 use crate::situations::{SituationNumber, Situations};
 use crate::types::{
     Activity, Credit, Embedding, EngramId, MissedChance, Pair, Probability, Strength, Time,
-    TraceId, TraceNumber, Viscosity,
+    TokenCount, TraceId, TraceNumber, Viscosity,
 };
 use crate::vitality::{Moved, Vitality};
 
@@ -323,11 +323,60 @@ impl Store {
                 // Time is taken to pass before activity goes up.
                 let reached = match reason {
                     FadeReason::EndDate { .. } => before,
-                    FadeReason::TooFaint { at } => at,
+                    FadeReason::TooFaint { at } | FadeReason::NoRoom { at } => at,
                 };
                 self.carry_out(reason, reached, what)
             })
             .collect()
+    }
+
+    /// Counts the tokens of every trace that has words as of the last change.
+    pub fn tokens(&self) -> TokenCount {
+        self.engrams
+            .values()
+            .flat_map(Engram::lasting)
+            .fold(TokenCount::ZERO, |total, (_, tokens, _)| {
+                total.saturating_add(tokens)
+            })
+    }
+
+    /// Takes words away until what is left costs no more than `room`. The trace
+    /// that would become too faint first goes first, and a gist goes after the
+    /// last of its details.
+    pub fn make_room(&mut self, now: Activity, room: TokenCount) -> Vec<Change> {
+        let mut weakest: Vec<_> = self
+            .engrams
+            .iter()
+            .flat_map(|(id, engram)| {
+                engram.lasting().map(move |(number, tokens, faint_at)| {
+                    let gist = number == TraceNumber::GIST;
+                    (faint_at, gist, TraceId::new(id.clone(), number), tokens)
+                })
+            })
+            .collect();
+        weakest.sort_unstable();
+        // Counted in a wider type, because the total can be more than a count holds.
+        let mut left: u64 = weakest
+            .iter()
+            .map(|(_, _, _, tokens)| u64::from(tokens.as_u32()))
+            .sum();
+        let mut changes = Vec::new();
+        for (_, gist, trace, tokens) in weakest {
+            if left <= u64::from(room.as_u32()) {
+                break;
+            }
+            left -= u64::from(tokens.as_u32());
+            if gist {
+                let id = trace.engram().clone();
+                self.remove(&id);
+                changes.push(Change::Ended { id });
+            } else if let Some(engram) = self.engrams.get_mut(trace.engram()) {
+                engram.silence(trace.number());
+                let reason = FadeReason::NoRoom { at: now };
+                changes.push(Change::Silenced { trace, reason });
+            }
+        }
+        changes
     }
 
     fn due(&self, now: Now) -> Vec<(FadeReason, Fading)> {

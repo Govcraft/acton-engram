@@ -145,6 +145,23 @@ impl Request for Forget {
     type Response = Result<Changes, Refused>;
 }
 
+/// Makes the memory forget until its words cost no more than this.
+///
+/// Details go one by one, the ones that would become too faint first before the
+/// others, as [`Memory::make_room`](acton_engram::Memory::make_room) describes.
+/// Send it when the memory has grown past the size that you allow it, for
+/// example after forming an engram. As with other fading, the words can stay in
+/// the journal for a while.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MakeRoom {
+    /// What the words may cost together, gists included.
+    pub room: TokenCount,
+}
+
+impl Request for MakeRoom {
+    type Response = Result<Changes, Refused>;
+}
+
 /// Says that more has happened, and carries out the fading up to now.
 ///
 /// The actor keeps the total, because several agents can share a memory. Report

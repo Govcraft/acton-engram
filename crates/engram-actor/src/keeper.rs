@@ -4,7 +4,7 @@ use crate::command::Command;
 use crate::error::Refused;
 use crate::home::Home;
 use crate::journal::Journal;
-use crate::messages::{Advance, Forget, Form, Settle, Wake, WeighSituation};
+use crate::messages::{Advance, Forget, Form, MakeRoom, Settle, Wake, WeighSituation};
 use crate::replies::{Awake, Changes, Formed, Settlement};
 use crate::state::State;
 use crate::types::Ticket;
@@ -97,6 +97,12 @@ impl Keeper {
         let changes = self.state.forget(now, &message.id)?;
         self.journal.forget(self.home.settings(), &self.state)?;
         Ok(changes)
+    }
+
+    pub fn make_room(&mut self, message: &MakeRoom) -> Result<Changes, Refused> {
+        let now = self.now(Activity::NONE);
+        self.save(now, &Command::MakeRoom { room: message.room })?;
+        self.state.make_room(now, message.room)
     }
 
     pub fn advance(&mut self, message: &Advance) -> Result<Changes, Refused> {
