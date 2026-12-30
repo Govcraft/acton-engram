@@ -20,6 +20,7 @@ import hashlib
 import json
 import math
 import os
+import random
 import re
 import subprocess
 import sys
@@ -63,6 +64,13 @@ class Conversation:
             self.stored += [(len(self.messages), number, part) for number, part in enumerate(parts)]
             self.messages.append((when, speaker, len(parts)))
         self.kept = set(range(len(self.stored)))
+
+    def own_rarity(self):
+        """How rare each word is in this conversation alone, whatever the unit."""
+        whole = collections.defaultdict(list)
+        for message, _, text in self.stored:
+            whole[message].append(text)
+        return first.rare_stems(first.stemmed([part for some in whole.values() for part in pieces(" ".join(some))]))
 
     def forget(self, keep, model, rarity, rare=None):
         """Keeps this percentage of the tokens. What has the most common words goes first,
@@ -251,6 +259,12 @@ def fixed(conversations, choose, model, out):
     out.write_text("".join(json.dumps(row) + "\n" for row in rows))
 
 
+def forgetting(version):
+    """How a version forgets. `by` is "words", for how rare LoCoMo's tuning conversations make
+    them, "own words", for how rare they are in the same conversation, or "chance"."""
+    return version["unit"], version["keep"], version.get("by", "words")
+
+
 def main():
     data, harrier, work = map(Path, sys.argv[1:4])
     program, server, url, part = sys.argv[4:8]
@@ -285,17 +299,21 @@ def main():
         kept.write_text(json.dumps(first.rare_stems(first.stemmed(told))))
     rarity = json.loads(kept.read_text())
     paths = {unit: record(some, unit, work, part, vectors, model, rarity) for unit, some in units.items()}
-    for unit, keep in sorted({(one["unit"], one["keep"]) for one in file["versions"].values() if "keep" in one}):
-        some = [Conversation(one, "whole" if unit == "whole" else "pieces").forget(keep, model, rarity) for one in chosen]
-        units[unit, keep] = some
-        paths[unit, keep] = record(some, unit, work, f"{part}-keep{keep}", vectors, model, rarity)
+    for unit, keep, by in sorted({forgetting(one) for one in file["versions"].values() if "keep" in one}):
+        some = [Conversation(one, "whole" if unit == "whole" else "pieces") for one in chosen]
+        for number, one in enumerate(some):
+            dice = random.Random(number)
+            one.forget(keep, model, one.own_rarity() if by == "own words" else rarity,
+                       [dice.random() for _ in one.stored] if by == "chance" else None)
+        units[unit, keep, by] = some
+        paths[unit, keep, by] = record(some, unit, work, f"{part}-keep{keep}-{by.replace(' ', '-')}", vectors, model, rarity)
     out = work / part
     out.mkdir(exist_ok=True)
     jobs = [(fixed, units["whole"], lambda one, _: set(), model, out / "nothing.jsonl"),
             (fixed, units["whole"], lambda one, question: one.evidence(question), model, out / "evidence.jsonl")]
     for budget in file["budgets"]:
         for name, version in file["versions"].items():
-            unit = (version["unit"], version["keep"]) if "keep" in version else version["unit"]
+            unit = forgetting(version) if "keep" in version else version["unit"]
             jobs.append((play, units[unit], paths[unit], version["settings"], budget, program, model,
                          rarity, out / f"{name}-{budget}.jsonl"))
     with ThreadPoolExecutor(4) as pool:
