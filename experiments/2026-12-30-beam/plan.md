@@ -1,0 +1,48 @@
+# Does forgetting piece by piece keep more correct answers?
+
+**Draft, 2026-12-30.** It becomes final when the [second forgetting run](../2026-12-30-forgetting/result.md#second-run-planned-before-its-answers) is in, before any question of BEAM is answered.
+
+## Question
+
+Our goal: more correct answers for the same number of tokens than memory that keeps or drops whole facts, without inventing more details. On the tuning conversations, [forgetting pieces kept more answers](../2026-12-30-forgetting/result.md) than forgetting whole messages. Tuning has promised too much before. So this test repeats it, once, on conversations that we have never used.
+
+## Data
+
+[BEAM](https://huggingface.co/datasets/Mohammadta/BEAM), by Tavakoli and others, CC BY-SA 4.0, at revision `3205395e`. Long conversations between a person and an assistant, written by models. We have looked at its structure and counted its messages, and no version has been scored on it.
+
+- **86 of its 90 conversations.** In the other four, the messages' numbers repeat, so the marks don't say which message a question needs.
+- **572 questions about facts** of four kinds: facts that were told, facts that changed, reasoning over several sessions, and times. Questions that need what the assistant said are left out, because only the person's words are stored. So are the kinds that ask for a summary, an order or a style, or that have two conflicting answers.
+- **172 questions whose answer nobody ever said.** Every reply but "the memory doesn't say" is an invention there.
+- A message has 27 words in the median and 71 at the ninth decile. So whole messages fit the budget, which many didn't in LongMemEval.
+
+## Versions
+
+Whole messages, plain search over pieces, and the crate. Each with everything kept, and with half of the tokens kept, at 300 and at 120 tokens. Also the evidence, and nothing. All settings come from LoCoMo's tuning conversations, and none is chosen here.
+
+What has the most common words goes first, counted in the conversation itself, by the same rule for every version. The scripts, prompts, models and shorter dates are those of the runs before.
+
+## Main measure
+
+**With half of the tokens kept, at 300 tokens, the crate minus whole messages:**
+
+1. The share of right answers, on questions that have an answer.
+2. The share of wrong answers, on all questions.
+
+**It counts as a gain** if the 95% range for right answers stays above 0. **It counts as inventing more** if the range for wrong answers stays above 0. If that range contains 0, we give it and say how much more inventing it still allows. The ranges come from drawing conversations again, and then questions within them.
+
+**Second measures**, reported with their ranges and called second:
+
+- The same at 120 tokens.
+- The same with nothing forgotten, which repeats [the last test](../2026-12-29-answers/result.md).
+- The crate minus plain pieces, with as much forgotten. It shows what the crate adds to storing small pieces.
+- The crate with half kept minus whole messages with everything kept. We saw that comparison only after the scores last time.
+
+Everything is reported whatever it shows. We check 100 judgements by hand, without knowing the versions.
+
+## Limits known now
+
+- Models wrote the conversations. Real people repeat themselves and ramble more, and we can't tell which way that moves the result.
+- What goes is chosen once, at the end. In an agent, forgetting happens while the conversation goes on, and use protects what it needs.
+- The answers are longer than LoCoMo's, so more of ours will be incomplete.
+- The crate learns between the questions of a conversation, as on LoCoMo. Their order isn't a real person's, so that says little about learning.
+- One answering model and one judge.
