@@ -9,7 +9,8 @@ usage: uv run answers.py <data file> <harrier.gguf> <work folder> <engram-replay
 
 The parts are tuning and test, of LoCoMo, and longmemeval. Tuning goes first.
 Embeds the texts once, then plays every version of versions.json at every budget.
-ANSWERS_VERSIONS can name another file of versions, for a later experiment.
+ANSWERS_VERSIONS can name another file of versions, for a later experiment. In it,
+`keep` is the percentage of the stored tokens that a version still has when it is asked.
 The answering server has to be running already, with the answering model. Answers
 are kept, so it can be stopped and started again. LoCoMo's licence forbids
 commercial use, so the work folder must stay out of the repository.
@@ -61,6 +62,21 @@ class Conversation:
             parts = pieces(said) if unit == "pieces" else [" ".join(said.split())]
             self.stored += [(len(self.messages), number, part) for number, part in enumerate(parts)]
             self.messages.append((when, speaker, len(parts)))
+        self.kept = set(range(len(self.stored)))
+
+    def forget(self, keep, model, rarity, rare=None):
+        """Keeps this percentage of the tokens. What has the most common words goes first,
+        or what has the lowest value in `rare`."""
+        words = first.stemmed([text for _, _, text in self.stored])
+        unseen = max(rarity.values())
+        rare = rare or [sum(rarity.get(s, unseen) for s in stems) / max(1, len(stems)) for stems in words]
+        costs = [model.tokens(text) for _, _, text in self.stored]
+        left, self.kept = keep / 100 * sum(costs), set()
+        for place in sorted(range(len(costs)), key=lambda place: (-rare[place], place)):
+            if costs[place] <= left:
+                left -= costs[place]
+                self.kept.add(place)
+        return self
 
     def embedded(self, place):
         message, _, text = self.stored[place]
@@ -139,14 +155,18 @@ def record(conversations, unit, work, name, vectors, model, rarity):
             texts.append(text)
         return seen[text]
 
-    for number, one in enumerate(conversations):
-        lines.append(f"U {number}")
+    for which, one in enumerate(conversations):
+        lines.append(f"U {which}")
         last, details = None, 0
-        for place, (message, _, text) in enumerate(one.stored):
+        for place, (message, number, text) in enumerate(one.stored):
+            if place not in one.kept:
+                continue
             details = 1 if message != last else details + 1
             # An engram is a message, or as much of it as an engram can hold.
             if details % MOST_DETAILS == 1:
-                whole = " ".join(part for number, _, part in one.stored[place:place + 1000] if number == message)
+                # The cue is of the whole message, also when some of its words are forgotten.
+                start = place - number if details == 1 else place
+                whole = " ".join(part for other, _, part in one.stored[start:start + 1000] if other == message)
                 gist = whole if unit == "pieces-of-messages" else first.opening(text)
                 gist = row(f"{one.messages[message][1]}: {gist}")
                 lines += ["S 0 0", f"G 1 {gist}"]
@@ -265,13 +285,17 @@ def main():
         kept.write_text(json.dumps(first.rare_stems(first.stemmed(told))))
     rarity = json.loads(kept.read_text())
     paths = {unit: record(some, unit, work, part, vectors, model, rarity) for unit, some in units.items()}
+    for unit, keep in sorted({(one["unit"], one["keep"]) for one in file["versions"].values() if "keep" in one}):
+        some = [Conversation(one, "whole" if unit == "whole" else "pieces").forget(keep, model, rarity) for one in chosen]
+        units[unit, keep] = some
+        paths[unit, keep] = record(some, unit, work, f"{part}-keep{keep}", vectors, model, rarity)
     out = work / part
     out.mkdir(exist_ok=True)
     jobs = [(fixed, units["whole"], lambda one, _: set(), model, out / "nothing.jsonl"),
             (fixed, units["whole"], lambda one, question: one.evidence(question), model, out / "evidence.jsonl")]
     for budget in file["budgets"]:
         for name, version in file["versions"].items():
-            unit = version["unit"]
+            unit = (version["unit"], version["keep"]) if "keep" in version else version["unit"]
             jobs.append((play, units[unit], paths[unit], version["settings"], budget, program, model,
                          rarity, out / f"{name}-{budget}.jsonl"))
     with ThreadPoolExecutor(4) as pool:

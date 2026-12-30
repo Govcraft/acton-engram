@@ -149,7 +149,9 @@ def main():
               f"tokens {rows[:, 3].mean():4.0f}")
     print(f"\nchanges from {MAIN} at the same budget")
     for name, rows in scores.items():
-        other = scores.get(f"{MAIN}-{name.rsplit('-', 1)[-1]}")
+        # With the same budget, and with as much forgotten.
+        ending = re.search(r"(-keep\d+)?-\d+$", name)
+        other = scores.get(MAIN + ending.group()) if ending else None
         if other is None or name.startswith(MAIN):
             continue
         right = difference(rows[answerable, 4], other[answerable, 4], groups[answerable])
