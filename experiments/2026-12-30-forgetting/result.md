@@ -97,4 +97,22 @@ Everything above forgot once, after the conversation, and knew by then how rare 
 | 25% | Whole messages | 29.1% | 31.1% | 31.1% | 35.5% | 40.8% | 40.8% |
 | 25% | Pieces | 30.4% | 34.4% | 42.1% | 44.1% | 46.2% | 48.2% |
 
-So a memory with a size should fade slowly, over 8 to 16 times its room or more, and let the size decide. The script imitates the crate's rule. The crate itself hasn't been run this way yet, and nobody used a detail in between, which would make it last longer.
+So a memory with a size should fade slowly, over 8 to 16 times its room or more, and let the size decide. Nobody used a detail in between, which would make it last longer.
+
+## The crate does it itself
+
+`engram-replay` can now give the crate a size (`room`), and a recording can give each detail a viscosity. So the crate forgets during the conversation, with no script choosing for it. This is again without a model.
+
+- **It keeps what the count predicted:** with viscosity as above, 79.3% of answers survive with room for 50% and 48.2% with room for 25%. The imitation gave 79.3% and 48.2%.
+- **It finds as much as before.** For 495 questions, this is the share of needed messages of which it showed at least a piece, with the 1,024-number embeddings of the runs above:
+
+| Kept | Tokens shown | Whole messages | Pieces | The crate, cut at the end | The crate, forgetting by itself |
+|---|---|---|---|---|---|
+| 50% | 300 | 52.8% | 70.5% | 74.1% | 74.9% |
+| 50% | 120 | 40.1% | 57.9% | 61.5% | 61.0% |
+| 25% | 300 | 37.2% | 55.9% | 68.2% | 65.8% |
+| 25% | 120 | 28.4% | 46.9% | 57.0% | 56.0% |
+
+A piece isn't the whole message, so this favors small pieces and says nothing about right answers.
+
+**Third run, planned before its answers:** [`versions-3.json`](versions-3.json), half of the tokens kept, on the same questions. It asks one thing: does the crate that forgets by itself still give more right answers than whole messages, and about as many as the crate that was cut at the end? Two runs with the same input differ by a point or two, so we call it worse only if the range against the cut crate stays below 0. It fades over 640,000 tokens, so its size decides what goes, and age hardly does.

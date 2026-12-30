@@ -9,7 +9,7 @@ use acton_engram::{
 
 use super::{Memory, Woke};
 use crate::error::ReplayError;
-use crate::recording::{Piece, Recording, Step};
+use crate::recording::{Case, Piece, Recording, Step};
 use crate::version::{Kind, Version};
 
 /// 1 January 2027. Real time only decides the order of the IDs here.
@@ -32,13 +32,20 @@ pub struct Engrams<'recording> {
     /// The latest message, and how much a new detail matters for it.
     cue: Option<Embedding>,
     matters: Probability,
+    /// The most that all the words may cost together.
+    room: Option<TokenCount>,
 }
 
 impl<'recording> Engrams<'recording> {
-    pub fn new(recording: &'recording Recording, version: &Version) -> Result<Self, ReplayError> {
+    pub fn new(
+        recording: &'recording Recording,
+        case: &Case,
+        version: &Version,
+    ) -> Result<Self, ReplayError> {
         let Kind::Engram {
             full_credit,
             formed,
+            room,
             ..
         } = version.kind
         else {
@@ -55,6 +62,7 @@ impl<'recording> Engrams<'recording> {
             settled: None,
             cue: None,
             matters: Probability::new(formed)?,
+            room: room.map(|share| share_of(case, share)),
         })
     }
 
@@ -68,14 +76,16 @@ impl<'recording> Engrams<'recording> {
             MemoryText::new(format!("text {}", piece.text))?,
             Embedding::new(self.recording.vector(piece.text).to_vec())?,
             TokenCount::new(piece.tokens),
-            Viscosity::NORMAL,
+            Viscosity::new(piece.viscosity)?,
         ))
     }
 
     fn drop_silent(&mut self, changes: &[Change]) {
         for change in changes {
-            if let Change::Silenced { trace, .. } = change {
-                self.places.remove(trace);
+            match change {
+                Change::Silenced { trace, .. } => drop(self.places.remove(trace)),
+                Change::Ended { id } => self.places.retain(|trace, _| trace.engram() != id),
+                _ => {}
             }
         }
     }
@@ -186,12 +196,29 @@ impl Memory for Engrams<'_> {
                 }
             }
         }
+        if let Some(room) = self.room {
+            let changes = self.memory.make_room(self.now(step)?, room)?;
+            self.drop_silent(&changes);
+        }
         Ok(())
     }
 
     fn held(&self) -> usize {
         self.places.len()
     }
+}
+
+/// This share of what the details of a conversation cost.
+fn share_of(case: &Case, share: f64) -> TokenCount {
+    let details = case.steps.iter().flat_map(|step| &step.fresh);
+    let all: f64 = details.map(|(_, piece)| f64::from(piece.tokens)).sum();
+    // A number that is too large becomes the largest count, and a negative one 0.
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the cast does what this needs, and the share is a setting"
+    )]
+    TokenCount::new((all * share) as u32)
 }
 
 /// The settings that the plan doesn't vary are those of the simulator.

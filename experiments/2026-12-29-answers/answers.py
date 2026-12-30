@@ -17,6 +17,7 @@ commercial use, so the work folder must stay out of the repository.
 """
 import collections
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -53,6 +54,21 @@ Answer the question from this memory alone, in as few words as you can. The date
 Question: {{question}}"""
 
 
+class Words:
+    """How many texts had each word, so far."""
+
+    def __init__(self):
+        self.texts, self.having = 0, collections.Counter()
+
+    def add(self, stems):
+        self.texts += 1
+        self.having.update(set(stems))
+
+    def rare(self, stems):
+        """The mean of ln(1 + texts / texts with it)."""
+        return sum(math.log(1 + self.texts / self.having[s]) for s in stems) / max(1, len(stems))
+
+
 class Conversation:
     def __init__(self, one, unit):
         """`unit` is "whole" or "pieces". A place is a stored text's number."""
@@ -85,6 +101,21 @@ class Conversation:
                 left -= costs[place]
                 self.kept.add(place)
         return self
+
+    def viscosities(self, power):
+        """What each place gets when it is stored: how rare its words are in the
+        conversation so far, divided by the mean of all until then, to this power."""
+        words, seen, found = Words(), [], []
+        stems = first.stemmed([text for _, _, text in self.stored])
+        for _, some in itertools.groupby(range(len(stems)), key=lambda place: self.stored[place][0]):
+            some = list(some)
+            for place in some:
+                words.add(stems[place])
+            for place in some:
+                seen.append(words.rare(stems[place]))
+                # A viscosity has to be above 0, also without any word.
+                found.append(max(0.01, seen[-1] / (sum(seen) / len(seen))) ** power)
+        return found
 
     def embedded(self, place):
         message, _, text = self.stored[place]
@@ -149,12 +180,13 @@ class Model:
         return self.known[key]
 
 
-def record(conversations, unit, work, name, vectors, model, rarity):
+def record(conversations, unit, work, name, vectors, model, rarity, power=None):
     """Writes the conversations for engram-replay, with every question as a message.
 
     An engram's gist is the first words of its message. With the unit
     "pieces-of-messages" it is the whole message, so a message can also wake its
-    pieces as a whole. No gist is ever shown, so none costs tokens."""
+    pieces as a whole. No gist is ever shown, so none costs tokens. With a power,
+    details get viscosities, and activity goes up by the tokens that are stored."""
     texts, seen, lines = [], {}, []
 
     def row(text):
@@ -165,7 +197,8 @@ def record(conversations, unit, work, name, vectors, model, rarity):
 
     for which, one in enumerate(conversations):
         lines.append(f"U {which}")
-        last, details = None, 0
+        last, details, told = None, 0, 0
+        viscosities = one.viscosities(power) if power else None
         for place, (message, number, text) in enumerate(one.stored):
             if place not in one.kept:
                 continue
@@ -177,11 +210,15 @@ def record(conversations, unit, work, name, vectors, model, rarity):
                 whole = " ".join(part for other, _, part in one.stored[start:start + 1000] if other == message)
                 gist = whole if unit == "pieces-of-messages" else first.opening(text)
                 gist = row(f"{one.messages[message][1]}: {gist}")
-                lines += ["S 0 0", f"G 1 {gist}"]
+                lines += [f"S {told} 0", f"G 1 {gist}"]
                 last = message
-            lines.append(f"F {place} {max(1, model.tokens(text))} {row(one.embedded(place))}")
+            tokens = max(1, model.tokens(text))
+            lines.append(f"F {place} {tokens} {row(one.embedded(place))}")
+            if power:
+                lines[-1] += f" {viscosities[place]:.9g}"
+                told += tokens
         prompt = HARRIER.query_prompts["memory"]
-        lines += [f"M 0 0 {row(prompt + question['text'])}" for question in one.questions]
+        lines += [f"M {told} 0 {row(prompt + question['text'])}" for question in one.questions]
     stems = first.stemmed([text.removeprefix(prompt) for text in texts])
     words = first.keywords(stems, rarity)
     joined = np.hstack([vectors(texts) * math.sqrt(1 - KEYWORDS), words * math.sqrt(KEYWORDS)])
@@ -307,6 +344,11 @@ def main():
                        [dice.random() for _ in one.stored] if by == "chance" else None)
         units[unit, keep, by] = some
         paths[unit, keep, by] = record(some, unit, work, f"{part}-keep{keep}-{by.replace(' ', '-')}", vectors, model, rarity)
+    # The crate's own way: it has a size, and forgets during the conversation.
+    for power in sorted({one["viscosity"] for one in file["versions"].values() if "viscosity" in one}):
+        units["viscosity", power] = units["pieces"]
+        paths["viscosity", power] = record(units["pieces"], "pieces-of-messages", work, f"{part}-viscosity{power}",
+                                           vectors, model, rarity, power)
     out = work / part
     out.mkdir(exist_ok=True)
     jobs = [(fixed, units["whole"], lambda one, _: set(), model, out / "nothing.jsonl"),
@@ -314,6 +356,8 @@ def main():
     for budget in file["budgets"]:
         for name, version in file["versions"].items():
             unit = forgetting(version) if "keep" in version else version["unit"]
+            if "viscosity" in version:
+                unit = "viscosity", version["viscosity"]
             jobs.append((play, units[unit], paths[unit], version["settings"], budget, program, model,
                          rarity, out / f"{name}-{budget}.jsonl"))
     with ThreadPoolExecutor(4) as pool:

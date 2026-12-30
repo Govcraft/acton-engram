@@ -224,6 +224,7 @@ impl Memory for Simple<'_> {
             let whole = Piece {
                 tokens: details.iter().map(|(_, piece)| piece.tokens).sum(),
                 text: step.cue.unwrap_or(gist.text),
+                viscosity: gist.viscosity,
             };
             let places = details.iter().map(|(place, _)| *place).collect();
             self.store(step.day, places, whole, None);

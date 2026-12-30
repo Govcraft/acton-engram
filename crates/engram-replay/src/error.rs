@@ -4,7 +4,7 @@ use std::fmt;
 use acton_engram::{
     InvalidActivity, InvalidCreditTotal, InvalidEmbedding, InvalidEmbeddingLength, InvalidHops,
     InvalidId, InvalidMemoryText, InvalidProbability, InvalidRules, InvalidStrength, InvalidTime,
-    MemoryError, TooManyDetails, Unsettled,
+    InvalidViscosity, MemoryError, TooManyDetails, Unsettled,
 };
 
 /// Makes the error enum with a variant for each cause.
@@ -70,6 +70,8 @@ causes! {
     Strength(InvalidStrength),
     /// A time is invalid.
     Time(InvalidTime),
+    /// A viscosity in the recording is invalid.
+    Viscosity(InvalidViscosity),
     /// The memory refused a call.
     Memory(MemoryError),
     /// An engram has too many details.

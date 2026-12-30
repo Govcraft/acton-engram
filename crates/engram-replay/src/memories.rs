@@ -117,7 +117,7 @@ pub fn converse(
             case,
             version,
             budget,
-            Engrams::new(recording, version)?,
+            Engrams::new(recording, case, version)?,
             ask,
         ),
         _ => talk(case, version, budget, Simple::new(recording, version), ask),
@@ -170,7 +170,12 @@ pub fn play(
     budget: u32,
 ) -> Result<Vec<Waking>, ReplayError> {
     match version.kind {
-        Kind::Engram { .. } => run(case, version, budget, Engrams::new(recording, version)?),
+        Kind::Engram { .. } => run(
+            case,
+            version,
+            budget,
+            Engrams::new(recording, case, version)?,
+        ),
         _ => run(case, version, budget, Simple::new(recording, version)),
     }
 }
