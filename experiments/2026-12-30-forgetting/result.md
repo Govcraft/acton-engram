@@ -116,3 +116,26 @@ So a memory with a size should fade slowly, over 8 to 16 times its room or more,
 A piece isn't the whole message, so this favors small pieces and says nothing about right answers.
 
 **Third run, planned before its answers:** [`versions-3.json`](versions-3.json), half of the tokens kept, on the same questions. It asks one thing: does the crate that forgets by itself still give more right answers than whole messages, and about as many as the crate that was cut at the end? Two runs with the same input differ by a point or two, so we call it worse only if the range against the cut crate stays below 0. It fades over 640,000 tokens, so its size decides what goes, and age hardly does.
+
+## Result of the third run
+
+Run on 2026-12-30 at commit `22f4f8a`. Half of the tokens kept, 497 questions, 385 of them with an answer. **The crate that forgets by itself does about as well as the one that was cut at the end, and still gives more right answers than whole messages.**
+
+| Version | Right, 300 tokens | Wrong | Right, 120 tokens | Wrong |
+|---|---|---|---|---|
+| Whole messages | 40.0% | 11.5% | 29.9% | 11.1% |
+| Pieces | 49.1% | 9.5% | 38.4% | 9.9% |
+| The crate, cut at the end | 51.4% | 11.9% | 42.9% | 10.3% |
+| **The crate, forgetting by itself** | 51.2% | 10.9% | 41.8% | 11.9% |
+
+| The crate that forgets by itself, minus | Right, 300 tokens | Wrong | Right, 120 tokens | Wrong |
+|---|---|---|---|---|
+| Whole messages | +11.2 [6.1, 16.2] | −0.6 [−5.4, 3.1] | +11.9 [3.6, 20.2] | +0.8 [−2.6, 4.2] |
+| The crate, cut at the end | −0.3 [−3.9, 4.1] | −1.0 [−5.2, 2.6] | −1.0 [−5.4, 3.1] | +1.6 [−1.2, 3.9] |
+| Pieces | +2.1 [−2.1, 6.7] | +1.4 [−2.2, 4.4] | +3.4 [−1.1, 8.3] | +2.0 [−2.5, 5.8] |
+
+- **Most of the gain comes from storing small pieces.** The lead over plain search on the same pieces isn't clear at either budget.
+- **The warning about wrong answers is weaker.** The crate that was cut at the end gave +2.4 points [−0.5, 5.7] more of them than pieces at 300 tokens, after +3.2 [0.4, 6.5] in the second run and +1.8 [−1.0, 5.0] in the first. It points the same way each time, on the same questions.
+- **Runs differ.** For seven versions that ran before, 25 to 52 of 497 answers changed, and 4 to 20 verdicts. The crate learns from each answer, so it then showed something else for 107 questions at 300 tokens. With the saved answers of either run, the old and the new program reproduce that run's files exactly.
+
+Every one of the 957 different answers got a clear verdict. Claude read 50 without knowing the versions and disagreed with 3: the judge was too strict in 2 and too kind in 1. Scores for every question are in `raw/forgetting-tuning-3.csv`, SHA-256 `db24f7dbffcf8a37cdfe0fa2dd5150e2997a2a7a2eeb44b3cbdbcd5fd87d9276`, which isn't in the repository yet.
