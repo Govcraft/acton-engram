@@ -10,23 +10,30 @@ The name comes from neuroscience, where an engram is the physical trace that a m
 
 ## Status
 
-This is early work.
+This is early research. The API will change, and the crates are not on crates.io yet.
 
 | Part | State |
 |---|---|
-| The memory, in [`crates/acton-engram`](crates/acton-engram) | Works, and is checked by tests and simulations. The API will change. |
+| The memory, in [`crates/acton-engram`](crates/acton-engram) | Works, and is checked by tests and simulations. |
 | Simulations, in [`crates/engram-sim`](crates/engram-sim) | Check that the memory follows its rules. They don't use a model. |
-| One actor for each memory, in [`crates/engram-actor`](crates/engram-actor) | Works, and gives the same memory as the crate called directly. It carries on after a restart, within a second for a simulated memory of 2,000 turns. No model or agent uses it yet. |
-| Turning a conversation into engrams and back into text, in [`crates/engram-conversation`](crates/engram-conversation) | Works, and finds as much in three real conversations as the scripts of the experiments did. It calls no model: the caller embeds and counts tokens. No agent uses it yet. |
+| One actor for each memory, in [`crates/engram-actor`](crates/engram-actor) | Works, and gives the same memory as the crate called directly. It carries on after a restart, within a second for a simulated memory of 2,000 turns. |
+| Turning a conversation into engrams and back into text, in [`crates/engram-conversation`](crates/engram-conversation) | Works, and finds as much in three real conversations as the scripts of the experiments did. It calls no model: the caller embeds and counts tokens. |
 | An agent's memory in three calls, in [`crates/engram-companion`](crates/engram-companion) | Works in tests with made-up embeddings: recall what a message needs, learn from the answer, hear what was said. [An example chat](examples/acton-ai-chat) on acton-ai uses it. [Another](examples/emergent-chat) runs on Emergent, and can replay a recorded chat. |
+
+## What the tests show
+
+Gains and failures are both listed.
+
+| Question | Result |
+|---|---|
+| Forgetting piece by piece, against forgetting whole messages | [Tested once on BEAM](experiments/2026-12-30-beam/result.md), 744 questions that we had never used, at 300 tokens with half of everything forgotten. A **gain**: 26.7% right answers against 21.3%. Wrong answers were level overall. Where nobody ever said the answer, the crate invented one more often in this sample (15.1% against 10.5%), which could be chance and needs its own test. |
+| Better answers for the same number of tokens | [Tested with a model](experiments/2026-12-29-answers/result.md) on two data sets, at 300 tokens. On LongMemEval, a **gain**: 55.7% right answers against 44.8% for whole messages. On LoCoMo, **no gain**: 44.4% against 43.7%. Most of the gain comes from storing small pieces, which plain search over them has too. More invented answers weren't shown. Nothing faded in these tests. |
+| Learning from use, and recognizing what is told again | In [real conversations of people never scored before](experiments/2026-12-29-second-shape/learning/README.md), at 120 tokens, the crate found 61.4% of the needed details. Similarity plus keywords found 57.9%, and memory that keeps whole messages 48.4%. No model took part, so this says nothing yet about better answers or invented details. |
+| Associations, and waking that spreads along them | [Tested](experiments/2026-12-28-associations/result.md). The whole engram found **fewer** needed details than a published recipe without associations, mostly because every engram that woke had to pay for its gist. That rule and others have changed since. Associations inside an engram [add nothing now](experiments/2026-12-29-second-shape/learning/README.md) in real conversations. For LoCoMo's questions they [do help](experiments/2026-12-29-answers/result.md): 44.4% right answers with them, and 37.8% without. Associations inside an engram don't find hints that similarity misses, such as an allergy that matters for a restaurant booking. We first reported that they do, and [corrected it](experiments/2026-12-28-associations/result.md). |
 | Fading | In real conversations, it kept the memory less than half as large. It found [as many needed pieces](experiments/2026-12-28-real-reuse/result.md) in one test and [about 1 point fewer](experiments/2026-12-28-associations/result.md) in the next. |
 | Fading faster what was shown and not needed | Helped in [made-up conversations](experiments/2026-12-28-missed-chances/result.md) and not in [real ones](experiments/2026-12-28-real-reuse/result.md), so leave it off. |
 | Waking more easily what was used before | The crate's setting for it, `ease`, found 1 to 2 points more of the needed details in [real conversations](experiments/2026-12-28-associations/result.md). |
-| Learning from use, and recognizing what is told again | In [real conversations of people never scored before](experiments/2026-12-29-second-shape/learning/README.md), at 120 tokens, the crate found 61.4% of the needed details. Similarity plus keywords found 57.9%, and memory that keeps whole messages 48.4%. No model took part, so this says nothing yet about better answers or invented details. |
-| Associations, and waking that spreads along them | [Tested](experiments/2026-12-28-associations/result.md). The whole engram found **fewer** needed details than a published recipe without associations, mostly because every engram that woke had to pay for its gist. That rule and others have changed since. Associations inside an engram [add nothing now](experiments/2026-12-29-second-shape/learning/README.md) in real conversations. For LoCoMo's questions they [do help](experiments/2026-12-29-answers/result.md): 44.4% right answers with them, and 37.8% without. Associations inside an engram don't find hints that similarity misses, such as an allergy that matters for a restaurant booking. We first reported that they do, and [corrected it](experiments/2026-12-28-associations/result.md). |
 | Choosing an embedding model for recall | Harrier 0.6B found the most needed messages in LoCoMo conversations. Similarity still misses links such as a restaurant booking and a peanut allergy. See [the comparison](experiments/embedding_models/README.md). |
-| Better answers for the same number of tokens | [Tested with a model](experiments/2026-12-29-answers/result.md) on two data sets, at 300 tokens. On LongMemEval, a **gain**: 55.7% right answers against 44.8% for whole messages. On LoCoMo, **no gain**: 44.4% against 43.7%. Most of the gain comes from storing small pieces, which plain search over them has too. More invented answers weren't shown. Nothing faded in these tests. |
-| Forgetting piece by piece, against forgetting whole messages | [Tested once on BEAM](experiments/2026-12-30-beam/result.md), 744 questions that we had never used, at 300 tokens with half of everything forgotten. A **gain**: 26.7% right answers against 21.3%. Wrong answers were level overall. Where nobody ever said the answer, the crate invented one more often in this sample (15.1% against 10.5%), which could be chance and needs its own test. |
 | Losing words from a passage, the first experiment | Done. See [`experiment_one.md`](experiment_one.md) and [`EXPERIMENT_NOTES.md`](EXPERIMENT_NOTES.md), whose dated corrections narrow several early claims. |
 
 Every experiment has a record of its plan, setup, outputs and results in [`experiments/`](experiments/README.md), with the rules each one follows. The design decisions, where the ideas came from and the prior work are in [`docs/design-decisions.md`](docs/design-decisions.md).
@@ -45,6 +52,12 @@ The compiler enforces the parts that define an engram. It takes at least two tra
 The crate has no clock, randomness, files or network. The caller passes in the time, activity, random bytes, embeddings and token counts, so the same calls always give the same memory. The [crate documentation](crates/acton-engram/src/lib.rs) has a complete example.
 
 ## Running it in an agent
+
+Add it from this repository:
+
+```bash
+cargo add --git https://github.com/Govcraft/engram engram-companion
+```
 
 An agent talks to [`engram-companion`](crates/engram-companion). It has three calls: `recall` before the model answers, `learn` from the answer, and `hear` for each message. You bring an embedding model and a tokenizer. It connects the two crates below. [The plan](docs/plans/2026-12-31-companion.md) has the decisions.
 
