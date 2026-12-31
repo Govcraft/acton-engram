@@ -37,3 +37,16 @@ in three calls:
 this repository isn't yet, so a feature inside acton-ai can't depend on Engram for
 now. The example depends on acton-ai instead. It is outside the workspace, because
 acton-ai brings several hundred crates that the memory doesn't need.
+
+## Leaving out what is unlikely (exploration, 2026-12-31)
+
+In the example chat, each question fills its 300 tokens, even when one line would do. The rules have a setting that could stop that: `least_probability`, below which nothing wakes by itself. We asked if it spends tokens better than a lower limit does, on the 3 tuning conversations of LoCoMo (385 questions, 383 of them with known evidence, half of all tokens forgotten), without a model that answers. For each setting we compared the needed pieces shown with those of a plain limit that shows as many tokens on average, read off between the limits we ran.
+
+| `least_probability`, at most 600 tokens | Tokens shown, mean | Needed pieces shown | Same tokens, plain limit |
+| --- | --- | --- | --- |
+| 0.01 | 289 | 42.7% | 42.3% |
+| 0.02 | 155 | 37.0% | 36.1% |
+| 0.03 | 111 | 33.0% | 32.4% |
+| 0.05 | 73 | 27.1% | 26.3% |
+
+It is worth less than a point, so `tested_rules` keeps 0.001 and the caller decides with the limit. The probability ranks the pieces of one question well enough, but says little about which question needs more of them. Every question here is about the conversation. In a real chat many messages need no memory at all, and this says nothing about those.
