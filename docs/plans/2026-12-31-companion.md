@@ -40,7 +40,7 @@ acton-ai brings several hundred crates that the memory doesn't need.
 
 ## Leaving out what is unlikely (exploration, 2026-12-31)
 
-In the example chat, each question fills its 300 tokens, even when one line would do. The rules have a setting that could stop that: `least_probability`, below which nothing wakes by itself. We asked if it spends tokens better than a lower limit does, on the 3 tuning conversations of LoCoMo (385 questions with evidence, half of all tokens forgotten), without a model that answers. For each setting we compared the needed pieces shown with those of a plain limit that shows as many tokens on average, read off between the limits we ran.
+In the example chat, each question fills its 300 tokens, even when one line would do. The rules have a setting that could stop that: `least_probability`, below which nothing wakes by itself. We asked if it spends tokens better than a lower limit does, on the 3 tuning conversations of LoCoMo (385 questions, 383 of them with known evidence, half of all tokens forgotten), without a model that answers. For each setting we compared the needed pieces shown with those of a plain limit that shows as many tokens on average, read off between the limits we ran.
 
 | `least_probability`, at most 600 tokens | Tokens shown, mean | Needed pieces shown | Same tokens, plain limit |
 | --- | --- | --- | --- |
