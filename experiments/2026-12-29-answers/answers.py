@@ -13,7 +13,9 @@ ANSWERS_VERSIONS can name another file of versions, for a later experiment. In i
 `keep` is the percentage of the stored tokens that a version still has when it is asked.
 With `fill` in it, the model may fill in what it has forgotten, and the probability of
 every token that it writes is kept. With `questions`, only that many are asked, drawn
-from those that have an answer.
+from those that have an answer. With `common` in a version, its details are stored without
+the words that more than this share of the pieces so far had. How much it can hold stays the
+same number of tokens, so it can hold more details.
 The answering server has to be running already, with the answering model. Answers
 are kept, so it can be stopped and started again. LoCoMo's licence forbids
 commercial use, so the work folder must stay out of the repository.
@@ -40,6 +42,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "2026-12-28-associations")]
 import associations as first  # noqa: E402
 from data import day_of, drawn, load  # noqa: E402
 from pieces import pieces  # noqa: E402
+from shorter import Shorter  # noqa: E402
 
 HARRIER = next(one for one in first.models.MODELS if one.name == "harrier-0.6b")
 KEYWORDS = 0.15  # their share of an embedding, chosen before on LoCoMo's tuning conversations
@@ -75,18 +78,27 @@ class Words:
 
 
 class Conversation:
-    def __init__(self, one, unit):
-        """`unit` is "whole" or "pieces". A place is a stored text's number."""
+    def __init__(self, one, unit, common=None):
+        """`unit` is "whole" or "pieces". A place is a stored text's number. With `common`,
+        texts are shown and paid for without their commonest words, but found by all of them."""
         self.people = one["people"]
         # With their numbers, because some can be left out.
         self.questions = [(place, one) for place, one in enumerate(one["questions"]) if not one.get("left out")]
         self.messages, self.stored, self.where = [], [], {}
+        shorter, self.short = Shorter(common) if common else None, {}
         for name, when, speaker, said in one["turns"]:
             self.where[name] = len(self.messages)
             parts = pieces(said) if unit == "pieces" else [" ".join(said.split())]
+            if shorter:
+                shorter.hear(pieces(said))
+                self.short.update((len(self.stored) + number, shorter.shorten(part)) for number, part in enumerate(parts))
             self.stored += [(len(self.messages), number, part) for number, part in enumerate(parts)]
             self.messages.append((when, speaker, len(parts)))
         self.kept = set(range(len(self.stored)))
+
+    def written(self, place):
+        """The words that are kept of a text."""
+        return self.short.get(place, self.stored[place][2])
 
     def own_rarity(self):
         """How rare each word is in this conversation alone, whatever the unit."""
@@ -132,7 +144,8 @@ class Conversation:
         """The memory as the model reads it, with the oldest first."""
         lines, last, day = [], None, None
         for place in sorted(places):
-            message, number, text = self.stored[place]
+            message, number, _ = self.stored[place]
+            text = self.written(place)
             when, speaker, count = self.messages[message]
             if when != day:
                 lines.append(f"[{when}]")
@@ -235,7 +248,7 @@ def record(conversations, unit, work, name, vectors, model, rarity, power=None):
                 gist = row(f"{one.messages[message][1]}: {gist}")
                 lines += [f"S {told} 0", f"G 1 {gist}"]
                 last = message
-            tokens = max(1, model.tokens(text))
+            tokens = max(1, model.tokens(one.written(place)))
             lines.append(f"F {place} {tokens} {row(one.embedded(place))}")
             if power:
                 lines[-1] += f" {viscosities[place]:.9g}"
@@ -260,7 +273,7 @@ def used(one, places, question, answer, rarity):
         return []
     said, asked = map(set, first.stemmed([answer, question]))
     telling = {s for s in said - asked if rarity.get(s, math.inf) >= math.log(1 + 1 / TELLING)}
-    texts = first.stemmed([one.stored[place][2] for place in places])
+    texts = first.stemmed([one.written(place) for place in places])
     return [place for place, stem in zip(places, texts) if telling & set(stem)]
 
 
@@ -324,7 +337,17 @@ def forgetting(version):
     """How a version forgets. `by` is "words", for how rare LoCoMo's tuning conversations make
     them, "own words", for how rare they are in the same conversation, or "chance". With
     "so far", it forgets during the conversation, by how rare words are until then."""
-    return version["unit"], version["keep"], version.get("by", "words")
+    return version["unit"], version["keep"], version.get("by", "words"), version.get("common", 0)
+
+
+def roomy(settings, some, model):
+    """A crate's settings, with room for the same number of tokens as if no word was left out.
+    The room is one share for all conversations, so the smallest that any of them needs."""
+    if not any(one.short for one in some):
+        return settings
+    more = min(sum(model.tokens(text) for *_, text in one.stored)
+               / sum(max(1, model.tokens(one.written(place))) for place in range(len(one.stored))) for one in some)
+    return re.sub(r"room=(\S+)", lambda room: f"room={float(room[1]) * more:.4f}", settings)
 
 
 def main():
@@ -366,34 +389,42 @@ def main():
         kept.write_text(json.dumps(first.rare_stems(first.stemmed(told))))
     rarity = json.loads(kept.read_text())
     paths = {unit: record(some, unit, work, part, vectors, model, rarity) for unit, some in units.items()}
-    for unit, keep, by in sorted({forgetting(one) for one in file["versions"].values() if "keep" in one}):
+    for unit, keep, by, common in sorted({forgetting(one) for one in file["versions"].values() if "keep" in one}):
+        assert not common or by == "so far", "words are left out as a conversation goes"
         some = [Conversation(one, "whole" if unit == "whole" else "pieces") for one in chosen]
         if by == "so far":
             sys.path.append(str(HERE.parent / "2026-12-30-forgetting"))
             from during import left  # it needs this file
 
-            some = [left(one, "whole" if unit == "whole" else "pieces", model, keep / 100, "share")[0] for one in chosen]
+            some = [left(one, "whole" if unit == "whole" else "pieces", model, keep / 100, "share", common)[0] for one in chosen]
         for number, one in enumerate(some if by != "so far" else []):
             dice = random.Random(number)
             one.forget(keep, model, one.own_rarity() if by == "own words" else rarity,
                        [dice.random() for _ in one.stored] if by == "chance" else None)
-        units[unit, keep, by] = some
-        paths[unit, keep, by] = record(some, unit, work, f"{part}-keep{keep}-{by.replace(' ', '-')}", vectors, model, rarity)
+        units[unit, keep, by, common] = some
+        name = f"{part}-keep{keep}-{by.replace(' ', '-')}" + (f"-common{common}" if common else "")
+        paths[unit, keep, by, common] = record(some, unit, work, name, vectors, model, rarity)
     # The crate's own way: it has a size, and forgets during the conversation.
-    for power in sorted({one["viscosity"] for one in file["versions"].values() if "viscosity" in one}):
-        units["viscosity", power] = units["pieces"]
-        paths["viscosity", power] = record(units["pieces"], "pieces-of-messages", work, f"{part}-viscosity{power}",
-                                           vectors, model, rarity, power)
+    for power, common in sorted({(one["viscosity"], one.get("common", 0))
+                                 for one in file["versions"].values() if "viscosity" in one}):
+        some = [Conversation(one, "pieces", common) for one in chosen] if common else units["pieces"]
+        units["viscosity", power, common] = some
+        name = f"{part}-viscosity{power}" + (f"-common{common}" if common else "")
+        paths["viscosity", power, common] = record(some, "pieces-of-messages", work, name, vectors, model, rarity, power)
     out = work / part
     out.mkdir(exist_ok=True)
     jobs = [(fixed, units["whole"], lambda one, _: set(), model, out / "nothing.jsonl"),
             (fixed, units["whole"], lambda one, question: one.evidence(question), model, out / "evidence.jsonl")]
+    for common in sorted({one["common"] for one in file["versions"].values() if "common" in one}):
+        jobs.append((fixed, [Conversation(one, "whole", common) for one in chosen],
+                     lambda one, question: one.evidence(question), model, out / f"evidence-common{common}.jsonl"))
     for budget in file["budgets"]:
         for name, version in file["versions"].items():
             unit = forgetting(version) if "keep" in version else version["unit"]
             if "viscosity" in version:
-                unit = "viscosity", version["viscosity"]
-            jobs.append((play, units[unit], paths[unit], version["settings"], budget, program, model,
+                unit = "viscosity", version["viscosity"], version.get("common", 0)
+            settings = roomy(version["settings"], units[unit], model)
+            jobs.append((play, units[unit], paths[unit], settings, budget, program, model,
                          rarity, out / f"{name}-{budget}.jsonl"))
     with ThreadPoolExecutor(4) as pool:
         for done, job in zip([pool.submit(*job) for job in jobs], jobs):

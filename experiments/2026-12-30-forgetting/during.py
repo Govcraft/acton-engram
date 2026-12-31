@@ -31,19 +31,21 @@ RULES = ("after", "now", "formed", "share")
 ROOMS = (1, 2, 4, 8, 16, 64)
 
 
-def left(one, unit, model, share, rule):
-    """The places that a memory still has after the conversation."""
-    memory = answers.Conversation(one, unit)
+def left(one, unit, model, share, rule, common=None):
+    """The places that a memory still has after the conversation. With `common`, it holds
+    texts without their commonest words, in as many tokens as before."""
+    memory = answers.Conversation(one, unit, common)
     small = memory if unit == "pieces" else answers.Conversation(one, "pieces")
     told = collections.defaultdict(list)
     for (message, _, _), stems in zip(small.stored, answers.first.stemmed([t for _, _, t in small.stored])):
         told[message].append(stems)
     stems = answers.first.stemmed([text for _, _, text in memory.stored])
-    costs = [model.tokens(text) for _, _, text in memory.stored]
+    room = share * sum(model.tokens(text) for _, _, text in memory.stored)
+    costs = [model.tokens(memory.written(place)) for place in range(len(memory.stored))]
     places = collections.defaultdict(list)
     for place, (message, _, _) in enumerate(memory.stored):
         places[message].append(place)
-    room, words, value, seen, kept, cost, told_so_far = share * sum(costs), answers.Words(), {}, [], set(), 0, 0
+    words, value, seen, kept, cost, told_so_far = answers.Words(), {}, [], set(), 0, 0
     if rule == "after":
         for message in told:
             for some in told[message]:
