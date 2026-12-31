@@ -1,5 +1,6 @@
-use std::sync::Arc;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 use acton_engram::{Embedding, EmbeddingLength, Time, TokenCount};
 use chrono::DateTime;
@@ -11,17 +12,50 @@ use serde_json::{Value, json};
 const QUESTION: &str = "Instruct: Given a new message in a long conversation, retrieve earlier \
     conversation content that is relevant to it\nQuery: ";
 
+/// How many letters of a text are embedded. A server refuses a text that is longer
+/// than its model can read, and then a long paste couldn't be remembered at all.
+const EMBEDDED: usize = 4_000;
+
 /// Embeds with any server that has the `/v1/embeddings` of `OpenAI`, such as
 /// llama.cpp's.
 #[derive(Debug)]
 pub struct ModelServer {
     url: String,
     client: reqwest::Client,
+    tokenizer: Option<Tokenizer>,
+}
+
+/// The `/tokenize` of a llama-server.
+#[derive(Debug)]
+struct Tokenizer {
+    url: String,
+    known: Mutex<HashMap<String, TokenCount>>,
+}
+
+impl Tokenizer {
+    /// Returns nothing if the server doesn't answer.
+    fn count(&self, text: &str) -> Option<TokenCount> {
+        let mut known = self.known.lock().ok()?;
+        if let Some(count) = known.get(text) {
+            return Some(*count);
+        }
+        let body = json!({ "content": text, "add_special": false });
+        let reply = ureq::post(&self.url).send_json(body).ok()?;
+        let reply: Value = reply.into_body().read_json().ok()?;
+        let count = u32::try_from(reply["tokens"].as_array()?.len()).ok()?;
+        known.insert(text.to_owned(), TokenCount::new(count));
+        drop(known);
+        Some(TokenCount::new(count))
+    }
 }
 
 impl ModelServer {
-    pub fn new(url: &str) -> Self {
+    pub fn new(url: &str, tokenizer: Option<&str>) -> Self {
         Self {
+            tokenizer: tokenizer.map(|url| Tokenizer {
+                url: format!("{}/tokenize", url.trim_end_matches('/')),
+                known: Mutex::default(),
+            }),
             url: format!("{}/v1/embeddings", url.trim_end_matches('/')),
             client: reqwest::Client::new(),
         }
@@ -39,13 +73,16 @@ impl ModelServer {
 
 impl Senses for ModelServer {
     async fn embed(&self, texts: Vec<String>, what: Texts) -> Result<Vec<Embedding>, EmbedError> {
-        let texts: Vec<_> = match what {
-            Texts::Said => texts,
-            Texts::Asked => texts
-                .iter()
-                .map(|text| format!("{QUESTION}{text}"))
-                .collect(),
-        };
+        let texts: Vec<String> = texts
+            .iter()
+            .map(|text| {
+                let before = match what {
+                    Texts::Said => "",
+                    Texts::Asked => QUESTION,
+                };
+                before.chars().chain(text.chars().take(EMBEDDED)).collect()
+            })
+            .collect();
         let request = self.client.post(&self.url).json(&json!({ "input": texts }));
         let reply: Value = request.send().await?.error_for_status()?.json().await?;
         let rows = reply["data"].as_array().ok_or("the reply has no data")?;
@@ -59,9 +96,16 @@ impl Senses for ModelServer {
         Ok(found.into_iter().map(|(_, embedding)| embedding).collect())
     }
 
-    /// About four letters make a token. It can be off by a third, and then so is
-    /// the budget.
+    /// Without a tokenizer, about four letters make a token. That can be off by a
+    /// third, and then so is the budget.
     fn count(&self, text: &str) -> TokenCount {
+        if let Some(tokenizer) = &self.tokenizer {
+            // The trait wants the count at once, so the other tasks move to another thread.
+            if let Some(count) = tokio::task::block_in_place(|| tokenizer.count(text)) {
+                return count;
+            }
+            eprintln!("{} didn't answer; tokens are estimated", tokenizer.url);
+        }
         TokenCount::new(u32::try_from(text.len().div_ceil(4)).unwrap_or(u32::MAX))
     }
 

@@ -41,7 +41,7 @@ publishes = ["chat.said", "step.failed"]
 name = "memory"
 path = "./target/release/engram-memory"
 args = ["--folder", "./memory", "--embeddings", "http://127.0.0.1:8199"]
-subscribes = ["chat.said", "chat.answered", "chat.unanswered"]
+subscribes = ["chat.heard", "chat.said", "chat.answered", "chat.unanswered"]
 publishes = ["memory.recalled", "memory.learned", "memory.failed"]
 
 # What is remembered goes into the system prompt. As a message it would stay in

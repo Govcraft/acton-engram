@@ -19,6 +19,7 @@ use serde_json::json;
 use chat::{Chat, Failure, Limits};
 use senses::{EventClock, ModelServer};
 
+const HEARD: &str = "chat.heard";
 const SAID: &str = "chat.said";
 const ANSWERED: &str = "chat.answered";
 const UNANSWERED: &str = "chat.unanswered";
@@ -42,6 +43,10 @@ struct Options {
     /// The URL of the embedding server, without `/v1/embeddings`.
     #[arg(long)]
     embeddings: String,
+    /// The URL of the llama-server that answers, to count tokens as its model does.
+    /// Without it, four letters count as a token.
+    #[arg(long)]
+    tokenizer: Option<String>,
     /// How many tokens the memory may hold.
     #[arg(long, default_value_t = 20_000)]
     room: u32,
@@ -66,10 +71,13 @@ async fn main() -> Result<(), Failure> {
 
     let name = std::env::var("EMERGENT_NAME").unwrap_or_else(|_| "memory".to_owned());
     let mut handler = EmergentHandler::connect(&name).await?;
-    let mut events = handler.subscribe([SAID, ANSWERED, UNANSWERED]).await?;
+    let mut events = handler
+        .subscribe([HEARD, SAID, ANSWERED, UNANSWERED])
+        .await?;
     // One at a time and in order, because each turn changes the memory for the next.
     while let Some(event) = events.next().await {
         let done = match event.message_type().as_str() {
+            HEARD => chat.heard(event.payload()).await.map(|out| (LEARNED, out)),
             SAID => chat.said(event.payload()).await.map(|out| (RECALLED, out)),
             _ => chat.ended(event.payload()).await.map(|out| (LEARNED, out)),
         };
@@ -90,7 +98,7 @@ async fn main() -> Result<(), Failure> {
 
 async fn open(app: &mut ActorRuntime, options: &Options) -> Result<Chat<ModelServer>, Failure> {
     let room = TokenCount::new(options.room);
-    let senses = ModelServer::new(&options.embeddings);
+    let senses = ModelServer::new(&options.embeddings, options.tokenizer.as_deref());
     let length = senses.length().await?;
     let clock = EventClock::default();
     let memory = start(app, &options.folder, length, room, clock.clone()).await?;

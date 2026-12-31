@@ -33,6 +33,16 @@ struct Said {
     text: String,
 }
 
+/// `chat.heard`: a message that wants no answer, such as one from an old chat.
+#[derive(Debug, Deserialize)]
+struct Heard {
+    chat: String,
+    turn: String,
+    at: u64,
+    speaker: String,
+    text: String,
+}
+
 /// `chat.answered`, and without a text `chat.unanswered`.
 #[derive(Debug, Deserialize)]
 struct Ended {
@@ -89,14 +99,7 @@ impl<S: Senses> Chat<S> {
     /// Recalls what a message needs. Returns the payload of `memory.recalled`.
     pub async fn said(&mut self, payload: &Value) -> Result<Value, Failure> {
         let said = Said::deserialize(payload)?;
-        if self.name.as_ref() != Some(&said.chat) {
-            // A new chat begins with nothing to read, so all that was said before
-            // can be recalled.
-            self.name = Some(said.chat.clone());
-            self.lines.clear();
-            self.open.clear();
-            self.companion.keep_in_chat(0);
-        }
+        self.turn_to(&said.chat);
         self.clock.set(said.at);
         let remembered = self
             .companion
@@ -124,26 +127,48 @@ impl<S: Senses> Chat<S> {
             helped = self.helped(&remembered, &said.text, answer);
             self.companion.learn(remembered, answer).await?;
         }
-        self.hear(USER, "user", said.text).await?;
+        self.hear(USER, said.text).await?;
         if let Some(answer) = ended.text {
-            self.hear(ASSISTANT, "assistant", answer).await?;
+            self.hear(ASSISTANT, answer).await?;
         }
-        while self.lines.len() > self.limits.keep {
-            self.lines.pop_front();
-        }
-        self.companion.keep_in_chat(self.lines.len());
         self.save()?;
         Ok(json!({ "chat": said.chat, "turn": ended.turn, "helped": helped }))
     }
 
-    async fn hear(
-        &mut self,
-        speaker: &str,
-        role: &'static str,
-        content: String,
-    ) -> Result<(), CompanionError> {
+    /// Remembers a message without recalling anything for it. Returns the payload of
+    /// `memory.learned`.
+    pub async fn heard(&mut self, payload: &Value) -> Result<Value, Failure> {
+        let heard = Heard::deserialize(payload)?;
+        self.turn_to(&heard.chat);
+        self.clock.set(heard.at);
+        self.hear(&heard.speaker, heard.text).await?;
+        self.save()?;
+        Ok(json!({ "chat": heard.chat, "turn": heard.turn, "helped": [] }))
+    }
+
+    /// A new chat begins with nothing to read, so all that was said before can be
+    /// recalled.
+    fn turn_to(&mut self, chat: &str) {
+        if self.name.as_deref() != Some(chat) {
+            self.name = Some(chat.to_owned());
+            self.lines.clear();
+            self.open.clear();
+            self.companion.keep_in_chat(0);
+        }
+    }
+
+    async fn hear(&mut self, speaker: &str, content: String) -> Result<(), CompanionError> {
         self.companion.hear(speaker, &content).await?;
+        let role = if speaker == ASSISTANT {
+            "assistant"
+        } else {
+            "user"
+        };
         self.lines.push_back(Line { role, content });
+        while self.lines.len() > self.limits.keep {
+            self.lines.pop_front();
+        }
+        self.companion.keep_in_chat(self.lines.len());
         Ok(())
     }
 
