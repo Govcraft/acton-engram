@@ -1,5 +1,7 @@
 # Result
 
+**[Could chance explain it?](statistics.md)** (added on 2026-12-31): not the gain on LongMemEval, p = 0.00001.
+
 At 300 tokens, the main budget, the crate against memory that keeps whole messages:
 
 | Data set | Right answers | Wrong answers | A gain, by [the plan's](plan.md) rule? |
