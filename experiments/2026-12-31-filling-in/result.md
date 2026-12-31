@@ -24,6 +24,10 @@ Shares of the 400 questions, by how many tokens of memory were shown at most. Wh
 | Whole messages | 10.5% | 28.7% | 36.2% | 43.2% | 45.5% | 32.9% |
 | Whole messages, nothing forgotten | 14.5% | 35.0% | 49.2% | 56.0% | 62.0% | 43.4% |
 
+![Two charts of the shares above by token limit. The crate is above whole messages with half forgotten at every limit, and the lead shrinks. Whole messages with nothing forgotten start low and end highest.](curve.svg)
+
+*Engram is the crate. The bands are 95% ranges, from drawing conversations and then questions. The scale of the tokens is logarithmic.*
+
 With exactly the needed messages it was 88.2% and 71.2%, and with no memory at all 19.0% and 6.5%.
 
 The crate minus each rival, as the mean over the five limits. Holm's correction is over the three rivals.
@@ -86,6 +90,8 @@ The judges didn't know which memory an answer came from, so their mistakes shoul
 | Answers | Gemma 4 26B-A4B, Q4_K_M (SHA-256 `f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f`), llama-server 1.1.1-dev (commit unknown), thinking off, temperature 0, 19:51 to 22:56 local time without interruption |
 | Verdicts | `claude-sonnet-5-6` and `claude-opus-5-6` through Claude Code 2.1.334, 23 calls, 22:56 to 23:00. Every reply fit at the first try |
 | Statistics | R 4.6.1, without lme4, so the odds from the mixed model are missing |
+
+The scores of every answer are in [`raw/`](raw), without any text of the conversations: `test.csv` for the shares, `test-words.csv` for the probability of each word, and `test-agreement.csv` for the judges. `Rscript curve.R raw/test.csv curve.svg` draws the picture again, `Rscript sure.R raw/tuning.csv raw/test.csv` repeats the part on recognizing, and `Rscript ../2026-12-29-answers/kappa.R raw/test-agreement.csv` the kappas.
 
 **Changes of plan:** none since the test part began.
 
