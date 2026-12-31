@@ -18,7 +18,7 @@ Right answers and main point kept, as the mean of 120 and 300 tokens:
 - **So the crate's lead is smaller against whole messages that use the same trick:** +9.1 right answers at 5% [2.5, 16.0], against 11.9 points when both keep all words. Leaving out common words is easy, so a fair rival should have it.
 - **Up to 5%, the words that go carry little.** With all needed messages shown, right answers fell by 0.5 points at 10% and 2.8 at 5%, and by 11.9 at 2%.
 
-Kappa between Sonnet and Opus was 0.77 [0.71, 0.83] on 250 answers, and 0.79 [0.73, 0.85] between Sonnet and itself.
+Kappa between Sonnet and Opus was 0.77 [0.71, 0.83] on 250 answers, and 0.79 [0.73, 0.85] between Sonnet and itself. The scores of every answer are in [`raw/`](raw), without any text of the conversations.
 
 ## What happens next
 
