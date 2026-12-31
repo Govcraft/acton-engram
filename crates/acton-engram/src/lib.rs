@@ -165,6 +165,7 @@ mod fade_reason;
 mod fading;
 #[cfg(doctest)]
 mod guarantees;
+mod keyword;
 mod matching;
 mod memory;
 mod new_detail;
@@ -189,6 +190,7 @@ mod woken;
 pub use change::Change;
 pub use error::MemoryError;
 pub use fade_reason::FadeReason;
+pub use keyword::Keyword;
 pub use memory::Memory;
 pub use new_detail::NewDetail;
 pub use new_engram::{NewEngram, TooManyDetails};

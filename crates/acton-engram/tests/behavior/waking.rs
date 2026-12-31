@@ -1,6 +1,6 @@
 use acton_engram::{
-    Activity, Embedding, MemoryError, NewTrace, Now, Probability, Rules, TokenCount, WakeSettings,
-    Woken,
+    Activity, Embedding, MemoryError, MemoryText, NewTrace, Now, Probability, Rules, TokenCount,
+    Viscosity, WakeSettings, Woken,
 };
 
 use crate::common::{
@@ -37,6 +37,27 @@ fn old_engram_costs_fewer_tokens_and_says_how_much_is_silent() -> TestResult {
     assert_eq!(seen, vec![(44, 0), (34, 1), (24, 2), (14, 3)]);
     let gone = memory.wake(day(240)?, &embedding(ALONG)?, PLENTY)?;
     assert_eq!(gone.engrams(), []);
+    Ok(())
+}
+
+#[test]
+fn a_free_gist_comes_with_every_detail() -> TestResult {
+    // The gist points away from the cue, so it never wakes for its own sake.
+    let gist = |tokens| {
+        Ok::<_, Box<dyn std::error::Error>>(NewTrace::new(
+            MemoryText::new("Ana")?,
+            embedding([0.0, 1.0])?,
+            TokenCount::new(tokens),
+            Viscosity::NORMAL,
+        ))
+    };
+    for (tokens, comes) in [(0, true), (1, false)] {
+        let new = engram_about(gist(tokens)?, vec![trace("a hat", 1.0)?])?;
+        let (memory, _) = memory_of(new)?;
+        let woken = memory.wake(day(0)?, &embedding(ALONG)?, PLENTY)?;
+        assert_eq!(texts(&woken), ["a hat"]);
+        assert_eq!(woken.engrams()[0].gist.is_some(), comes, "{tokens} tokens");
+    }
     Ok(())
 }
 

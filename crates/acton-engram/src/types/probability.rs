@@ -35,8 +35,8 @@ impl Probability {
     /// # Errors
     ///
     /// Returns [`InvalidProbability`] if the value isn't from 0 to 1.
-    pub fn new(value: f64) -> Result<Self, InvalidProbability> {
-        if (0.0..=1.0).contains(&value) {
+    pub const fn new(value: f64) -> Result<Self, InvalidProbability> {
+        if value >= 0.0 && value <= 1.0 {
             Ok(Self(value))
         } else {
             Err(InvalidProbability { value })

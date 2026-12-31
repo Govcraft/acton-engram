@@ -34,7 +34,7 @@ impl CreditTotal {
     /// # Errors
     ///
     /// Returns [`InvalidCreditTotal`] if the value isn't finite and at least 0.
-    pub fn new(value: f64) -> Result<Self, InvalidCreditTotal> {
+    pub const fn new(value: f64) -> Result<Self, InvalidCreditTotal> {
         if value.is_finite() && value >= 0.0 {
             Ok(Self(value))
         } else {
