@@ -1,4 +1,6 @@
-use acton_engram::{Activity, MemoryId, NewEngram, Now};
+use std::time::Duration;
+
+use acton_engram::{Activity, MemoryId, NewEngram, Now, Time};
 
 use crate::command::Command;
 use crate::error::Refused;
@@ -18,6 +20,7 @@ pub struct Keeper {
     home: Home,
     journal: Journal,
     state: State,
+    formed: Option<Time>,
 }
 
 impl Keeper {
@@ -31,6 +34,7 @@ impl Keeper {
             home,
             journal,
             state,
+            formed: None,
         })
     }
 
@@ -57,7 +61,7 @@ impl Keeper {
     }
 
     pub fn form(&mut self, message: &Form) -> Result<Formed, Refused> {
-        let now = self.now(Activity::NONE);
+        let now = self.after_the_last_engram();
         let random = self.home.randomness().draw()?;
         self.save(
             now,
@@ -118,6 +122,21 @@ impl Keeper {
             || Now::new(time, more),
             |latest| Now::new(time.max(latest.time), latest.activity.after(more)),
         )
+    }
+
+    /// Reads the clock for a new engram, at least a millisecond after the last
+    /// one formed. Engrams of the same millisecond are in the order of their
+    /// random bytes, which could put an answer before its question.
+    ///
+    /// The last one isn't known after a restart. That takes longer than a
+    /// millisecond.
+    fn after_the_last_engram(&mut self) -> Now {
+        let mut now = self.now(Activity::NONE);
+        if let Some(formed) = self.formed {
+            now.time = now.time.max(formed.after(Duration::from_millis(1)));
+        }
+        self.formed = Some(now.time);
+        now
     }
 
     fn write(&mut self, now: Now, command: &Command) -> Result<(), Refused> {
