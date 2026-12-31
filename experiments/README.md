@@ -65,6 +65,7 @@ None of the model runs had a written plan of the kind rule 1 asks for. The desig
 | [What the model fills in](2026-12-31-filling-in/result.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the main point survive when half is forgotten, and can filled-in words be recognized? | not part of these notes |
 | [Details without their commonest words](2026-12-31-shorter-details/tuning.md) | 2026-12-31 | Gemma 4 26B-A4B | Do shorter details give more right answers for the same tokens? | not part of these notes; tuning conversations only |
 | [Inside a live loop](2026-12-31-emergent-loop/plan.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the memory do as well in a loop on Emergent as in our scripts? | Planned |
+| [Conversations never used before](2026-12-31-new-people/plan.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the lead hold on new conversations between real people, against a stronger rival? | Planned; the data is not chosen yet |
 
 The programs that [missed chances](2026-12-28-missed-chances/result.md) and [real reuse](2026-12-28-real-reuse/result.md) ran, `missed-chances` and `replay` in `crates/engram-sim`, were removed when the memory was rebuilt around associations. To repeat either, check out the commit that its result names, or `8c24813`, the last one with both.
 

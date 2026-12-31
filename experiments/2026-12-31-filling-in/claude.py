@@ -1,11 +1,13 @@
 """Lets Claude judge answers without knowing which version they came from.
 
-usage: python claude.py batches <locomo10.json> <part> <work folder> <new folder>
+usage: python claude.py batches <locomo10.json> <part> <work folder> <new folder> [together]
        python claude.py judge <folder with the batches>
        python claude.py collect <folder with the batches> <verdicts file>
 
 `batches` writes every different answer of the test once, in a random order, and a
-second and a third reading of some of them, for the same and for another model. `judge`
+second and a third reading of some of them, for the same and for another model. With
+`together`, all answers to one question are in the same batch, next to each other, and
+as many questions are taken from each conversation (added after this experiment). `judge`
 gives each batch without verdicts to a new call of Claude Code, which knows nothing but
 judging.md, and logs the model that answered. Without a call that fits, it can be started
 again. `collect` joins the verdicts, which are in files named
@@ -25,7 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "2026-12-29-answers")]
 
-from data import drawn, load  # noqa: E402
+from data import drawn, drawn_evenly, load  # noqa: E402
 
 SIZE = 250
 QUESTIONS = 400
@@ -52,9 +54,21 @@ def denies(answer):
     return bool(re.search(r"n't\b|\b(not|never|nobody|no one|none|nothing|neither)\b|^no\b", plain))
 
 
-def batches(data, part, work, out):
+def joined(names, group_of):
+    """Batches in which the names of one group stay together: groups in a random order, and names within them."""
+    groups, found = {}, [[]]
+    for name in names:  # they are in a random order already
+        groups.setdefault(group_of[name], []).append(name)
+    for some in groups.values():
+        if found[-1] and len(found[-1]) + len(some) > SIZE:
+            found.append([])
+        found[-1] += some
+    return found
+
+
+def batches(data, part, work, out, together=False):
     conversations = load(data, part)
-    chosen, items = drawn(conversations, QUESTIONS), {}
+    chosen, items, group_of = (drawn_evenly if together else drawn)(conversations, QUESTIONS), {}, {}
     rows = [json.loads(line) for line in (work / f"filled-{part}.jsonl").read_text().splitlines()]
     for path in sorted((work / part).glob("*.jsonl")):
         rows += [row for row in map(json.loads, path.read_text().splitlines())
@@ -64,11 +78,13 @@ def batches(data, part, work, out):
         if row["answer"] and not question["unanswerable"] and not refused(row["answer"]):
             item = question["text"], question["answer"], row["answer"]
             items[name_of(*item)] = item
+            group_of[name_of(*item)] = item[:2]
     out.mkdir(parents=True)
     names = sorted(items)
     random.Random(1).shuffle(names)
     again = random.Random(2).sample(names, min(SIZE, len(names)))
-    parts = [(f"batch-{at // SIZE:02}", names[at:at + SIZE]) for at in range(0, len(names), SIZE)]
+    split = joined(names, group_of) if together else [names[at:at + SIZE] for at in range(0, len(names), SIZE)]
+    parts = [(f"batch-{number:02}", some) for number, some in enumerate(split)]
     parts += [("again", again), ("other", again)]
     for file, some in parts:
         (out / f"{file}.jsonl").write_text("".join(
@@ -118,7 +134,7 @@ def collect(folder, out):
 
 if __name__ == "__main__":
     if sys.argv[1] == "batches":
-        batches(Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5]))
+        batches(Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5]), sys.argv[6:] == ["together"])
     elif sys.argv[1] == "judge":
         waiting = [path for path in sorted(Path(sys.argv[2]).glob("*.jsonl")) if not path.with_suffix(".txt").exists()]
         with ThreadPoolExecutor(4) as pool:
