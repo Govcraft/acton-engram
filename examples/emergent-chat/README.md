@@ -60,7 +60,7 @@ This reads the recording in `log/events.db` and lives through it with an empty m
 
 If the model answers again, its new answers are what the memory hears, so later turns can bring back something else.
 
-A replay repeats a chat exactly because nothing in the memory is left to chance. The time comes from `chat.said`, not from the computer's clock. IDs are random, but nothing that is recalled depends on them. The embedding server has to give the same numbers again, which it did for us on the same computer.
+A replay repeats a chat exactly because nothing in the memory is left to chance. The time comes from `chat.said`, not from the computer's clock. IDs are random, but nothing that is recalled depends on them. The embedding server has to give the same numbers again. It did for us on the same computer with the same options. With another batch size and number of threads, 1 turn of 10 brought back one unlikely detail less.
 
 ## What to know
 

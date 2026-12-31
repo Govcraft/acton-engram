@@ -7,8 +7,8 @@
 usage: uv run run.py <longmemeval_s_cleaned.json> <work folder> <engram-memory> [<how many at once> [<question>…]]
 
 `emergent` has to be on the PATH, with the primitives of loop.toml installed. The
-embedding server has to run on port 8199 and the answering one on port 8080. With
-numbers of questions, it asks only those. A question that has an answer isn't asked
+embedding server and the answering one have to be running, at the addresses in
+loop.toml or in the variables EMBEDDINGS and MODEL. With numbers of questions, it asks only those. A question that has an answer isn't asked
 again, so it can be stopped and started again. Each question leaves its events in the
 work folder, and one line in answers.jsonl.
 """
@@ -31,7 +31,10 @@ sys.path[:0] = [str(HERE.parent / "2026-12-29-answers")]
 from answers import PROMPT  # noqa: E402
 from data import load  # noqa: E402
 
-MODEL = "http://127.0.0.1:8080"
+# The addresses in loop.toml, and those to use.
+ADDRESSES = {"http://127.0.0.1:8199": os.environ.get("EMBEDDINGS", "http://127.0.0.1:8199"),
+             "http://127.0.0.1:8080": os.environ.get("MODEL", "http://127.0.0.1:8080")}
+MODEL = ADDRESSES["http://127.0.0.1:8080"]
 BUDGET = 300
 LONGEST = 1800  # seconds for one question
 # One of these ends a question.
@@ -63,11 +66,23 @@ def prompt(one):
     return [before, *rest.split("{question}")]
 
 
+def post(where, body):
+    request = urllib.request.Request(MODEL + where, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=600) as response:
+        return json.load(response)
+
+
 def tokens(text):
-    body = json.dumps({"content": text, "add_special": False}).encode()
-    request = urllib.request.Request(f"{MODEL}/tokenize", body, {"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return len(json.load(response)["tokens"])
+    return len(post("/tokenize", {"content": text, "add_special": False})["tokens"])
+
+
+def check_model():
+    """llm-handler can't switch thinking off, as the earlier scripts did, so it has to be off already."""
+    body = {"messages": [{"role": "user", "content": "How many days are there from 8 June to 2 July?"}],
+            "temperature": 0, "seed": 0, "max_tokens": 200}
+    plain, off = (post("/v1/chat/completions", body | more)["choices"][0]["message"]
+                  for more in ({}, {"chat_template_kwargs": {"enable_thinking": False}}))
+    assert not plain.get("reasoning_content") and plain["content"] == off["content"], "the model thinks by default"
 
 
 def found(path, *kinds):
@@ -92,11 +107,15 @@ def ask(number, one, work, program):
     told, question = events(one)
     for name, content in (("history", told), ("question", question), ("prompt", prompt(one))):
         (folder / f"{name}.json").write_text(json.dumps(content))
+    topology = (HERE / "loop.toml").read_text()
+    for written, used in ADDRESSES.items():
+        topology = topology.replace(written, used)
+    (folder / "loop.toml").write_text(topology)
     began = time.monotonic()
     # The engine's socket is there, so that several can run at once. Its path has to be short.
     with tempfile.TemporaryDirectory() as sockets, (folder / "log.txt").open("w") as log:
         environment = os.environ | {"XDG_RUNTIME_DIR": sockets, "PATH": f"{program.parent}:{os.environ['PATH']}"}
-        engine = subprocess.Popen(["emergent", "--config", HERE / "loop.toml"], cwd=folder,
+        engine = subprocess.Popen(["emergent", "--config", "loop.toml"], cwd=folder,
                                   env=environment, stdout=log, stderr=log)
         try:
             end = None
@@ -123,6 +142,7 @@ def main():
     at_once = int(sys.argv[4]) if len(sys.argv) > 4 else 1
     conversations = load(data, "longmemeval")
     wanted = [int(number) for number in sys.argv[5:]] or range(len(conversations))
+    check_model()
     work.mkdir(parents=True, exist_ok=True)
     out = work / "answers.jsonl"
     known = {json.loads(line)["conversation"] for line in out.read_text().splitlines()} if out.exists() else set()
