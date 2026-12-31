@@ -2,6 +2,8 @@
 #
 # usage: Rscript compare.R <raw/….csv> <version> <version to compare with> [more pairs]
 #
+# "crate-{60,120}" stands for the mean of crate-60 and crate-120 in each question.
+#
 # Both versions answered the same questions, so this looks at the change in each
 # question. Questions about one conversation aren't independent, so conversations
 # are what is drawn again and what is flipped:
@@ -24,8 +26,11 @@ set.seed(0)
 
 changes <- function(new, old, answerable, measure) {
   kept <- function(name) {
-    one <- scores[scores$version == name & scores$unanswerable %in% answerable, ]
-    if (nrow(one) == 0) stop("no rows for ", name)
+    start <- sub("\\{.*", "", name)
+    ends <- if (grepl("{", name, fixed = TRUE)) strsplit(gsub(".*\\{|\\}", "", name), ",")[[1]] else ""
+    one <- scores[scores$version %in% paste0(start, ends) & scores$unanswerable %in% answerable, ]
+    if (length(unique(one$version)) != length(ends)) stop("no rows for ", name)
+    one <- aggregate(one[measure], one[c("conversation", "question")], mean)
     one[order(one$conversation, one$question), ]
   }
   new <- kept(new)
@@ -57,7 +62,8 @@ flip <- function(one) {
 }
 
 odds <- function(one, measure) {
-  if (!requireNamespace("lme4", quietly = TRUE)) return(c(NA, NA))
+  yes_or_no <- all(c(one$new[[measure]], one$old[[measure]]) %in% 0:1)
+  if (!yes_or_no || !requireNamespace("lme4", quietly = TRUE)) return(c(NA, NA))
   both <- rbind(cbind(one$new, side = 1), cbind(one$old, side = 0))
   both$verdict <- both[[measure]]
   both$asked <- interaction(both$conversation, both$question, drop = TRUE)

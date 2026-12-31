@@ -1,6 +1,6 @@
 # Can we tell what the model filled in?
 
-**Written 2026-12-31, before any model answered with the prompt of this test.**
+**Written 2026-12-31, before any model answered with the prompt of this test.** The range of limits, the versions that forget during the conversation and Claude as the judge were added the same day, still before any answer had been seen.
 
 ## Question
 
@@ -39,17 +39,36 @@ An answer is as sure as its least likely telling word. Telling words are those t
 
 We expect one weak place. A filled-in word can be wrong and likely: asked about a food allergy, "peanuts" is a likely guess.
 
-## Part 2: real memories with half forgotten
+## Part 2: real memories with half forgotten, at a range of limits
 
-The scripts of [the answer tests](../2026-12-29-answers), with [`versions-fill.json`](versions-fill.json): whole messages, plain pieces, the crate, and the crate that forgets by itself, each with half of the tokens kept, at 300 and at 120 tokens. The model may fill in. [`versions-careful.json`](versions-careful.json) has the same at 300 tokens with the old prompt, to show what filling in changes.
+The scripts of [the answer tests](../2026-12-29-answers), with [`versions-fill.json`](versions-fill.json):
 
-The judge gives every answer that isn't right a second verdict: is the **main point** kept or lost? If the question asks for exactly one detail, that detail is the main point.
+- **Whole messages**, with nothing forgotten.
+- **Whole messages with half of the tokens kept.** They now forget during the conversation too, by the same rule as the crate: what has the most common words so far goes first. In the BEAM test they had chosen at the end, with every word counted.
+- **Plain pieces**, forgotten in the same way.
+- **The crate that forgets by itself**, with half of the tokens kept.
 
-**Main measure:** the share of answers with the main point kept, on questions that have an answer, for the crate minus whole messages, both with half kept, at 300 tokens. It is a gain if the 95% range stays above 0. `compare.R` gives the range and a permutation test. With 7 conversations its p can't be lower than 0.016.
+Each answers at **60, 120, 300, 600 and 1,200 tokens**. The earlier tests used 300 and 120, and no plan gives a reason for those. On LoCoMo the crate gained 8.6 points at 120 and nothing clear at 300, so one limit can make it look better or worse than it is. The owner agreed to a range on 2026-12-31. The result shows the whole curve and where the advantage ends.
 
-**Second:** right answers, 120 tokens, the crate that forgets by itself, the crate minus pieces, and how well the probability tells right answers from the others.
+The model may fill in. [`versions-careful.json`](versions-careful.json) has the same at 300 tokens with the old prompt, to show what filling in changes.
 
-The limits of 300 and 120 tokens are only those of the earlier tests. No plan gives a reason for them. A later test should use a range of limits and show the whole curve.
+Every answer that isn't right also gets a verdict on its **main point**: kept or lost? If the question asks for exactly one detail, that detail is the main point.
+
+**Main measure:** the share of answers with the main point kept, on questions that have an answer, for the crate minus whole messages with half kept, **as the mean over the five limits**. It is a gain if the 95% range stays above 0. `compare.R` gives the range and a permutation test. With 7 conversations its p can't be lower than 0.016.
+
+**Second:** each limit by itself, right answers, the crate minus pieces and minus whole messages that keep everything, and how well the probability tells right answers from the others.
+
+## Who judges
+
+**On the test part, Claude judges** (Opus 5.6, `claude-opus-5-6`), because the owner asked for it on 2026-12-31. Qwen judged all tests until now, and still judges the tuning part.
+
+- `claude.py` puts every different answer into batches of 250 in a random order, with a number, the question, the correct answer and the answer. The version, the limit, the probability and this plan aren't in them.
+- Each batch goes to a new agent that has read only the instructions in [`judging.md`](judging.md) and hasn't seen this project's results.
+- Every verdict is saved, so the scores can be computed again without a judge.
+- **Qwen judges the same answers as a second reader**, and Claude judges 250 of them twice, in another order. Cohen's kappa is reported for both. No person has judged. If the main measure comes out differently with Qwen's verdicts, we say so next to it.
+- **A cut, decided before the run:** all of part 1, and for part 2 the same 400 questions in every version, drawn with a fixed seed out of the 1,155 that have an answer. That is at most 10,100 answers, and about 7,000 different ones by our guess. The careful prompt is judged by Qwen only.
+
+Claude also wrote the crate, the scripts and this plan. Hiding the version is the only protection against that.
 
 ## Data
 
@@ -64,7 +83,7 @@ LoCoMo. The first three conversations are for trying things out. Then the prompt
 
 ## Models
 
-As in the earlier tests: Gemma 4 26B-A4B answers, without sampling, and Qwen4 35B-A3B judges. Checksums and versions go into the result.
+As in the earlier tests: Gemma 4 26B-A4B answers, without sampling. Judges are described above; Qwen is Qwen4 35B-A3B. Checksums and versions go into the result.
 
 ## Known limits
 

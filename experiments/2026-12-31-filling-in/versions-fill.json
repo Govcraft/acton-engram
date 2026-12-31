@@ -1,28 +1,29 @@
 {
  "budgets": [
+  60,
+  120,
   300,
-  120
+  600,
+  1200
  ],
  "short_dates": true,
  "fill": true,
  "versions": {
-  "whole-messages-keep50": {
+  "whole-messages": {
+   "unit": "whole",
+   "settings": "plain slope=36.054 middle=0.6527 least=0 thrift=0"
+  },
+  "whole-messages-so-far-keep50": {
    "unit": "whole",
    "settings": "plain slope=36.054 middle=0.6527 least=0 thrift=0",
    "keep": 50,
-   "by": "own words"
+   "by": "so far"
   },
-  "pieces-keep50": {
+  "pieces-so-far-keep50": {
    "unit": "pieces",
    "settings": "plain slope=36.054 middle=0.6527 least=0 thrift=0",
    "keep": 50,
-   "by": "own words"
-  },
-  "crate-keep50": {
-   "unit": "pieces-of-messages",
-   "settings": "engram slope=1.106 middle=4.184 rivals=50 usual=0.51 spread=0.0255 free_gists=1 boost=0.5 situation_slope=0.607 situation_middle=9.163 thrift=0 learned=0.3 hops=1 link=0.5 passed_on=0.75",
-   "keep": 50,
-   "by": "own words"
+   "by": "so far"
   },
   "crate-itself-keep50": {
    "unit": "pieces-of-messages",

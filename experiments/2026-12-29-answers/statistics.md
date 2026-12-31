@@ -34,4 +34,20 @@ After correction, none of these is below 0.1. LongMemEval has 30 such questions 
 - **LoCoMo's test has 7 conversations.** With so few, the smallest p that flipping can give is 0.016. Its gain at 120 tokens, +8.6 [5.1, 12.1], has just that value.
 - **The tuning conversations are 3,** where it is 0.25. No test is possible there, and none of the tuning results was tested.
 - The correction covers one table each, not everything that we ever looked at.
-- A p-value says nothing about the judge. How well the judge agrees with others is a separate question.
+- A p-value says nothing about the judge. That is a separate question:
+
+## Does the judge agree with others?
+
+`kappa.R` computes Cohen's kappa: 0 is the agreement that chance would give, and 1 is full agreement. The verdicts are in [`raw/agreement.csv`](raw/agreement.csv).
+
+| Qwen's verdicts against | Verdicts | Equal | Kappa |
+|---|---|---|---|
+| Its own, in another run | 774 | 98.2% | 0.97 [0.95, 0.98] |
+| Claude's reading, BEAM | 100 | 96% | 0.93 [0.85, 0.98] |
+| Claude's reading, LongMemEval | 100 | 97% | 0.94 [0.87, 1.00] |
+| Claude's reading, LoCoMo test | 100 | 88% | can't be computed |
+| Claude's reading, six tuning checks | 50 to 100 each | 84 to 96% | 0.75 to 0.93 |
+
+**The agreement with Claude is probably too high.** Claude saw Qwen's verdict next to each answer while reading, though not which version it came from. Only the disagreements were written down, and the table counts every other answer as agreed. For LoCoMo's test, five disagreements were recorded without the better verdict. And no person has judged anything.
+
+So these numbers show that Qwen is repeatable, and that few of its verdicts look wrong on a second look. They don't show that two independent readers agree. [The next test](../2026-12-31-filling-in/plan.md) has two readers who don't see each other's verdicts.
