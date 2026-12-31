@@ -37,4 +37,4 @@ Tell it something, end the chat with an empty line, and start it again. The fold
 
 We tried it by hand on 2026-12-31 with Harrier embeddings and a small chat model (Qwen3 4B, Q4_K_M, thinking off, temperature 0), starting the program again for every chat. In the first chat we mentioned a daughter's peanut allergy and a new job with a boss called Teresa. In later chats the model told us to warn the restaurant about peanuts, knew the boss's name, and said that it didn't know our dog's name, which we had never mentioned. That shows that the parts work together, not that answers get better.
 
-One thing to improve: each question fills its 300 tokens if the memory holds that much, even when one line would do. The boss's name came with a lot of the model's own advice.
+One thing to improve: each question fills its 300 tokens if the memory holds that much, even when one line would do. The boss's name came with a lot of the model's own advice. Leaving out unlikely details [didn't help](../../docs/plans/2026-12-31-companion.md#leaving-out-what-is-unlikely-exploration-2026-12-31) in a first try.
