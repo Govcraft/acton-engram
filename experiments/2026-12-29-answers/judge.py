@@ -28,6 +28,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from data import load  # noqa: E402
+from guard import Made, Spoiled  # noqa: E402
 
 UNKNOWN = "the memory doesn't say"
 MAIN = "whole-messages"
@@ -91,7 +92,11 @@ class Judge:
                 if found:
                     file.write(json.dumps(found) + "\n")
                     self.known[found["key"]] = found
-        return {(one["question"], one["correct"], one["answer"]): one["verdict"] for one in self.known.values()}
+        found = {(one["question"], one["correct"], one["answer"]): one["verdict"] for one in self.known.values()}
+        unclear = sum(found.get(item) not in self.choices.split("|") for item in items)
+        if unclear:
+            raise Spoiled(f"{unclear} answers have no clear verdict; read them in {self.path.name}")
+        return found
 
 
 def difference(new, old, groups):
@@ -116,14 +121,12 @@ def main():
         return
     conversations = load(data, part)
     asked = lambda row: conversations[row["conversation"]]["questions"][row["question"]]  # noqa: E731
-    versions = {path.stem: [json.loads(line) for line in path.read_text().splitlines()]
-                for path in sorted((work / part).glob("*.jsonl"))}
+    versions = Made(work, part).answers()
     item = lambda row: (asked(row)["text"], asked(row)["answer"], row["answer"])  # noqa: E731
     open_ones = {item(row) for rows in versions.values() for row in rows
                  if not row["unanswerable"] and not says_unknown(row["answer"])}
     verdicts = Judge(sys.argv[3], sys.argv[4], work / f"judged-{part}.jsonl").judge(open_ones)
-    unclear = sum(verdicts[one] is None for one in open_ones)
-    print(f"{len(open_ones)} answers judged, {unclear} without a clear verdict (counted as wrong)")
+    print(f"{len(open_ones)} answers judged")
     scores = {}
     for name, rows in versions.items():
         found = []

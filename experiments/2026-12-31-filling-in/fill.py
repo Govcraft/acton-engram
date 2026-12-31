@@ -30,6 +30,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "2026-12-29-answers")]
 import answers as a  # noqa: E402
 import judge as j  # noqa: E402
 from claude import denies, name_of, refused  # noqa: E402
+from guard import Made, Spoiled  # noqa: E402
 
 RAW = Path(os.environ.get("FILL_RAW", HERE / "raw"))
 SECOND = 250  # answers for the second judge
@@ -140,14 +141,17 @@ def probabilities(answer, tokens, question):
 def score(conversations, part, work, verdicts, url=None, name=None):
     filled = work / f"filled-{part}.jsonl"
     rows = [json.loads(line) for line in filled.read_text().splitlines()] if filled.exists() else []
-    for path in sorted((work / part).glob("*.jsonl")):  # what answers.py wrote
-        rows += [{**json.loads(line), "condition": path.stem} for line in path.read_text().splitlines()]
+    for name_of_version, some in Made(work, part).answers().items():  # what answers.py wrote
+        rows += [{**row, "condition": name_of_version} for row in some]
     asked = lambda row: conversations[row["conversation"]]["questions"][row["question"]]  # noqa: E731
     item = lambda row: (asked(row)["text"], asked(row)["answer"], row["answer"])  # noqa: E731
     known = lambda row: bool(row["answer"]) and not refused(row["answer"])  # noqa: E731
     open_ones = {item(row) for row in rows if known(row) and not asked(row)["unanswerable"]}
     said = json.loads(verdicts.read_text())
     plain = {"detail": "wrong", "incomplete-lost": "incomplete"}  # as Qwen names them
+    without_one = sum(name_of(*one) not in said["verdicts"] for one in open_ones)
+    if without_one:
+        raise Spoiled(f"{without_one} answers have no verdict")
     judged = {one: said["verdicts"][name_of(*one)] for one in open_ones}
     judged = {one: (plain.get(v, v), v in ("right", "incomplete", "detail")) for one, v in judged.items()}
     write(part, rows, asked, item, known, judged)
@@ -158,7 +162,7 @@ def score(conversations, part, work, verdicts, url=None, name=None):
         right = j.Judge(url, name, work / f"judged-{part}.jsonl").judge(some)
         unsure = {one for one in some if right[one] != "right"}
         main = j.Judge(url, name, work / f"main-{part}.jsonl", MAIN_POINT, ("kept", "lost")).judge(unsure)
-        pairs += [("sonnet and qwen", judged[one][0], right[one] or "wrong") for one in some]
+        pairs += [("sonnet and qwen", judged[one][0], right[one]) for one in some]
         pairs += [("sonnet and qwen, main point", "kept" if judged[one][1] else "lost",
                    "kept" if right[one] == "right" or main.get(one) == "kept" else "lost") for one in some]
     (RAW / f"{part}-agreement.csv").write_text("set,first,second\n" + "".join(

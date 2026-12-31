@@ -1,0 +1,42 @@
+name: Experiments
+
+# No model and no data set is needed: this checks the scripts that guard a run, and the published figures.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "experiments/**"
+      - "crates/engram-replay/**"
+      - "crates/acton-engram/**"
+      - ".github/workflows/experiments.yml"
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Brings back the mistakes that spoiled results. Each of them has to stop the run.
+  guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v6
+      - run: cargo build --release -p engram-replay
+      - run: uv run experiments/2026-12-29-answers/test_guard.py target/release/engram-replay
+
+  # Works out the main figures of the write-ups again from the scores in the repository.
+  figures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run experiments/2026-12-31-audit/recompute.py

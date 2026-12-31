@@ -68,12 +68,14 @@ Sonnet reads 250 answers twice and Opus 5.6 reads the same 250. Cohen's kappa is
 
 ## What went wrong, and what is repeated
 
-**2026-12-31, after the scores of the first run had been seen.** It ran at commit `b96fd6e`. Afterwards we found that `answers.py` cut file names at their last dot. "Plain pieces, shorter" and "whole messages, shorter" have a dot in their names and shared one file, that of whole messages. So plain pieces showed the wrong places, and all their scores are void. We checked that the other versions used the right files.
+**2026-12-31, after the scores of the first run had been seen.** It ran at commit `b96fd6e`. Afterwards we found that `answers.py` cut file names at their last dot. "Plain pieces, shorter" and "whole messages, shorter" have a dot in their names and shared one file, that of whole messages. So plain pieces showed the wrong places, and all their scores are void. We checked that the other versions used the right files, and [the audit](../2026-12-31-audit/README.md) found the same with its own code: all their answers fit what they should remember, and all answers of plain pieces fit the memory of whole messages.
 
-- **The main comparison isn't touched, and it isn't repeated.** Its scores, from the first run and the first verdicts, are the result.
+- **The main comparison isn't touched, and it isn't repeated.** Its scores, from the first run and the first verdicts, are the result: right answers +0.7 points [−3.0, 4.6], p 0.66, and main point +1.2 [−2.9, 5.8], p 0.53. **By the rule above, the lead isn't confirmed.** [The scores](../2026-12-31-audit/raw/realtalk-first-run.csv) are in the repository.
 - **Plain pieces are answered again** with the names fixed, at the same five limits. The other versions have to give the same answers as before, which we check.
 - **All answers are judged a second time**, together with the new ones, because all answers to a question belong in one batch. The comparison with plain pieces uses this second round. For the main comparison it only shows how much the judge moves it.
 - **An exploration of why** follows, without a claim: how long the messages are, and how much of what was needed was shown ([`shown.py`](shown.py)).
+
+**The share of 5% has no basis.** It was chosen from scores that the same mistake had spoiled. Both sides of the main comparison use it, so that comparison is fair. It could have come out differently at another share.
 
 ## Run once
 

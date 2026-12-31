@@ -8,20 +8,20 @@ usage: uv run rescore.py <raw/….csv> [<version> <version to compare with>]…
 
 Without versions, it prints every score. No model or data set is needed.
 """
-import csv
 import sys
 
 import numpy as np
 
+from guard import scored
 from judge import difference
+
+# The filling-in test asked about situations made for it, each about other questions.
+MADE_UP = "kept", "words lost", "piece lost", "never said"
 
 
 def main():
-    scores = {}
-    with open(sys.argv[1], newline="") as file:
-        for row in csv.DictReader(file):
-            scores.setdefault(row["version"], []).append(
-                [float(row[key]) for key in ("conversation", "question", "unanswerable", "right", "wrong")])
+    keys = "conversation", "question", "unanswerable", "right", "wrong"
+    scores = {name: [[float(row[key]) for key in keys] for row in rows] for name, rows in scored(sys.argv[1], MADE_UP).items()}
     scores = {name: np.array(sorted(rows)) for name, rows in scores.items()}
     for new, old in zip(sys.argv[2::2], sys.argv[3::2]):
         a, b = scores[new], scores[old]

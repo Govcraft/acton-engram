@@ -43,7 +43,15 @@ Run logs can hold local paths and server addresses, because they record the comm
 - Plots are skipped when their PDF exists.
 - The smoke test and the sanity check run in `results/smoke/`, which is scratch and is rebuilt each time. The smoke files from 2026-03 stay where they were and are checksummed with the rest.
 
+## Checks that stop a run
+
+The scripts with a model that answers use [`guard.py`](2026-12-29-answers/guard.py). A run stops when two versions share a file, when a file holds another version's memory or has changed since it was made, and when answers or verdicts are missing, doubled or empty. A folder of answers made before these checks is refused, because nothing says which version its files belong to. [`test_guard.py`](2026-12-29-answers/test_guard.py) shows that each check catches its mistake.
+
+After a run, [`inputs.py`](2026-12-31-audit/inputs.py) and [`verdicts.py`](2026-12-31-audit/verdicts.py) check the answers and the scores with code of their own. Until both have passed, its figures are called unchecked.
+
 ## The runs so far
+
+**[The audit](2026-12-31-audit/README.md) says which of these can be cited.**
 
 Why each run was designed as it was, and the prior work it relates to, are in [`docs/design-decisions.md`](../docs/design-decisions.md).
 
@@ -65,7 +73,8 @@ None of the model runs had a written plan of the kind rule 1 asks for. The desig
 | [What the model fills in](2026-12-31-filling-in/result.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the main point survive when half is forgotten, and can filled-in words be recognized? | not part of these notes |
 | [Details without their commonest words](2026-12-31-shorter-details/tuning.md) | 2026-12-31 | Gemma 4 26B-A4B | Do shorter details give more right answers for the same tokens? | not part of these notes; tuning conversations only |
 | [Inside a live loop](2026-12-31-emergent-loop/result.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the memory do as well in a loop on Emergent as in our scripts? | not part of these notes |
-| [Conversations never used before](2026-12-31-new-people/plan.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the lead hold on new conversations between real people, against a stronger rival? | Planned |
+| [Conversations never used before](2026-12-31-new-people/plan.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the lead hold on new conversations between real people, against a stronger rival? | **Not confirmed.** Part of it is being repeated |
+| [Audit of all results](2026-12-31-audit/README.md) | 2026-12-31 | none | Which results can be cited? | not part of these notes |
 
 The programs that [missed chances](2026-12-28-missed-chances/result.md) and [real reuse](2026-12-28-real-reuse/result.md) ran, `missed-chances` and `replay` in `crates/engram-sim`, were removed when the memory was rebuilt around associations. To repeat either, check out the commit that its result names, or `8c24813`, the last one with both.
 
@@ -80,6 +89,7 @@ The repository holds numbers that we computed from these data sets, such as scor
 | [LoCoMo-Plus](https://github.com/xjtuleeyf/Locomo-Plus) | None stated | Hints that aren't alike |
 | [LongMemEval](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned) | MIT | Recall and answers |
 | [BEAM](https://huggingface.co/datasets/Mohammadta/BEAM) | CC BY-SA 4.0 | Answers after forgetting |
+| [REALTALK](https://github.com/danny911kr/REALTALK) | Apache 2.0 | Answers after forgetting, in chats between real people |
 | [WildChat](https://huggingface.co/datasets/allenai/WildChat-1M), 1M and 4.8M | ODC-BY | When real details are needed again |
 
 Whoever runs an experiment has to follow the license of the data it downloads.

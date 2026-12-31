@@ -18,7 +18,8 @@ from those that have an answer, and with `evenly` as many from each conversation
 of the pieces so far had. How much it can hold stays the same number of tokens, so it can
 hold more details.
 The answering server has to be running already, with the answering model. Answers
-are kept, so it can be stopped and started again. LoCoMo's licence forbids
+are kept, so it can be stopped and started again. guard.py stops the run if something would
+spoil it, such as two versions that share a file. LoCoMo's licence forbids
 commercial use, so the work folder must stay out of the repository.
 """
 import collections
@@ -41,6 +42,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "2026-12-28-associations")]
 import associations as first  # noqa: E402
+import guard  # noqa: E402
 from data import day_of, drawn, drawn_evenly, load  # noqa: E402
 from pieces import pieces  # noqa: E402
 from shorter import Shorter  # noqa: E402
@@ -51,6 +53,8 @@ EMBEDDED = 4000  # characters; the rest of a longer text isn't embedded
 AT_ONCE = 32768  # texts embedded between two savings
 TELLING = 0.01  # a word in more of the texts than this says little about where an answer is from
 MOST_DETAILS = 63
+MOST_WRITTEN = 200  # tokens in an answer
+ENDS = (".events", ".vectors", ".terms")  # of the files that engram-replay reads
 UNKNOWN = "The memory doesn't say."
 PROMPT = f"""Below is what you remember of a conversation between {{people}}. "…" marks words you have forgotten.
 
@@ -192,6 +196,10 @@ class Model:
         with urllib.request.urlopen(request, timeout=600) as response:
             return json.load(response)
 
+    def name(self):
+        with urllib.request.urlopen(self.url + "/v1/models", timeout=60) as response:
+            return json.load(response)["data"][0]["id"]
+
     def tokens(self, text):
         if text not in self.lengths:
             found = self.post("/tokenize", {"content": text, "add_special": False})
@@ -206,9 +214,11 @@ class Model:
         if key not in self.known:
             reply = self.post("/v1/chat/completions", {
                 "messages": [{"role": "user", "content": prompt}], "temperature": 0, "seed": 0,
-                "max_tokens": 200, "chat_template_kwargs": {"enable_thinking": False},
+                "max_tokens": MOST_WRITTEN, "chat_template_kwargs": {"enable_thinking": False},
                 **({"logprobs": True} if self.fill else {})})
             text = (reply["choices"][0]["message"]["content"] or "").strip()
+            if not text:
+                raise guard.Spoiled("the model gave an empty answer")
             with self.lock, self.path.open("a") as file:
                 kept = [key, text]
                 if self.fill:
@@ -223,7 +233,7 @@ class Model:
         return self.sure[hashlib.sha256(prompt.replace(CAREFUL, FILL).encode()).hexdigest()]
 
 
-def record(conversations, unit, work, name, vectors, model, rarity, power=None):
+def record(conversations, unit, work, name, vectors, model, rarity, files, power=None):
     """Writes the conversations for engram-replay, with every question as a message.
 
     An engram's gist is the first words of its message. With the unit
@@ -266,11 +276,13 @@ def record(conversations, unit, work, name, vectors, model, rarity, power=None):
     words = first.keywords(stems, rarity)
     joined = np.hstack([vectors(texts) * math.sqrt(1 - KEYWORDS), words * math.sqrt(KEYWORDS)])
     path = work / f"{name}-{unit}"
-    joined.astype("<f4").tofile(beside(path, ".vectors"))
-    beside(path, ".events").write_text("\n".join([f"D {joined.shape[1]}", *lines]) + "\n")
+    events, embeddings, terms = (files.new(beside(path, end)) for end in ENDS)
+    joined.astype("<f4").tofile(embeddings)
+    events.write_text("\n".join([f"D {joined.shape[1]}", *lines]) + "\n")
     numbers = {}
-    beside(path, ".terms").write_text("".join(
+    terms.write_text("".join(
         " ".join(str(numbers.setdefault(s, len(numbers))) for s in stem) + "\n" for stem in stems))
+    files.seal((events, embeddings, terms))
     return path
 
 
@@ -284,9 +296,12 @@ def used(one, places, question, answer, rarity):
     return [place for place, stem in zip(places, texts) if telling & set(stem)]
 
 
-def play(conversations, path, settings, budget, program, model, rarity, out):
+def play(conversations, path, settings, budget, program, model, rarity, files, out):
+    recorded = [beside(path, end) for end in ENDS]
+    files.same(recorded)
+    guard.remembers(recorded[0], conversations, model, out.stem)
     command = [program, "--ask", "--budget", str(budget), "--version-of", f"version {settings}", "--recording"]
-    command += [str(beside(path, end)) for end in (".events", ".vectors", ".terms")]
+    command += map(str, recorded)
     rows = []
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
         def say(text):
@@ -312,10 +327,18 @@ def play(conversations, path, settings, budget, program, model, rarity, out):
                 if now != low:
                     say(f"again {low}")
                     places = woke()
+                guard.showed(places, one, model.tokens(one.shown(set(places))) if places else 0, budget, out.stem)
                 row = ask(one, number, place, question, set(places), model)
                 rows.append(row)
                 say(" ".join(["used", *map(str, used(one, places, question["text"], row["answer"], rarity))]))
-    assert process.returncode == 0, command
+    if process.returncode != 0:
+        raise guard.Spoiled(f"engram-replay failed for {out.stem}")
+    files.same(recorded)
+    keep(rows, conversations, out)
+
+
+def keep(rows, conversations, out):
+    guard.whole(rows, ((number, place) for number, one in enumerate(conversations) for place, _ in one.questions), out.stem)
     out.write_text("".join(json.dumps(row) + "\n" for row in rows))
 
 
@@ -337,7 +360,7 @@ def fixed(conversations, choose, model, out):
     """A version without a memory: shows whatever `choose` picks."""
     rows = [ask(one, number, place, question, choose(one, question), model)
             for number, one in enumerate(conversations) for place, question in one.questions]
-    out.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    keep(rows, conversations, out)
 
 
 def forgetting(version):
@@ -362,7 +385,8 @@ def main():
     program, server, url, part = sys.argv[4:8]
     work.mkdir(parents=True, exist_ok=True)
     chosen = load(data, part)
-    file = json.loads(Path(os.environ.get("ANSWERS_VERSIONS", HERE / "versions.json")).read_text())
+    file = guard.versions_in(Path(os.environ.get("ANSWERS_VERSIONS", HERE / "versions.json")).read_text())
+    files, made = guard.Files(), guard.Made(work, part)
     if file.get("short_dates"):
         for one in chosen:
             one["turns"] = [(name, day_of(when), *rest) for name, when, *rest in one["turns"]]
@@ -395,7 +419,7 @@ def main():
         told = [one.embedded(place) for one in units["pieces"] for place in range(len(one.stored))]
         kept.write_text(json.dumps(first.rare_stems(first.stemmed(told))))
     rarity = json.loads(kept.read_text())
-    paths = {unit: record(some, unit, work, part, vectors, model, rarity) for unit, some in units.items()}
+    paths = {unit: record(some, unit, work, part, vectors, model, rarity, files) for unit, some in units.items()}
     for unit, keep, by, common in sorted({forgetting(one) for one in file["versions"].values() if "keep" in one}):
         assert not common or by == "so far", "words are left out as a conversation goes"
         some = [Conversation(one, "whole" if unit == "whole" else "pieces") for one in chosen]
@@ -410,14 +434,14 @@ def main():
                        [dice.random() for _ in one.stored] if by == "chance" else None)
         units[unit, keep, by, common] = some
         name = f"{part}-keep{keep}-{by.replace(' ', '-')}" + (f"-common{common}" if common else "")
-        paths[unit, keep, by, common] = record(some, unit, work, name, vectors, model, rarity)
+        paths[unit, keep, by, common] = record(some, unit, work, name, vectors, model, rarity, files)
     # The crate's own way: it has a size, and forgets during the conversation.
     for power, common in sorted({(one["viscosity"], one.get("common", 0))
                                  for one in file["versions"].values() if "viscosity" in one}):
         some = [Conversation(one, "pieces", common) for one in chosen] if common else units["pieces"]
         units["viscosity", power, common] = some
         name = f"{part}-viscosity{power}" + (f"-common{common}" if common else "")
-        paths["viscosity", power, common] = record(some, "pieces-of-messages", work, name, vectors, model, rarity, power)
+        paths["viscosity", power, common] = record(some, "pieces-of-messages", work, name, vectors, model, rarity, files, power)
     out = work / part
     out.mkdir(exist_ok=True)
     jobs = [(fixed, units["whole"], lambda one, _: set(), model, out / "nothing.jsonl"),
@@ -432,11 +456,25 @@ def main():
                 unit = "viscosity", version["viscosity"], version.get("common", 0)
             settings = roomy(version["settings"], units[unit], model)
             jobs.append((play, units[unit], paths[unit], settings, budget, program, model,
-                         rarity, out / f"{name}-{budget}.jsonl"))
+                         rarity, files, out / f"{name}-{budget}.jsonl"))
+    how = asked_how(file, jobs, model.name())
+    for job in jobs:
+        made.free(job[-1], how[job[-1]])
     with ThreadPoolExecutor(4) as pool:
         for done, job in zip([pool.submit(*job) for job in jobs], jobs):
             done.result()
+            made.add(job[-1], how[job[-1]])
             print(job[-1].name, flush=True)
+
+
+def asked_how(file, jobs, model):
+    """What decides the answers in each file: the model, the questions, the prompt, and the version with its limit."""
+    if len({job[-1] for job in jobs}) < len(jobs):
+        raise guard.Spoiled("two versions would write the same answers file")
+    both = {key: file.get(key) for key in ("questions", "evenly", "short_dates", "fill")}
+    settings = {f"{name}-{budget}.jsonl": {**version, "budget": budget}
+                for budget in file["budgets"] for name, version in file["versions"].items()}
+    return {job[-1]: {**both, "model": model, "version": settings.get(job[-1].name)} for job in jobs}
 
 
 if __name__ == "__main__":
