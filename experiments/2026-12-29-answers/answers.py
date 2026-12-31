@@ -319,7 +319,8 @@ def fixed(conversations, choose, model, out):
 
 def forgetting(version):
     """How a version forgets. `by` is "words", for how rare LoCoMo's tuning conversations make
-    them, "own words", for how rare they are in the same conversation, or "chance"."""
+    them, "own words", for how rare they are in the same conversation, or "chance". With
+    "so far", it forgets during the conversation, by how rare words are until then."""
     return version["unit"], version["keep"], version.get("by", "words")
 
 
@@ -359,7 +360,12 @@ def main():
     paths = {unit: record(some, unit, work, part, vectors, model, rarity) for unit, some in units.items()}
     for unit, keep, by in sorted({forgetting(one) for one in file["versions"].values() if "keep" in one}):
         some = [Conversation(one, "whole" if unit == "whole" else "pieces") for one in chosen]
-        for number, one in enumerate(some):
+        if by == "so far":
+            sys.path.append(str(HERE.parent / "2026-12-30-forgetting"))
+            from during import left  # it needs this file
+
+            some = [left(one, "whole" if unit == "whole" else "pieces", model, keep / 100, "share")[0] for one in chosen]
+        for number, one in enumerate(some if by != "so far" else []):
             dice = random.Random(number)
             one.forget(keep, model, one.own_rarity() if by == "own words" else rarity,
                        [dice.random() for _ in one.stored] if by == "chance" else None)
