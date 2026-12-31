@@ -5,8 +5,8 @@
 # An answer is as sure as its least likely telling word ("least" in the file). In an
 # AUC, 0.5 is chance and 1 is perfect: it is how often a remembered answer is surer
 # than a filled-in one, if one of each is drawn. The ranges are 95%, from 10,000
-# drawings of conversations. The limit below which an answer counts as filled in is
-# always chosen on the first file.
+# drawings of conversations. The limits below which an answer counts as filled in, and
+# the weights of the two signs together, always come from the first file.
 
 files <- commandArgs(trailingOnly = TRUE)
 drawings <- 10000
@@ -51,7 +51,8 @@ paired <- function(scores, lost) {
   ))
 }
 
-limit <- NULL
+limits <- NULL
+doubted <- c(0.05, 0.1, 0.2) # shares of remembered answers on the first file
 for (file in files) {
   scores <- read.csv(file)
   words <- read.csv(sub("\\.csv$", "-words.csv", file))
@@ -91,14 +92,20 @@ for (file in files) {
   }
 
   some <- scores[scores$version %in% asked[1:2] & !is.na(scores$least), ]
-  kept <- some$version == "kept"
-  if (is.null(limit)) {
-    tried <- sort(unique(some$least))
-    good <- sapply(tried, function(at) mean(some$least[kept] >= at) + mean(some$least[!kept] < at))
-    limit <- tried[which.max(good)]
+  some$kept <- some$version == "kept"
+  some$least <- pmax(some$least, -10)
+  if (is.null(limits)) {
+    limits <- quantile(some$least[some$kept], doubted)
+    both <- glm(kept ~ least + found, binomial, some)
   }
-  cat(sprintf(
-    "\nWith a word below probability %.3f counted as filled in: %.1f%% of filled-in answers are noticed, and %.1f%% of remembered ones are doubted wrongly\n",
-    exp(limit), 100 * mean(some$least[!kept] < limit), 100 * mean(some$least[kept] < limit)
-  ))
+  some$both <- predict(both, some)
+  cat("\nAUC of the two together, weighted on the first file\n")
+  line("detail kept, against words lost", some, some$kept, "both")
+  cat("\nIf an answer with a word below a limit counts as filled in\n")
+  for (i in seq_along(limits)) {
+    cat(sprintf(
+      "limit %.3f: %.1f%% of the answers without the detail are noticed, and %.1f%% of the remembered ones are doubted wrongly\n",
+      exp(limits[i]), 100 * mean(some$least[!some$kept] < limits[i]), 100 * mean(some$least[some$kept] < limits[i])
+    ))
+  }
 }

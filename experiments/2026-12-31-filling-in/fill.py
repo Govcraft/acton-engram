@@ -29,7 +29,7 @@ import answers as a  # noqa: E402
 import judge as j  # noqa: E402
 from claude import denies, name_of, refused  # noqa: E402
 
-SECOND = 1000  # answers for the second judge
+SECOND = 250  # answers for the second judge
 AROUND = 2  # messages shown before and after each one that is needed
 CONDITIONS = ("kept", "words lost", "piece lost")
 MAIN_POINT = """Someone tells what they remember. They may have forgotten details, and filled them in wrongly. Decide if the main point is still there.
@@ -188,6 +188,7 @@ def write(name, rows, asked, item, known, judged):
 
 def check():
     assert refused("The memory does not say.") and refused("The memory doesn’t say.") and not refused("A red hat")
+    assert refused("I do not have enough information to say.") and refused("The memory contains no information about it.")
     assert refused("Ann didn't say.") and denies("Ann doesn't have one, Bob does.") and not denies("A red hat")
     assert without("She wore a red hat, and Red shoes.", {("red",)}) == "She wore a hat, and shoes."
     assert [word for *_, word, _ in telling("A red hat", "Which hat?")] == ["red"]

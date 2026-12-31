@@ -41,6 +41,7 @@ def refused(answer):
     plain = answer.lower().replace("’", "'")
     return bool(re.search(r"\b(memory|conversation|text) (doesn't|does not|didn't|did not) |"
                           r"\b(do|does|did)(n't| not) (\w+ )?(say|mention|describe|specify|state|tell)\b|"
+                          r"\bnot have (enough |any |the |that )*information\b|\bno (information|mention|record)\b|"
                           r"\bnot (mentioned|specified|stated|provided|given)\b|\bunspecified\b|"
                           r"\bi (don't|do not|can't|cannot) (know|remember|recall)\b|^unknown\b", plain))
 
