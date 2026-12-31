@@ -154,10 +154,11 @@ def score(conversations, part, work, url, name, claude=None):
         write(f"{part}-claude", [row for row in rows if not known(row) or asked(row)["unanswerable"] or item(row) in theirs],
               asked, item, known,
               {one: (plain.get(v, v), v in ("right", "incomplete", "detail")) for one, v in theirs.items()})
-        pairs = [("claude and qwen", plain.get(v, v), right[one] or "wrong") for one, v in theirs.items()]
-        pairs += [("claude and qwen, main point", "kept" if v in ("right", "incomplete", "detail") else "lost",
+        pairs = [("sonnet and qwen", plain.get(v, v), right[one] or "wrong") for one, v in theirs.items()]
+        pairs += [("sonnet and qwen, main point", "kept" if v in ("right", "incomplete", "detail") else "lost",
                    "kept" if judged[one][1] else "lost") for one, v in theirs.items()]
-        pairs += [("claude twice", said["verdicts"][one], v) for one, v in said["again"].items()]
+        pairs += [("sonnet twice", said["verdicts"][one], v) for one, v in said["again"].items()]
+        pairs += [("sonnet and opus", said["verdicts"][one], v) for one, v in said["other"].items()]
         (HERE / "raw" / f"{part}-agreement.csv").write_text("set,first,second\n" + "".join(
             f'"{which}",{first},{second}\n' for which, first, second in sorted(pairs)))
 

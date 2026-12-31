@@ -60,15 +60,15 @@ Every answer that isn't right also gets a verdict on its **main point**: kept or
 
 ## Who judges
 
-**On the test part, Claude judges** (Opus 5.6, `claude-opus-5-6`), because the owner asked for it on 2026-12-31. Qwen judged all tests until now, and still judges the tuning part.
+**On the test part, Claude Sonnet 5.6 judges** (`claude-sonnet-5-6`). Qwen judged all tests until now, and still judges the tuning part. The owner asked for Claude as the judge on 2026-12-31. This plan first named Opus 5.6. Minutes later, before anything was judged, the owner asked for the latest Haiku or Sonnet instead, and we took Sonnet.
 
 - `claude.py` puts every different answer into batches of 250 in a random order, with a number, the question, the correct answer and the answer. The version, the limit, the probability and this plan aren't in them.
 - Each batch goes to a new agent that has read only the instructions in [`judging.md`](judging.md) and hasn't seen this project's results.
 - Every verdict is saved, so the scores can be computed again without a judge.
-- **Qwen judges the same answers as a second reader**, and Claude judges 250 of them twice, in another order. Cohen's kappa is reported for both. No person has judged. If the main measure comes out differently with Qwen's verdicts, we say so next to it.
+- **Qwen judges the same answers as a second reader**, Sonnet judges 250 of them twice, in another order, and Opus 5.6 judges the same 250. Cohen's kappa is reported for all three. The scores use Sonnet's first verdicts only. No person has judged. If the main measure comes out differently with Qwen's verdicts, we say so next to it.
 - **A cut, decided before the run:** all of part 1, and for part 2 the same 400 questions in every version, drawn with a fixed seed out of the 1,155 that have an answer. That is at most 10,100 answers, and about 7,000 different ones by our guess. The careful prompt is judged by Qwen only.
 
-Claude also wrote the crate, the scripts and this plan. Hiding the version is the only protection against that.
+Claude Opus 5.6 also wrote the crate, the scripts and this plan. Another Claude model as the judge helps a little against that, and hiding the version helps more.
 
 ## Data
 

@@ -4,7 +4,7 @@ usage: python claude.py batches <locomo10.json> <part> <work folder> <new folder
        python claude.py collect <folder with the batches> <verdicts file>
 
 `batches` writes every different answer of the test once, in a random order, and a
-second reading of some of them. `collect` joins the verdicts, which are in files named
+second and a third reading of some of them, for the same and for another model. `collect` joins the verdicts, which are in files named
 like the batches but ending in .txt, and checks that none is missing. The folders have
 LoCoMo's text in them, so keep them out of the repository.
 """
@@ -52,23 +52,24 @@ def batches(data, part, work, out):
     names = sorted(items)
     random.Random(1).shuffle(names)
     again = random.Random(2).sample(names, min(SIZE, len(names)))
-    parts = [(f"batch-{at // SIZE:02}", names[at:at + SIZE]) for at in range(0, len(names), SIZE)] + [("again", again)]
+    parts = [(f"batch-{at // SIZE:02}", names[at:at + SIZE]) for at in range(0, len(names), SIZE)]
+    parts += [("again", again), ("other", again)]
     for file, some in parts:
         (out / f"{file}.jsonl").write_text("".join(
             json.dumps(dict(zip(("id", "question", "true", "said"), (name, *items[name]))), ensure_ascii=False) + "\n"
             for name in some))
-    print(f"{len(names)} different answers in {len(parts) - 1} batches, and {len(again)} again")
+    print(f"{len(names)} different answers in {len(parts) - 2} batches, and {len(again)} again")
 
 
 def collect(folder, out):
-    found, again = {}, {}
+    found, again, other = {}, {}, {}
     for path in sorted(folder.glob("*.jsonl")):
         names = [json.loads(line)["id"] for line in path.read_text().splitlines()]
         said = [line.split() for line in path.with_suffix(".txt").read_text().splitlines() if line.strip()]
         assert [name for name, _ in said] == names, f"{path.stem}: other ids than in the batch"
         assert all(verdict in VERDICTS for _, verdict in said), f"{path.stem}: an unknown verdict"
-        (again if path.stem == "again" else found).update(map(tuple, said))
-    out.write_text(json.dumps({"verdicts": found, "again": again}, indent=0) + "\n")
+        {"again": again, "other": other}.get(path.stem, found).update(map(tuple, said))
+    out.write_text(json.dumps({"verdicts": found, "again": again, "other": other}, indent=0) + "\n")
     print(f"{len(found)} verdicts, and the same one for {sum(found[name] == said for name, said in again.items())} of {len(again)} again")
 
 
