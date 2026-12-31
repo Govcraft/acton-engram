@@ -17,6 +17,7 @@ This is early work.
 | The memory, in [`crates/acton-engram`](crates/acton-engram) | Works, and is checked by tests and simulations. The API will change. |
 | Simulations, in [`crates/engram-sim`](crates/engram-sim) | Check that the memory follows its rules. They don't use a model. |
 | One actor for each memory, in [`crates/engram-actor`](crates/engram-actor) | Works, and gives the same memory as the crate called directly. It carries on after a restart, within a second for a simulated memory of 2,000 turns. No model or agent uses it yet. |
+| Turning a conversation into engrams and back into text, in [`crates/engram-conversation`](crates/engram-conversation) | Works, and finds as much in three real conversations as the scripts of the experiments did. It calls no model: the caller embeds and counts tokens. No agent uses it yet. |
 | Fading | In real conversations, it kept the memory less than half as large. It found [as many needed pieces](experiments/2026-12-28-real-reuse/result.md) in one test and [about 1 point fewer](experiments/2026-12-28-associations/result.md) in the next. |
 | Fading faster what was shown and not needed | Helped in [made-up conversations](experiments/2026-12-28-missed-chances/result.md) and not in [real ones](experiments/2026-12-28-real-reuse/result.md), so leave it off. |
 | Waking more easily what was used before | The crate's setting for it, `ease`, found 1 to 2 points more of the needed details in [real conversations](experiments/2026-12-28-associations/result.md). |
@@ -44,6 +45,8 @@ The crate has no clock, randomness, files or network. The caller passes in the t
 
 ## Running it in an agent
 
+[`engram-conversation`](crates/engram-conversation) makes engrams from what people say, and writes what woke as text for a model. It splits messages into small pieces, gives rare words more weight, keeps dates and names within the budget, and looks at the words of an answer to see which details helped. [Its documentation](crates/engram-conversation/src/lib.rs) has a complete example.
+
 An agent needs a clock, a disk and a way to survive a crash. [`engram-actor`](crates/engram-actor) adds those with [acton-reactive](https://github.com/Govcraft/acton-reactive). One actor owns one memory, such as that of a person or a project, and many can run side by side.
 
 It writes down everything the memory is told before carrying it out. After a restart it repeats the calls, which gives the same memory. In daily use it replaces older calls by a copy of the memory, so that the file stays small and what was forgotten leaves the disk. For an experiment it can keep every call. Anyone with that file can repeat the whole run, and each line checks that the results so far are the ones that were recorded. [The plan](docs/plans/2026-12-28-engram-actor.md) has the rules, and what happens to a waking that is never settled.
@@ -69,7 +72,7 @@ Age goes up by `activity ÷ (fade activity × viscosity)`. On a curve of 1, a tr
 You need a stable Rust toolchain and [cargo-nextest](https://nexte.st).
 
 ```bash
-cargo nextest run -p acton-engram -p engram-sim -p engram-actor
+cargo nextest run -p acton-engram -p engram-sim -p engram-actor -p engram-conversation
 cargo run --release -p engram-sim -- --seeds 200 --days 45
 RUSTC_BOOTSTRAP=1 cargo test --doc -p acton-engram
 ```

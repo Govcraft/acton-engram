@@ -191,7 +191,10 @@ impl<'memory> Reached<'memory> {
             .details
             .iter()
             .partition(|detail| chosen(detail.number()));
-        let gist = Some(&self.gist).filter(|gist| chosen(gist.number()));
+        // A gist that costs nothing takes nothing from the budget, so it comes with
+        // every detail, however unlikely it is to be needed by itself.
+        let comes_along = !shown.is_empty() && self.gist.tokens() == TokenCount::ZERO;
+        let gist = Some(&self.gist).filter(|gist| comes_along || chosen(gist.number()));
         WokenEngram {
             id: self.id.clone(),
             formed_at: self.engram.formed_at(),

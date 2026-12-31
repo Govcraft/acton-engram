@@ -149,7 +149,7 @@ fn associations_change_what_wakes() -> TestResult {
 #[test]
 fn every_machine_plays_the_same_run() -> TestResult {
     let run = play(2_027, &Script::standard(90)?)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "11a44f65fc2a7c76");
+    assert_eq!(Fingerprint::of(&run).to_string(), "88962de759e5090f");
     Ok(())
 }
 
@@ -158,7 +158,7 @@ fn every_machine_plays_the_same_run() -> TestResult {
 fn every_machine_plays_the_same_run_on_another_curve() -> TestResult {
     let script = Script::standard(90)?.with_curve(Curve::new(0.8)?)?;
     let run = play(2_027, &script)?;
-    assert_eq!(Fingerprint::of(&run).to_string(), "b66f502a4c619e02");
+    assert_eq!(Fingerprint::of(&run).to_string(), "8fdb312525d7c0ec");
     Ok(())
 }
 

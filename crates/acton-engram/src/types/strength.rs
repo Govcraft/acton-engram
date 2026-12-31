@@ -39,7 +39,7 @@ impl Strength {
     /// # Errors
     ///
     /// Returns [`InvalidStrength`] if the value isn't finite and at least 0.
-    pub fn new(value: f64) -> Result<Self, InvalidStrength> {
+    pub const fn new(value: f64) -> Result<Self, InvalidStrength> {
         if value.is_finite() && value >= 0.0 {
             Ok(Self(value))
         } else {

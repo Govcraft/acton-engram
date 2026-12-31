@@ -2,6 +2,7 @@ use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec::Vec;
 use core::fmt;
 
+use crate::keyword::Keyword;
 use crate::saving::{InvalidSave, Reader, Writer, checksum, impossible};
 use crate::types::Viscosity;
 
@@ -143,12 +144,39 @@ impl Vocabulary {
             .collect()
     }
 
+    /// Returns every word of a text once, with how rare it is so far.
+    ///
+    /// Give these to an embedding as weighted keywords, or use them to see which
+    /// words of an answer can only come from one detail. This doesn't count as
+    /// hearing the text.
+    #[must_use]
+    pub fn keywords(&self, text: &str) -> Vec<Keyword> {
+        let once: BTreeSet<u64> = words(text).into_iter().collect();
+        once.into_iter()
+            .map(|word| {
+                let having = self.having.get(&word).copied().unwrap_or(1);
+                Keyword::new(word, self.rarity_of(having))
+            })
+            .collect()
+    }
+
+    /// Returns how many details it has heard.
+    #[must_use]
+    pub const fn details(&self) -> u32 {
+        self.details
+    }
+
+    /// How rare a word is that this many details have.
+    fn rarity_of(&self, having: u32) -> f64 {
+        libm::log1p(f64::from(self.details) / f64::from(having))
+    }
+
     /// The mean of `ln(1 + details / details with it)` over the words.
     fn rarity(&self, words: &[u64]) -> f64 {
         let sum: f64 = words
             .iter()
             .filter_map(|word| self.having.get(word))
-            .map(|having| libm::log1p(f64::from(self.details) / f64::from(*having)))
+            .map(|having| self.rarity_of(*having))
             .sum();
         sum / f64::from(u32::try_from(words.len().max(1)).unwrap_or(u32::MAX))
     }
@@ -237,6 +265,21 @@ mod tests {
         let mean = f64::midpoint(libm::log1p(1.0), blue);
         let found = values(&vocabulary.hear(["Blue HAT!"]));
         assert!((found[0] - (blue / mean) * (blue / mean)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn keywords_know_how_rare_they_are() {
+        let mut vocabulary = Vocabulary::new();
+        vocabulary.hear(["a red hat", "a blue hat"]);
+        let rarity = |text| -> Vec<f64> {
+            let found = vocabulary.keywords(text);
+            found.iter().map(|word| word.rarity()).collect()
+        };
+        assert_eq!(rarity("Hat, hat!"), [libm::log1p(1.0)]);
+        assert_eq!(rarity("red"), [libm::log1p(2.0)]);
+        assert_eq!(rarity("unheard"), rarity("red"));
+        assert_eq!(rarity("?"), []);
+        assert_eq!(vocabulary.details(), 2);
     }
 
     #[test]

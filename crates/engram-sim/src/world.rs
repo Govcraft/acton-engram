@@ -97,7 +97,8 @@ impl World {
         let gist = self.trace(
             format!("something about topic {topic}"),
             topic,
-            2..=8,
+            // One in nine costs nothing, so it has to come with every detail.
+            0..=8,
             script,
         )?;
         let mut new = NewEngram::new(gist, self.detail(now, topic, 1, script)?);

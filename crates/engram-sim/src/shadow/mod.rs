@@ -630,10 +630,22 @@ impl Shadow<'_> {
             .count();
         let details = engram.traces.len() - 1;
         let least = self.script.rules.waking().least_probability;
+        // A gist that costs nothing comes with every detail, however unlikely.
+        let free = engram
+            .traces
+            .first()
+            .is_some_and(|gist| gist.tokens == TokenCount::ZERO);
+        let brings_gist = free && !seen.details.is_empty();
         let adds_up = seen.tokens == tokens
             && seen.gist.iter().all(|gist| gist.id == gist_of(&seen.id))
             && seen.traces().next().is_some()
-            && seen.traces().all(|trace| trace.probability >= least)
+            && (seen.gist.is_some() || !brings_gist)
+            && seen
+                .gist
+                .iter()
+                .filter(|_| !brings_gist)
+                .chain(&seen.details)
+                .all(|trace| trace.probability >= least)
             && seen.details.is_sorted_by(|a, b| a.id < b.id)
             && seen.details.len() + usize::from(seen.left_out) == living
             && living + usize::from(seen.silent) == details;

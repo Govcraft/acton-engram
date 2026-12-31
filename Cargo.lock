@@ -915,6 +915,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-conversation"
+version = "0.1.0"
+dependencies = [
+ "acton-engram",
+ "proptest",
+]
+
+[[package]]
 name = "engram-experiment-1"
 version = "0.2.0"
 dependencies = [

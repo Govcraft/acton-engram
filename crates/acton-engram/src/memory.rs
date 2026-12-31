@@ -256,7 +256,9 @@ impl Memory {
     /// A trace can wake because the cue matches it, or because the cue matches
     /// something it is associated with. Details are then chosen by their
     /// probability and their tokens. Gists get the tokens that details leave, but
-    /// a gist whose details are all silent is chosen like a detail. The text
+    /// a gist whose details are all silent is chosen like a detail. A gist that
+    /// costs no tokens always wakes with its details, so it can hold what a reader
+    /// needs with any of them, such as who said it. The text
     /// together never costs more than `budget`, and part of it stays unspent when
     /// nothing else is likely enough.
     ///

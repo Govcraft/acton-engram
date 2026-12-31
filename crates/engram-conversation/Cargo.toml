@@ -1,0 +1,16 @@
+[package]
+name = "engram-conversation"
+version = "0.1.0"
+edition.workspace = true
+repository.workspace = true
+description = "Turns what people say into engrams, and what woke back into text"
+publish = false
+
+[dependencies]
+acton-engram = { path = "../acton-engram", version = "0.1.0" }
+
+[dev-dependencies]
+proptest = "1.11.0"
+
+[lints]
+workspace = true
