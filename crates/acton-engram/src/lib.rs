@@ -182,6 +182,7 @@ mod types;
 mod unsettled;
 mod verdict;
 mod vitality;
+mod vocabulary;
 mod waking;
 mod woken;
 
@@ -209,4 +210,5 @@ pub use types::{
 };
 pub use unsettled::Unsettled;
 pub use verdict::Verdict;
+pub use vocabulary::{InvalidVocabulary, Vocabulary};
 pub use woken::{Woken, WokenEngram, WokenTrace};
