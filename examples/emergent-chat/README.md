@@ -2,7 +2,7 @@
 
 This is a small chat loop on [Emergent](https://github.com/Govcraft/emergent), with Engram as its memory. Each step is an event, and Emergent stores every event. So you can live through a recorded chat again: with the same answers, to see if the memory brings back the same things, or with a model that answers again.
 
-Only the memory is new code, [about 400 lines](src). It is one Emergent handler around [`engram-companion`](../../crates/engram-companion). Everything else comes ready-made from Emergent's marketplace.
+Only the memory is new code, [about 500 lines](src). It is one Emergent handler around [`engram-companion`](../../crates/engram-companion). Everything else comes ready-made from Emergent's marketplace.
 
 | Event | What became true | Published by |
 |---|---|---|
@@ -60,12 +60,14 @@ This reads the recording in `log/events.db` and lives through it with an empty m
 
 If the model answers again, its new answers are what the memory hears, so later turns can bring back something else.
 
-A replay repeats a chat exactly because nothing in the memory is left to chance. The time comes from `chat.said`, not from the computer's clock. IDs are random, but nothing that is recalled depends on them. The embedding server has to give the same numbers again, which it did for us on the same computer.
+A replay repeats a chat exactly because nothing in the memory is left to chance. The time comes from `chat.said`, not from the computer's clock. IDs are random, but nothing that is recalled depends on them. The embedding server has to give the same numbers again. It did for us on the same computer with the same options. With another batch size and number of threads, 1 turn of 10 brought back one unlikely detail less.
 
 ## What to know
 
 - **The recording forgets nothing.** The memory drops details, but `log/events.db` keeps every message and everything that was recalled, unencrypted. That is right for tests. For daily use, set `retention` in `[event_store]`.
-- **Tokens are estimated**, at four letters each. For another budget than "about 300", count with the model's own tokenizer.
+- **Tokens are estimated**, at four letters each. If a llama-server answers, add `"--tokenizer", "http://127.0.0.1:8080"` to the arguments of `memory`, and its model counts them.
+- **Only the first 4,000 letters of a text are embedded**, because embedding servers refuse longer ones. All of it is remembered.
+- **Old conversations can be brought in.** A `chat.heard` event with `chat`, `turn`, `at`, `speaker` and `text` is remembered without an answer. [A test with LongMemEval](../../experiments/2026-12-31-emergent-loop/plan.md) uses that.
 - **A turn that is cut off is lost to the memory.** If the engine stops before `memory.learned`, the message is in the recording but not in the memory, and a replay leaves it out too.
 
 ## What we saw

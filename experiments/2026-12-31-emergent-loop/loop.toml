@@ -1,0 +1,85 @@
+# Tells one history of LongMemEval to a new memory, and then asks its question.
+# run.py starts this once for each history, in a folder with history.json,
+# question.json and prompt.json.
+#
+#   history.listed -> chat.heard -> memory.learned -> the next chat.heard ...
+#   history.told -> chat.said -> memory.recalled -> model.requested -> chat.answered
+[engine]
+name = "engram-longmemeval"
+socket_path = "auto"
+api_port = 0
+enforce_declarations = "strict"
+
+[event_store]
+sqlite_path = "./events.db"
+json_log = false
+retention_days = 0
+
+[[sources]]
+name = "read-history"
+path = "~/.local/share/emergent/primitives/bin/exec-source"
+args = ["--command", "cat", "--args", "history.json"]
+publishes = ["history.listed", "history.unread", "history.read"]
+
+# Each message changes the memory for the next, so the next one waits.
+[[handlers]]
+name = "tell"
+path = "~/.local/share/emergent/primitives/bin/stream-runner"
+unwrap_stdout = true
+args = ["--load-topic", "history.listed", "--publish-as", "chat.heard",
+        "--ack-topic", "memory.learned", "--end-topic", "history.told",
+        "--rejected-topic", "history.rejected", "--timed-out-topic", "message.stuck",
+        "--ack-key", "turn", "--ack-timeout-ms", "120000", "--on-timeout", "end"]
+subscribes = ["history.listed", "memory.learned"]
+publishes = ["chat.heard", "history.told", "history.rejected", "message.stuck"]
+
+# The question comes once the whole history was told, in a chat of its own.
+[[handlers]]
+name = "pose"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "history.told", "--", "jq", "-c", "--slurpfile", "question", "question.json",
+        'select(.incomplete | not) | $question[0]']
+subscribes = ["history.told"]
+publishes = ["chat.said", "step.failed"]
+
+# The room is more than any history needs, so nothing is forgotten, as in the
+# test on 2026-12-29.
+[[handlers]]
+name = "memory"
+path = "engram-memory"
+args = ["--folder", "./memory", "--new", "--embeddings", "http://127.0.0.1:8199",
+        "--tokenizer", "http://127.0.0.1:8080", "--room", "100000", "--budget", "300"]
+subscribes = ["chat.heard", "chat.said", "chat.answered", "chat.unanswered"]
+publishes = ["memory.recalled", "memory.learned", "memory.failed"]
+
+# prompt.json has the pieces of the prompt of 2026-12-29 around the memory and the
+# question.
+[[handlers]]
+name = "ask"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "memory.recalled", "--", "jq", "-c", "--slurpfile", "prompt", "prompt.json", '''
+  $prompt[0] as [$before, $between, $after]
+  | {messages: [{role: "user", content: (
+       $before + (if .remembered == "" then "(nothing)" else .remembered end)
+       + $between + .asked + $after)}],
+     sampling: {temperature: 0, seed: 0},
+     context: {chat, turn, at}}
+''']
+subscribes = ["memory.recalled"]
+publishes = ["model.requested", "step.failed"]
+
+[[handlers]]
+name = "model"
+path = "~/.local/share/emergent/primitives/bin/llm-handler"
+args = ["-s", "model.requested", "--provider", "openai-compatible",
+        "--base-url", "http://127.0.0.1:8080/v1", "--model", "local",
+        "--max-tokens", "200", "--timeout", "600000"]
+subscribes = ["model.requested"]
+publishes = ["model.replied", "model.failed"]
+
+[[handlers]]
+name = "answer"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "model.replied", "--", "jq", "-c", ".context + {text}"]
+subscribes = ["model.replied"]
+publishes = ["chat.answered", "step.failed"]

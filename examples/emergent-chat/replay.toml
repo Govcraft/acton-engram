@@ -43,7 +43,7 @@ publishes = ["chat.said", "replay.finished", "turns.rejected", "turn.stuck"]
 name = "memory"
 path = "./target/release/engram-memory"
 args = ["--folder", "./replay/memory", "--new", "--embeddings", "http://127.0.0.1:8199"]
-subscribes = ["chat.said", "chat.answered", "chat.unanswered"]
+subscribes = ["chat.heard", "chat.said", "chat.answered", "chat.unanswered"]
 publishes = ["memory.recalled", "memory.learned", "memory.failed"]
 
 [[handlers]]
