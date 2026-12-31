@@ -422,11 +422,10 @@ impl Memory {
     /// memory that dropped half of its words at random answered no better in small
     /// pieces than in whole messages. It answered much better when the pieces with
     /// the most common words went first. A caller gets that by giving a detail a
-    /// higher viscosity, the rarer its words are.
+    /// higher viscosity, the rarer its words are, which is what
+    /// [`Vocabulary`](crate::Vocabulary) does.
     ///
-    /// Two things matter for that. Every word looks less rare while little has
-    /// been said, so divide the rarity of a new detail by the mean of those
-    /// before it. And let details fade slowly, over at least eight times as many
+    /// Let details fade slowly for that, over at least eight times as many
     /// tokens of conversation as there is room for. With faster fading, age
     /// decides what goes, and most of the advantage is lost.
     ///
