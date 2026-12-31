@@ -82,7 +82,9 @@ measures <- Filter(function(one) one[[2]] %in% names(scores), measures)
 for (name in names(measures)) {
   answerable <- measures[[name]][[1]]
   measure <- measures[[name]][[2]]
-  if (!any(scores$unanswerable %in% answerable)) next
+  starts <- sub("\\{.*", "", pairs)
+  asked <- scores[scores$unanswerable %in% answerable & Reduce(`|`, lapply(starts, startsWith, x = scores$version)), ]
+  if (nrow(asked) == 0) next
   rows <- lapply(seq_len(nrow(pairs)), function(i) {
     one <- changes(pairs[i, 1], pairs[i, 2], answerable, measure)
     range <- range_of(one)
