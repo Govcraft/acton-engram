@@ -7,7 +7,7 @@
 usage: uv run answers.py <data file> <harrier.gguf> <work folder> <engram-replay>
        <llama-server> <answering server's URL> <part> [options for llama-server]
 
-The parts are tuning and test, of LoCoMo, longmemeval, and beam. Tuning goes first.
+The parts are tuning and test, of LoCoMo, longmemeval, beam, and realtalk. Tuning goes first.
 Embeds the texts once, then plays every version of versions.json at every budget.
 ANSWERS_VERSIONS can name another file of versions, for a later experiment. In it,
 `keep` is the percentage of the stored tokens that a version still has when it is asked.

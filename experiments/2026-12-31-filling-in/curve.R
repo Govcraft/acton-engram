@@ -1,6 +1,8 @@
 # Draws the share of answers for each token limit, with conversations as the unit.
 #
-# usage: Rscript curve.R <raw/test.csv> <picture.svg>
+# usage: Rscript curve.R <raw/test.csv> <picture.svg> [ending]
+#
+# The ending is that of the versions that forget, such as -common0.05 in a later test.
 #
 # Written before the test part was scored. Every point is over the same questions
 # with an answer. The bands are 95% ranges of the version by itself, from 2,000
@@ -18,6 +20,7 @@ versions <- list(
   c("pieces-so-far-keep50", "Plain pieces, half forgotten", "#00b894"),
   c("whole-messages", "Whole messages, nothing forgotten", "#52514e")
 )
+if (length(arguments) > 2) for (i in 1:3) versions[[i]][1] <- paste0(versions[[i]][1], arguments[3])
 measures <- c(main = "Main point kept", right = "Right answer")
 set.seed(0)
 

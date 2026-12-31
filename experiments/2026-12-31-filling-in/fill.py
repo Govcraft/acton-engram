@@ -14,9 +14,11 @@ with the answer's words lost, and lets the model fill in what is missing. It kee
 probability of every token. `score` writes the numbers of every judged answer to raw/, also of
 those that answers.py wrote for versions-fill.json into the same work folder. A second
 judge gets some of the same answers, and both judges' verdicts go to
-raw/<part>-agreement.csv. The work folder has LoCoMo's text in it, so keep it out of the repository.
+raw/<part>-agreement.csv. FILL_RAW can name another folder than raw/, for a later test that only has
+answers of answers.py. The work folder has LoCoMo's text in it, so keep it out of the repository.
 """
 import json
+import os
 import random
 import re
 import sys
@@ -29,6 +31,7 @@ import answers as a  # noqa: E402
 import judge as j  # noqa: E402
 from claude import denies, name_of, refused  # noqa: E402
 
+RAW = Path(os.environ.get("FILL_RAW", HERE / "raw"))
 SECOND = 250  # answers for the second judge
 AROUND = 2  # messages shown before and after each one that is needed
 CONDITIONS = ("kept", "words lost", "piece lost")
@@ -135,7 +138,8 @@ def probabilities(answer, tokens, question):
 
 
 def score(conversations, part, work, verdicts, url=None, name=None):
-    rows = [json.loads(line) for line in (work / f"filled-{part}.jsonl").read_text().splitlines()]
+    filled = work / f"filled-{part}.jsonl"
+    rows = [json.loads(line) for line in filled.read_text().splitlines()] if filled.exists() else []
     for path in sorted((work / part).glob("*.jsonl")):  # what answers.py wrote
         rows += [{**json.loads(line), "condition": path.stem} for line in path.read_text().splitlines()]
     asked = lambda row: conversations[row["conversation"]]["questions"][row["question"]]  # noqa: E731
@@ -157,7 +161,7 @@ def score(conversations, part, work, verdicts, url=None, name=None):
         pairs += [("sonnet and qwen", judged[one][0], right[one] or "wrong") for one in some]
         pairs += [("sonnet and qwen, main point", "kept" if judged[one][1] else "lost",
                    "kept" if right[one] == "right" or main.get(one) == "kept" else "lost") for one in some]
-    (HERE / "raw" / f"{part}-agreement.csv").write_text("set,first,second\n" + "".join(
+    (RAW / f"{part}-agreement.csv").write_text("set,first,second\n" + "".join(
         f'"{which}",{first},{second}\n' for which, first, second in sorted(pairs)))
     print(f"{len(open_ones)} answers judged")
 
@@ -181,9 +185,9 @@ def write(name, rows, asked, item, known, judged):
                      f"{int(verdict == 'incomplete')},{int(main_point)},{min(numbers) if found else ''},{first:.4f},{mean:.4f},"
                      f"{len(found)},{share if share == '' else round(share, 4)},{int(said and denies(row['answer']))}")
         words += [f"{head},{number},{value:.4f},{int(stem in there)}" for number, (value, _, stem) in enumerate(found)]
-    (HERE / "raw").mkdir(exist_ok=True)
-    (HERE / "raw" / f"{name}.csv").write_text("\n".join(lines) + "\n")
-    (HERE / "raw" / f"{name}-words.csv").write_text("\n".join(words) + "\n")
+    RAW.mkdir(exist_ok=True)
+    (RAW / f"{name}.csv").write_text("\n".join(lines) + "\n")
+    (RAW / f"{name}-words.csv").write_text("\n".join(words) + "\n")
 
 
 def check():

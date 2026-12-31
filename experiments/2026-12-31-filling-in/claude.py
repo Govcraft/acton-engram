@@ -1,6 +1,6 @@
 """Lets Claude judge answers without knowing which version they came from.
 
-usage: python claude.py batches <locomo10.json> <part> <work folder> <new folder> [together]
+usage: python claude.py batches <data file or folder> <part> <work folder> <new folder> [together]
        python claude.py judge <folder with the batches>
        python claude.py collect <folder with the batches> <verdicts file>
 
@@ -12,7 +12,7 @@ gives each batch without verdicts to a new call of Claude Code, which knows noth
 judging.md, and logs the model that answered. Without a call that fits, it can be started
 again. `collect` joins the verdicts, which are in files named
 like the batches but ending in .txt, and checks that none is missing. The folders have
-LoCoMo's text in them, so keep them out of the repository.
+the conversations' text in them, so keep them out of the repository.
 """
 import hashlib
 import json
@@ -69,7 +69,8 @@ def joined(names, group_of):
 def batches(data, part, work, out, together=False):
     conversations = load(data, part)
     chosen, items, group_of = (drawn_evenly if together else drawn)(conversations, QUESTIONS), {}, {}
-    rows = [json.loads(line) for line in (work / f"filled-{part}.jsonl").read_text().splitlines()]
+    filled = work / f"filled-{part}.jsonl"  # a later test has no such part
+    rows = [json.loads(line) for line in filled.read_text().splitlines()] if filled.exists() else []
     for path in sorted((work / part).glob("*.jsonl")):
         rows += [row for row in map(json.loads, path.read_text().splitlines())
                  if (row["conversation"], row["question"]) in chosen]

@@ -1,6 +1,6 @@
 # Does the lead hold on conversations we have never used?
 
-**Written 2026-12-31, before the data was downloaded and before any answer.** The owner hasn't chosen the data yet. This plan is for REALTALK. If it becomes another set, this file says so before the run.
+**Written 2026-12-31, before the data was downloaded and before any answer.** The owner chose REALTALK the same day. [What the data changed](#what-the-data-changed) in this plan was also written before any answer.
 
 ## Question
 
@@ -12,9 +12,9 @@ In [the fill-in test](../2026-12-31-filling-in/result.md), memory that forgets p
 
 ## Data
 
-REALTALK: ten chats between real people over 21 days, with questions and the messages that each answer needs. A public copy for search tests has 679 questions; the paper's own number is higher. The authors' files state no license, so no text, name or question goes into this repository. Only numbers do, and the address and checksum of the files, so that others can get them.
+REALTALK: ten chats between real people over 21 days, with questions and the messages that each answer needs. It is at `github.com/danny911kr/REALTALK`, under Apache 2.0, and we use commit `48b3ab88`. The checksums are in [`data.py`](../2026-12-29-answers/data.py). These are the private chats of real people, so no text, name or question goes into this repository, only numbers.
 
-Before any answer is made we look at the format and count messages, tokens and questions. Questions without an answer or without named messages are left out of the main measures. From the rest we draw 40 for each conversation with a fixed seed, or all of them where there are fewer. Pictures count as the text that comes with them.
+Before any answer is made we look at the format and count messages, tokens and questions. Questions without an answer or without named messages are left out of the main measures. From the rest we draw 40 for each conversation with a fixed seed, or all of them where there are fewer. Pictures count as the caption that comes with them.
 
 **Nothing is tuned here.** Every setting stays as it was at the end of the shorter-details run. If the loader has a mistake, we fix it, say so, and start again.
 
@@ -56,9 +56,19 @@ Sonnet 5.6, by [the same instructions](../2026-12-31-filling-in/judging.md), wit
 
 Sonnet reads 250 answers twice and Opus 5.6 reads the same 250. Cohen's kappa is reported for both. No person judges.
 
+## What the data changed
+
+**2026-12-31, after counting, before any answer.** Nobody has read the chats. A script counted, and showed the form of the fields.
+
+- **The license.** This plan first said that the authors state none. They do, since October 2026.
+- **Which questions can be drawn.** Of 728 questions, 16 name evidence that can't be found or read, or none at all. The other 712 can be drawn, at least 66 in each chat, so 40 from each of ten chats make 400.
+- **Evidence of moved pictures.** 137 references point to messages that aren't there. Most were pictures without text, which the authors moved to a message beside them. We take that neighbor if exactly one of the two has a picture. In a check against the authors' raw sheets this was right in all 127 cases that it covers. It only decides which questions can be drawn and what the first reference shows. No memory sees it.
+- **Who sent a picture.** 36 of 314 pictures that could be traced are at a message of the other person. So the text says "an image was shared", without a name.
+- **Dates.** Each message has a time of its own, and many sessions run past midnight. So the day shown is the message's, and not its session's.
+
 ## Run once
 
-The test runs once, at a commit that is on `main`. The result reports the commit, models and checksums, seeds, settings, the scores of each answer without its text, and every change of this plan with its date.
+The test runs once, at a commit that is on `main`, with [`run.sh`](run.sh). The result reports the commit, models and checksums, seeds, settings, the scores of each answer without its text, and every change of this plan with its date.
 
 ## Known limits
 
