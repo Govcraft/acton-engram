@@ -6,6 +6,7 @@
 
 usage: uv run inputs.py <data file or folder> <part> <versions.json> <folder with the answers> <Gemma's tokenizer.json>
        uv run inputs.py <data folder> beam <versions.json> <raw/places.csv> <Gemma's tokenizer.json>
+       with "as-if <version>=<other version>" at the end, a version was played from the file of the other one
 
 It works out again what each version had kept when it was asked: half of the tokens, chosen by the
 rule of its version. Then it looks at each answer.
@@ -54,10 +55,11 @@ def setting(version, name):
     return float(found[1]) if found else None
 
 
-def forgets_itself(one, power, room, fade, model):
-    """What the crate still has: after each engram, whatever would fade first goes until the rest fits."""
+def forgets_itself(one, power, room, fade, model, played=None):
+    """What the crate still has: after each engram, whatever would fade first goes until the rest fits.
+    `played` is the conversation whose file was played, if that was another version's by mistake."""
     viscosities = one.viscosities(power)
-    costs = [max(1, model.tokens(one.written(place))) for place in range(len(one.stored))]
+    costs = [max(1, model.tokens((played or one).written(place))) for place in range(len(one.stored))]
     most, told, held, start = int(room * sum(costs)), 0, {}, 0
     while start < len(costs):
         end = start
@@ -77,13 +79,22 @@ def forgets_itself(one, power, room, fade, model):
     return one
 
 
-def memories(chosen, version, model, rarity):
-    """The conversations with only what this version still has when it is asked."""
+def memories(chosen, version, model, rarity, played=None):
+    """The conversations with only what this version still has when it is asked. `played` is the
+    version whose file it got, for the mistake that is described in this folder's README."""
     unit, common = "whole" if version["unit"] == "whole" else "pieces", version.get("common")
     if "viscosity" in version:
         some = [a.Conversation(one, unit, common) for one in chosen]
         room = float(re.search(r"room=(\S+)", a.roomy(version["settings"], some, model))[1])
-        return [forgets_itself(one, version["viscosity"], room, setting(version, "trace_fade"), model) for one in some]
+        files = [a.Conversation(one, unit, played["common"]) for one in chosen] if played else some
+        return [forgets_itself(one, version["viscosity"], room, setting(version, "trace_fade"), model, file)
+                for one, file in zip(some, files)]
+    if played:  # the file has the other version's texts, and the answers are written in this one's words
+        others = memories(chosen, played, model, rarity)
+        some = [a.Conversation(one, unit, common) for one in chosen]
+        for one, other in zip(some, others):
+            one.kept = other.kept
+        return some
     if "keep" not in version:
         return [a.Conversation(one, unit) for one in chosen]
     by = version.get("by", "words")
@@ -92,7 +103,7 @@ def memories(chosen, version, model, rarity):
     some = [a.Conversation(one, unit) for one in chosen]
     for number, one in enumerate(some):
         dice = a.random.Random(number)
-        one.forget(version["keep"], model, one.own_rarity() if by == "own words" else rarity,
+        one.forget(version["keep"], model, rarity if by == "words" else one.own_rarity(),
                    [dice.random() for _ in one.stored] if by == "chance" else None)
     return some
 
@@ -116,10 +127,14 @@ def places_in(one, shown):
             for index, place in enumerate(some):
                 number, text = one.stored[place][1], one.written(place)
                 if before is None:
-                    start = ("… " if number else "") + text
-                else:
-                    start = ("" if number == before + 1 else " …") + f" {text}"
-                if line.startswith(start, at):
+                    starts = [("… " if number else "") + text]
+                elif number == before + 1:
+                    starts = [f" {text}"]
+                else:  # answers.py marks the end of one text and the gap, and the Emergent loop only the gap
+                    starts = [f" … … {text}", f" … {text}"]
+                for start in starts:
+                    if not line.startswith(start, at):
+                        continue
                     end = at + len(start)
                     if line[end:] == ("" if number + 1 == count else " …"):
                         return [place]
@@ -171,7 +186,7 @@ def rows_in(path, name, budget):
     return [json.loads(line) for line in (path / f"{name}-{budget}.jsonl").read_text().splitlines()]
 
 
-def look(chosen, some, others, rows, budget, model):
+def look(chosen, own, some, others, rows, budget, model):
     """What is wrong with one version's answers at one budget, as counts."""
     wrong, fits_other = collections.Counter(), collections.Counter()
     asked = {(number, place) for number, one in enumerate(some) for place, _ in one.questions}
@@ -186,12 +201,12 @@ def look(chosen, some, others, rows, budget, model):
             wrong["not its memory"] += (places := places_in(one, row["shown"])) is None
             if places is not None:
                 wrong["other evidence"] += len(places & one.evidence(chosen[row["conversation"]]["questions"][row["question"]])) != row["found"]
-            for name, other in others.items():
-                fits_other[name] += places_in(other[row["conversation"]], row["shown"]) is not None
+            for name, (unit, other) in others.items():  # by places, because two versions can show a text in other words
+                fits_other[name] += unit == own and places is not None and places <= other[row["conversation"]].kept
         question = chosen[row["conversation"]]["questions"][row["question"]]
         wrong["more than it had"] += not could(one, question, row)
         if "shown" not in row:
-            for name, other in others.items():
+            for name, (_, other) in others.items():
                 fits_other[name] += could(other[row["conversation"]], question, row)
     return wrong, fits_other
 
@@ -213,20 +228,23 @@ def main():
         assert part == "tuning", "how rare words are comes from LoCoMo's tuning conversations"
         units = [a.Conversation(one, "pieces") for one in chosen]
         rarity = a.first.rare_stems(a.first.stemmed([one.embedded(place) for one in units for place in range(len(one.stored))]))
-    had = {name: memories(chosen, version, model, rarity) for name, version in file["versions"].items()}
+    # "as-if version=other version" says that a version was played from the file of another one.
+    mixed = dict(one.split("=") for one in sys.argv[7:]) if sys.argv[6:7] == ["as-if"] else {}
+    had = {name: memories(chosen, version, model, rarity, file["versions"].get(mixed.get(name)))
+           for name, version in file["versions"].items()}
+    unit_of = lambda name: "whole" if file["versions"][name]["unit"] == "whole" else "pieces"  # noqa: E731
     said = {unit: sum(model.tokens(text) for one in chosen for *_, text in a.Conversation(one, unit).stored) for unit in ("whole", "pieces")}
     print("What each version still had, in tokens as it shows them, as a share of what was said")
     for name, some in had.items():
         tokens = sum(model.tokens(one.written(place)) for one in some for place in one.kept)
-        unit = "whole" if file["versions"][name]["unit"] == "whole" else "pieces"
-        print(f"  {name:44} {100 * tokens / said[unit]:5.1f}%  {sum(len(one.kept) for one in some)} of {sum(len(one.stored) for one in some)} texts")
+        print(f"  {name:44} {100 * tokens / said[unit_of(name)]:5.1f}%  {sum(len(one.kept) for one in some)} of {sum(len(one.stored) for one in some)} texts")
     print("\nAnswers that don't fit, and how many would also fit another version's memory")
     bad = 0
     for name, some in had.items():
         for budget in file["budgets"]:
             rows = rows_in(path, name, budget)
-            others = {other: them for other, them in had.items() if other != name}
-            wrong, fits = look(chosen, some, others, rows, budget, model)
+            others = {other: (unit_of(other), them) for other, them in had.items() if other != name}
+            wrong, fits = look(chosen, unit_of(name), some, others, rows, budget, model)
             bad += (problem := bool(+wrong))
             print(f"  {'BAD ' if problem else 'fine'} {name}-{budget}: {len(rows)} answers {dict(+wrong) or ''} {dict(fits) or ''}")
     print(f"\n{bad} files don't fit")
