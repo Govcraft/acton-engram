@@ -50,7 +50,7 @@ Right and incomplete are shares of the questions that have an answer. Wrong is t
 - **Judge:** Qwen4 35B-A3B (`Qwen4-35B-A3B-UD-Q4_K_M`, in two files, `d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433` and `419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4`), on the processor, with thinking off. It judged 2,486 different answers, and none was without a clear verdict.
 - **Check by hand:** Claude read 100 judgements without knowing the versions and disagreed with 12. The judge was too strict in 10 and too kind in 2. Seven of the 12 were borderline.
 - **One interruption:** the judge stopped for about 38 minutes, after all answers were complete. The 45 judgements it had saved were kept, and nothing was judged twice.
-- **Scores for every question:** `raw/test.csv`, SHA-256 `c8f0529c751ffd8ffc57a83f94453caefd27c188f3ed150123c7c990a7a7e122`. It isn't in the repository yet.
+- **Scores for every question:** [`raw/test.csv`](raw/test.csv), SHA-256 `c8f0529c751ffd8ffc57a83f94453caefd27c188f3ed150123c7c990a7a7e122`.
 
 ## LongMemEval: a gain, and most of it from the pieces
 
@@ -83,4 +83,4 @@ The crate without learning scores exactly the same as the crate, because each hi
 
 **Check by hand:** Claude read 100 of the 751 judgements and disagreed with 3, all borderline. Nothing was interrupted, and no answer was without a clear verdict.
 
-**Scores for every question:** `raw/longmemeval.csv`, SHA-256 `d1bf563c0f4e389586c0eea12c416b41c30bf57007c9d6d9afdd86ac56d79b8a`. It isn't in the repository yet.
+**Scores for every question:** [`raw/longmemeval.csv`](raw/longmemeval.csv), SHA-256 `d1bf563c0f4e389586c0eea12c416b41c30bf57007c9d6d9afdd86ac56d79b8a`.

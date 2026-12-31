@@ -17,7 +17,7 @@
 
 **How exact this is:** the version that shows the evidence had the same input as in the run before. Still, 33 of its 497 answers differed, and its right minus wrong moved by 1.4 points. So a difference of a point or so means little. That includes the choice of 0.75 in the run before.
 
-The judge gave a clear verdict on all 1,135 different answers. Claude read 50 without knowing the versions and disagreed with 8, more than before: the judge was too strict in 5 and too kind in 3. The models are those of [the last test](../2026-12-29-answers/result.md). Scores for every question are in `raw/forgetting-tuning.csv`, SHA-256 `dd85f01ec4f6551d7d5e2c40c8915a1c659c081233eff69bf1f376b1d686828c`, which isn't in the repository yet.
+The judge gave a clear verdict on all 1,135 different answers. Claude read 50 without knowing the versions and disagreed with 8, more than before: the judge was too strict in 5 and too kind in 3. The models are those of [the last test](../2026-12-29-answers/result.md). Scores for every question are in [`raw/forgetting-tuning.csv`](raw/forgetting-tuning.csv), SHA-256 `dd85f01ec4f6551d7d5e2c40c8915a1c659c081233eff69bf1f376b1d686828c`.
 
 ## What was unfair about the rule
 
@@ -57,7 +57,7 @@ So forgetting piece by piece helps because a memory can then choose better what 
 
 **A warning about the crate:** plain search over the same pieces gave as many right answers at 300 tokens (−0.3 [−4.8, 3.5]), and the crate gave 3.2 points more wrong ones [0.4, 6.5]. That is one of several comparisons we looked at, so it may be chance. The first run pointed the same way, with +1.8 [−1.0, 5.0]. The test on unused conversations compares them too.
 
-Every one of the 1,110 different answers got a clear verdict. Claude read 50 without knowing the versions and disagreed with 3. Scores for every question are in `raw/forgetting-tuning-2.csv`, SHA-256 `f44542e480c1d968850dbf57e159ed4463fc5e5dfad2474ade8730df51d62fdd`, which isn't in the repository yet.
+Every one of the 1,110 different answers got a clear verdict. Claude read 50 without knowing the versions and disagreed with 3. Scores for every question are in [`raw/forgetting-tuning-2.csv`](raw/forgetting-tuning-2.csv), SHA-256 `f44542e480c1d968850dbf57e159ed4463fc5e5dfad2474ade8730df51d62fdd`.
 
 ## How a memory can use this rule
 
@@ -138,4 +138,4 @@ Run on 2026-12-30 at commit `22f4f8a`. Half of the tokens kept, 497 questions, 3
 - **The warning about wrong answers is weaker.** The crate that was cut at the end gave +2.4 points [−0.5, 5.7] more of them than pieces at 300 tokens, after +3.2 [0.4, 6.5] in the second run and +1.8 [−1.0, 5.0] in the first. It points the same way each time, on the same questions.
 - **Runs differ.** For seven versions that ran before, 25 to 52 of 497 answers changed, and 4 to 20 verdicts. The crate learns from each answer, so it then showed something else for 107 questions at 300 tokens. With the saved answers of either run, the old and the new program reproduce that run's files exactly.
 
-Every one of the 957 different answers got a clear verdict. Claude read 50 without knowing the versions and disagreed with 3: the judge was too strict in 2 and too kind in 1. Scores for every question are in `raw/forgetting-tuning-3.csv`, SHA-256 `db24f7dbffcf8a37cdfe0fa2dd5150e2997a2a7a2eeb44b3cbdbcd5fd87d9276`, which isn't in the repository yet.
+Every one of the 957 different answers got a clear verdict. Claude read 50 without knowing the versions and disagreed with 3: the judge was too strict in 2 and too kind in 1. Scores for every question are in [`raw/forgetting-tuning-3.csv`](raw/forgetting-tuning-3.csv), SHA-256 `db24f7dbffcf8a37cdfe0fa2dd5150e2997a2a7a2eeb44b3cbdbcd5fd87d9276`.
