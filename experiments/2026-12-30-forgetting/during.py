@@ -57,7 +57,7 @@ def left(one, unit, model, share, rule):
             seen.append(rare)
             told_so_far += costs[place]
             if rule in ("share", *ROOMS):
-                rare /= statistics.mean(seen)
+                rare /= statistics.fmean(seen)
             value[place] = told_so_far + rule * room * rare**2 if rule in ROOMS else rare
             kept.add(place)
             cost += costs[place]
