@@ -33,8 +33,15 @@ def refused(answer):
     """Whether it says that the memory doesn't say, in any of the ways that we saw in the tuning part."""
     plain = answer.lower().replace("’", "'")
     return bool(re.search(r"\b(memory|conversation|text) (doesn't|does not|didn't|did not) |"
+                          r"\b(do|does|did)(n't| not) (\w+ )?(say|mention|describe|specify|state|tell)\b|"
                           r"\bnot (mentioned|specified|stated|provided|given)\b|\bunspecified\b|"
                           r"\bi (don't|do not|can't|cannot) (know|remember|recall)\b|^unknown\b", plain))
+
+
+def denies(answer):
+    """Whether it says that something isn't so or didn't happen."""
+    plain = answer.lower().replace("’", "'")
+    return bool(re.search(r"n't\b|\b(not|never|nobody|no one|none|nothing|neither)\b|^no\b", plain))
 
 
 def batches(data, part, work, out):

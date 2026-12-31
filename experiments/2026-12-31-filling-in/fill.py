@@ -6,17 +6,18 @@
 
 usage: uv run fill.py count <locomo10.json> <part>
        uv run fill.py ask <locomo10.json> <part> <work folder> <answering server's URL>
-       uv run fill.py score <locomo10.json> <part> <work folder> <judge's URL> <judge's name>
-              [verdicts from claude.py]
+       uv run fill.py score <locomo10.json> <part> <work folder> <verdicts from claude.py>
+              [<second judge's URL> <its name>]
 
 The part is tuning or test. `ask` shows the messages that a question needs, whole or
 with the answer's words lost, and lets the model fill in what is missing. It keeps the
-probability of every token. `score` lets the judge compare the answers, also those that
-answers.py wrote for versions-fill.json into the same work folder. It writes numbers
-only, to raw/. With Claude's verdicts, it writes those rows that they cover to
-raw/<part>-claude.csv too, and both judges' verdicts to raw/<part>-agreement.csv. The work folder has LoCoMo's text in it, so keep it out of the repository.
+probability of every token. `score` writes the numbers of every judged answer to raw/, also of
+those that answers.py wrote for versions-fill.json into the same work folder. A second
+judge gets some of the same answers, and both judges' verdicts go to
+raw/<part>-agreement.csv. The work folder has LoCoMo's text in it, so keep it out of the repository.
 """
 import json
+import random
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -26,8 +27,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "2026-12-29-answers")]
 import answers as a  # noqa: E402
 import judge as j  # noqa: E402
-from claude import name_of, refused  # noqa: E402
+from claude import denies, name_of, refused  # noqa: E402
 
+SECOND = 1000  # answers for the second judge
 AROUND = 2  # messages shown before and after each one that is needed
 CONDITIONS = ("kept", "words lost", "piece lost")
 MAIN_POINT = """Someone tells what they remember. They may have forgotten details, and filled them in wrongly. Decide if the main point is still there.
@@ -132,56 +134,52 @@ def probabilities(answer, tokens, question):
     return found
 
 
-def score(conversations, part, work, url, name, claude=None):
+def score(conversations, part, work, verdicts, url=None, name=None):
     rows = [json.loads(line) for line in (work / f"filled-{part}.jsonl").read_text().splitlines()]
     for path in sorted((work / part).glob("*.jsonl")):  # what answers.py wrote
         rows += [{**json.loads(line), "condition": path.stem} for line in path.read_text().splitlines()]
     asked = lambda row: conversations[row["conversation"]]["questions"][row["question"]]  # noqa: E731
     item = lambda row: (asked(row)["text"], asked(row)["answer"], row["answer"])  # noqa: E731
-    known = lambda row: not refused(row["answer"]) and bool(row["answer"])  # noqa: E731
+    known = lambda row: bool(row["answer"]) and not refused(row["answer"])  # noqa: E731
     open_ones = {item(row) for row in rows if known(row) and not asked(row)["unanswerable"]}
-    right = j.Judge(url, name, work / f"judged-{part}.jsonl").judge(open_ones)
-    unsure = {one for one in open_ones if right[one] != "right"}
-    main = j.Judge(url, name, work / f"main-{part}.jsonl", MAIN_POINT, ("kept", "lost")).judge(unsure)
-    print(f"{len(open_ones)} answers judged, {sum(right[one] is None for one in open_ones)} without a clear verdict; "
-          f"{len(unsure)} for their main point, {sum(main[one] is None for one in unsure)} without one")
-    judged = {one: (right[one], right[one] == "right" or main.get(one) == "kept") for one in open_ones}
+    said = json.loads(verdicts.read_text())
+    plain = {"detail": "wrong", "incomplete-lost": "incomplete"}  # as Qwen names them
+    judged = {one: said["verdicts"][name_of(*one)] for one in open_ones}
+    judged = {one: (plain.get(v, v), v in ("right", "incomplete", "detail")) for one, v in judged.items()}
     write(part, rows, asked, item, known, judged)
-    if claude:
-        said = json.loads(claude.read_text())
-        theirs = {one: said["verdicts"][name_of(*one)] for one in open_ones if name_of(*one) in said["verdicts"]}
-        plain = {"detail": "wrong", "incomplete-lost": "incomplete"}
-        write(f"{part}-claude", [row for row in rows if not known(row) or asked(row)["unanswerable"] or item(row) in theirs],
-              asked, item, known,
-              {one: (plain.get(v, v), v in ("right", "incomplete", "detail")) for one, v in theirs.items()})
-        pairs = [("sonnet and qwen", plain.get(v, v), right[one] or "wrong") for one, v in theirs.items()]
-        pairs += [("sonnet and qwen, main point", "kept" if v in ("right", "incomplete", "detail") else "lost",
-                   "kept" if judged[one][1] else "lost") for one, v in theirs.items()]
-        pairs += [("sonnet twice", said["verdicts"][one], v) for one, v in said["again"].items()]
-        pairs += [("sonnet and opus", said["verdicts"][one], v) for one, v in said["other"].items()]
-        (HERE / "raw" / f"{part}-agreement.csv").write_text("set,first,second\n" + "".join(
-            f'"{which}",{first},{second}\n' for which, first, second in sorted(pairs)))
+    pairs = [("sonnet twice", said["verdicts"][one], v) for one, v in said["again"].items()]
+    pairs += [("sonnet and opus", said["verdicts"][one], v) for one, v in said["other"].items()]
+    if url:
+        some = set(random.Random(0).sample(sorted(open_ones), min(SECOND, len(open_ones))))
+        right = j.Judge(url, name, work / f"judged-{part}.jsonl").judge(some)
+        unsure = {one for one in some if right[one] != "right"}
+        main = j.Judge(url, name, work / f"main-{part}.jsonl", MAIN_POINT, ("kept", "lost")).judge(unsure)
+        pairs += [("sonnet and qwen", judged[one][0], right[one] or "wrong") for one in some]
+        pairs += [("sonnet and qwen, main point", "kept" if judged[one][1] else "lost",
+                   "kept" if right[one] == "right" or main.get(one) == "kept" else "lost") for one in some]
+    (HERE / "raw" / f"{part}-agreement.csv").write_text("set,first,second\n" + "".join(
+        f'"{which}",{first},{second}\n' for which, first, second in sorted(pairs)))
+    print(f"{len(open_ones)} answers judged")
 
 
 def write(name, rows, asked, item, known, judged):
     """The numbers of every answer. `judged` has the verdict, and whether the main point is kept."""
-    lines = ["version,conversation,question,unanswerable,said,right,wrong,incomplete,main,least,first,mean,words,found"]
+    lines = ["version,conversation,question,unanswerable,said,right,wrong,incomplete,main,least,first,mean,words,found,denies"]
     words = ["version,conversation,question,word,lnp,found"]
     for row in rows:
         question, said = asked(row), known(row)
         verdict, main_point = judged[item(row)] if said and not question["unanswerable"] else (None, False)
         wrong = said and verdict not in ("right", "incomplete")
-        there = {stem for *_, stem in spelled(row["shown"])}
-        found = probabilities(row["answer"], row["sure"], question["text"]) if said else []
+        there = {stem for *_, stem in spelled(row.get("shown", ""))}
+        found = probabilities(row["answer"], row.get("sure", []), question["text"]) if said else []
         numbers = [round(value, 4) for value, *_ in found]
-        first, mean = row["sure"][0][1] if row["sure"] else 0, 0
-        if row["sure"]:
-            mean = sum(value for _, value in row["sure"]) / len(row["sure"])
+        sure = [value for _, value in row.get("sure", [])] or [0]  # the careful prompt has none
+        first, mean = sure[0], sum(sure) / len(sure)
         head = f"{row['condition']},{row['conversation']},{row['question']}"
         share = sum(stem in there for *_, stem in found) / len(found) if found else ""
         lines.append(f"{head},{int(question['unanswerable'])},{int(said)},{int(verdict == 'right')},{int(wrong)},"
                      f"{int(verdict == 'incomplete')},{int(main_point)},{min(numbers) if found else ''},{first:.4f},{mean:.4f},"
-                     f"{len(found)},{share if share == '' else round(share, 4)}")
+                     f"{len(found)},{share if share == '' else round(share, 4)},{int(said and denies(row['answer']))}")
         words += [f"{head},{number},{value:.4f},{int(stem in there)}" for number, (value, _, stem) in enumerate(found)]
     (HERE / "raw").mkdir(exist_ok=True)
     (HERE / "raw" / f"{name}.csv").write_text("\n".join(lines) + "\n")
@@ -190,6 +188,7 @@ def write(name, rows, asked, item, known, judged):
 
 def check():
     assert refused("The memory does not say.") and refused("The memory doesn’t say.") and not refused("A red hat")
+    assert refused("Ann didn't say.") and denies("Ann doesn't have one, Bob does.") and not denies("A red hat")
     assert without("She wore a red hat, and Red shoes.", {("red",)}) == "She wore a hat, and shoes."
     assert [word for *_, word, _ in telling("A red hat", "Which hat?")] == ["red"]
     tokens = [["A", -0.1], [" red", -1.0], ["dish", -2.0], [" hat", -0.5], ["<end>", 0.0]]
@@ -210,7 +209,7 @@ def main():
         (work / f"filled-{part}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
         print(len(rows), "answers")
     else:
-        score(conversations, part, Path(sys.argv[4]), *sys.argv[5:7], *map(Path, sys.argv[7:8]))
+        score(conversations, part, Path(sys.argv[4]), Path(sys.argv[5]), *sys.argv[6:8])
 
 
 if __name__ == "__main__":
