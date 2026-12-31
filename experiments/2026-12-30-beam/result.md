@@ -80,6 +80,6 @@ Looked at afterwards, at 300 tokens with half kept. Right and wrong, in percent:
 
 - **Nothing differed from the plan** in the data, settings, prompts or scripts. It ran without a restart.
 - **The judge** read 1,766 different answers, and gave a clear verdict on each. Claude read 100 without knowing the versions, before any score was opened, and disagreed with 4. The judge was too strict in all 4.
-- **Scores for every question** are in `beam.csv`, SHA-256 `7d31a16c7b05ed826cb3819ddb2822d98516c8d6140d679b98d0ad8a5972432c`.
+- **Scores for every question** are in [`raw/beam.csv`](raw/beam.csv), SHA-256 `7d31a16c7b05ed826cb3819ddb2822d98516c8d6140d679b98d0ad8a5972432c`. [`raw/places.csv`](raw/places.csv) counts how many of the needed messages each version showed, in part (`started`) or whole (`complete`). [`rescore.py`](../2026-12-29-answers/rescore.py) makes every score and range again from the first file, without a model.
 
 The plan names the limits: models wrote these conversations, all questions come after them, and there is one answering model and one judge.

@@ -29,4 +29,4 @@ So [the idea](../2026-12-29-answers/why.md) that cut messages cost the crate its
 
 **Questions without an answer:** at 300 tokens, the finishing versions answered 17.0% (0.75) and 16.1% (1) of them anyway, against 12.5% for the crate as tested. That is a difference of 4 or 5 questions out of 112, but it is the kind of invention to watch.
 
-The judge gave a clear verdict on all 869 different answers. Claude read 50 of them without knowing the versions, and disagreed with 2. The models are those of [the last test](../2026-12-29-answers/result.md). Scores for every question are in `raw/finishing-tuning.csv`, SHA-256 `6e85865bb8cd9b5747a861cac6f472ced8c6c1b398dcefe145b75dbbfa295dfb`, which isn't in the repository yet.
+The judge gave a clear verdict on all 869 different answers. Claude read 50 of them without knowing the versions, and disagreed with 2. The models are those of [the last test](../2026-12-29-answers/result.md). Scores for every question are in [`raw/finishing-tuning.csv`](raw/finishing-tuning.csv), SHA-256 `6e85865bb8cd9b5747a861cac6f472ced8c6c1b398dcefe145b75dbbfa295dfb`.
