@@ -23,3 +23,7 @@ cargo clippy -p acton-engram -p engram-sim -p engram-actor -p engram-replay -p e
 - Keep text from the data sets out of the repository. [Data sets](experiments/README.md#data-sets) lists their licenses. Numbers that we computed from them are fine.
 
 Correct a wrong claim in the open, with a dated note. Don't rewrite the record.
+
+## License
+
+Unless you say otherwise, any contribution that you submit for inclusion, as defined in the Apache-2.0 license, is dual licensed as in the [README](README.md#license), without any additional terms.

@@ -83,3 +83,14 @@ RUSTC_BOOTSTRAP=1 cargo test --doc -p acton-engram
 The second command plays 45 simulated days for each of 200 seeds. Activity is the tokens of the made-up messages, with a cap on each one so that a pasted log doesn't age everything at once. Each seed must give the same run twice, and the same run with and without an hourly heartbeat. Every change, strength and probability is also compared with a second model of the memory that shares no code with it. A failure prints its seed.
 
 The third command checks that uses which break the rules don't compile, and that each fails with the expected error.
+
+## License
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+at your option.
+
+The data sets that the experiments download have [their own licenses](experiments/README.md#data-sets).
