@@ -915,6 +915,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-companion"
+version = "0.1.0"
+dependencies = [
+ "acton-engram",
+ "acton-reactive",
+ "acton_test",
+ "engram-actor",
+ "engram-conversation",
+ "tempfile",
+]
+
+[[package]]
 name = "engram-conversation"
 version = "0.1.0"
 dependencies = [
