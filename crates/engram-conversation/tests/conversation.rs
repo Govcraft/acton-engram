@@ -85,9 +85,11 @@ impl Agent {
         let now = self.now(day)?;
         let cue = self.listener.cue(question, &embed(question)?);
         let budget = TokenCount::new(budget);
-        let (mut woken, text) = recall(&self.memory, now, &cue, budget, count, date)?;
+        let (mut woken, recollection) = recall(&self.memory, now, &cue, budget, count, date)?;
+        let text = recollection.text().to_owned();
         assert!(count(&text) <= budget, "{text}");
-        self.listener.judge(&mut woken, question, answer);
+        self.listener
+            .judge(&mut woken, &recollection, question, answer);
         let settled = self.memory.settle(now, woken)?;
         let sure = settled.used().filter(|(_, credit)| *credit == Credit::FULL);
         Ok((text, sure.count()))

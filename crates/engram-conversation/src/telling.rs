@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use acton_engram::{Credit, Keyword, TraceNumber, Verdict, Vocabulary, Woken};
+use acton_engram::{Keyword, Vocabulary};
 
 /// A word in more than one of this many details says little about which of them
 /// an answer is from.
@@ -17,13 +17,15 @@ pub struct Telling {
 
 impl Telling {
     pub(crate) fn new(vocabulary: &Vocabulary, question: &str, answer: &str) -> Self {
-        // While there are fewer details, a word that a single one has is enough.
-        let least = f64::from(vocabulary.details().min(ONE_IN)).ln_1p();
+        // While there are fewer details, only a word that a single one has is rare.
+        let details = vocabulary.details();
+        let is_rare =
+            |word: &Keyword| word.details().saturating_mul(ONE_IN.min(details)) <= details;
         let asked = numbers(vocabulary, question);
         let numbers = vocabulary
             .keywords(answer)
             .into_iter()
-            .filter(|word| word.rarity() >= least && !asked.contains(&word.number()))
+            .filter(|word| is_rare(word) && !asked.contains(&word.number()))
             .map(Keyword::number)
             .collect();
         Self { numbers }
@@ -33,16 +35,6 @@ impl Telling {
     #[must_use]
     pub fn is_in(&self, text: &str) -> bool {
         !self.numbers.is_disjoint(&numbers(&Vocabulary::new(), text))
-    }
-
-    /// Gives full credit to every detail that has one of the words.
-    pub fn judge(&self, woken: &mut Woken) {
-        for trace in woken.traces_mut() {
-            // A gist only has the speaker's name, which says nothing.
-            if trace.id().number() != TraceNumber::GIST && self.is_in(trace.text().as_str()) {
-                trace.judge(Verdict::Used(Credit::FULL));
-            }
-        }
     }
 }
 

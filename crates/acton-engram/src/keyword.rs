@@ -5,12 +5,17 @@
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Keyword {
     number: u64,
+    details: u32,
     rarity: f64,
 }
 
 impl Keyword {
-    pub(crate) const fn new(number: u64, rarity: f64) -> Self {
-        Self { number, rarity }
+    pub(crate) const fn new(number: u64, details: u32, rarity: f64) -> Self {
+        Self {
+            number,
+            details,
+            rarity,
+        }
     }
 
     /// Returns the number that stands for the word.
@@ -19,8 +24,14 @@ impl Keyword {
         self.number
     }
 
-    /// Returns `ln(1 + details / details with it)`. A word that no detail had
-    /// counts as if one had it.
+    /// Returns how many details had the word. For a word that none had this is 1,
+    /// so that it isn't endlessly rare.
+    #[must_use]
+    pub const fn details(self) -> u32 {
+        self.details
+    }
+
+    /// Returns `ln(1 + details / details with it)`.
     #[must_use]
     pub const fn rarity(self) -> f64 {
         self.rarity

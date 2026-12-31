@@ -1,11 +1,13 @@
 use core::fmt;
+use std::collections::BTreeMap;
 
 use acton_engram::{
-    Embedding, EmbeddingLength, InvalidVocabulary, Keyword, MemoryText, NewDetail, NewEngram,
-    NewTrace, TokenCount, Viscosity, Vocabulary, Woken,
+    Credit, Embedding, EmbeddingLength, InvalidVocabulary, Keyword, MemoryText, NewDetail,
+    NewEngram, NewTrace, TokenCount, TraceId, Verdict, Viscosity, Vocabulary, Woken,
 };
 
 use crate::message::Message;
+use crate::recollection::Recollection;
 use crate::telling::Telling;
 
 /// How many places the keywords of a text get. Two words can share one.
@@ -187,15 +189,51 @@ impl Listener {
         Telling::new(&self.vocabulary, question, answer)
     }
 
-    /// Judges which of the details that woke helped with the answer.
+    /// Judges which details helped with the answer.
     ///
-    /// A detail helped if it has a [telling](Self::telling) word, and then it
-    /// gets full credit. The rest stay unchecked, so they get as much as they were
-    /// likely to be needed. Settle `woken` afterwards. This looks at the words alone, so it
-    /// misses a detail that the answer puts in other words. It never asks a model
-    /// what it used.
-    pub fn judge(&self, woken: &mut Woken, question: &str, answer: &str) {
-        self.telling(question, answer).judge(woken);
+    /// A detail that was shown helped if it has a [telling](Self::telling) word,
+    /// and then it gets full credit. One that didn't fit gets none, because the
+    /// model never saw it. The rest aren't in the list, so they stay unchecked and
+    /// get as much credit as they were likely to be needed.
+    ///
+    /// This looks at the words alone, so it misses a detail that the answer puts in
+    /// other words. It never asks a model what it used.
+    #[must_use]
+    pub fn verdicts(
+        &self,
+        recollection: &Recollection,
+        question: &str,
+        answer: &str,
+    ) -> Vec<(TraceId, Verdict)> {
+        let telling = self.telling(question, answer);
+        let helped = recollection
+            .shown()
+            .filter(|(_, text)| telling.is_in(text))
+            .map(|(id, _)| (id.clone(), Verdict::Used(Credit::FULL)));
+        let unseen = recollection
+            .left_out()
+            .iter()
+            .map(|id| (id.clone(), Verdict::Used(Credit::NONE)));
+        helped.chain(unseen).collect()
+    }
+
+    /// Judges what woke by these [verdicts](Self::verdicts). Settle it afterwards.
+    pub fn judge(
+        &self,
+        woken: &mut Woken,
+        recollection: &Recollection,
+        question: &str,
+        answer: &str,
+    ) {
+        let mut verdicts: BTreeMap<_, _> = self
+            .verdicts(recollection, question, answer)
+            .into_iter()
+            .collect();
+        for trace in woken.traces_mut() {
+            if let Some(verdict) = verdicts.remove(trace.id()) {
+                trace.judge(verdict);
+            }
+        }
     }
 
     /// Copies what it has heard into bytes. They hold no words, but someone can

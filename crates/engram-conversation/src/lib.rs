@@ -14,7 +14,7 @@
 //!
 //! Like the memory, it has no clock, randomness, files or network, and it calls
 //! no model. The caller does all of that. If the memory runs in an actor, use
-//! [`show`] and [`Listener::telling`] in place of the last two.
+//! [`Recollection::fit`] and [`Listener::verdicts`] in place of the last two.
 //!
 //! # Example
 //!
@@ -52,11 +52,11 @@
 //! let question = "What did Lee wear?";
 //! let cue = listener.cue(question, &embed(question)?);
 //! let date = |_| "1 January 2027".to_owned();
-//! let (mut woken, text) = recall(&memory, now, &cue, TokenCount::new(300), count, date)?;
-//! println!("{text}");
+//! let (mut woken, recollection) = recall(&memory, now, &cue, TokenCount::new(300), count, date)?;
+//! println!("{}", recollection.text());
 //!
 //! // The model answered, so what helped now lasts longer.
-//! listener.judge(&mut woken, question, "A red hat.");
+//! listener.judge(&mut woken, &recollection, question, "A red hat.");
 //! let settled = memory.settle(now, woken)?;
 //! # let _ = settled;
 //! # Ok::<(), Box<dyn std::error::Error>>(())
@@ -66,6 +66,7 @@ mod listener;
 mod message;
 mod pieces;
 mod recall;
+mod recollection;
 mod settings;
 mod shown;
 mod telling;
@@ -73,6 +74,7 @@ mod telling;
 pub use listener::{Listener, Unheard};
 pub use message::{InvalidMessage, Message};
 pub use recall::recall;
+pub use recollection::Recollection;
 pub use settings::tested_rules;
-pub use shown::{Recalled, show};
+pub use shown::{Recalled, RecalledPiece, show};
 pub use telling::Telling;

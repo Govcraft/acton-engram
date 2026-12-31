@@ -155,7 +155,7 @@ impl Vocabulary {
         once.into_iter()
             .map(|word| {
                 let having = self.having.get(&word).copied().unwrap_or(1);
-                Keyword::new(word, self.rarity_of(having))
+                Keyword::new(word, having, self.rarity_of(having))
             })
             .collect()
     }
@@ -280,6 +280,9 @@ mod tests {
         assert_eq!(rarity("unheard"), rarity("red"));
         assert_eq!(rarity("?"), []);
         assert_eq!(vocabulary.details(), 2);
+        let details = |text| vocabulary.keywords(text).first().map(|word| word.details());
+        assert_eq!(details("hat"), Some(2));
+        assert_eq!(details("unheard"), Some(1));
     }
 
     #[test]

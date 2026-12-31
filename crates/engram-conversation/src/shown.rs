@@ -1,4 +1,4 @@
-use acton_engram::{Time, WokenEngram};
+use acton_engram::{Probability, Time, TraceId, WokenEngram};
 
 /// What stands for a speaker whose name was forgotten.
 const NOBODY: &str = "Someone";
@@ -6,17 +6,28 @@ const NOBODY: &str = "Someone";
 /// What woke of one message, ready to be shown to a model.
 ///
 /// Make this from a [`WokenEngram`], or fill it in from anywhere else.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Recalled<'text> {
     /// When it was said.
     pub at: Time,
     /// Who said it, if that is still known.
     pub speaker: Option<&'text str>,
-    /// The pieces that woke, in order, with their number. The first of a message
-    /// is 1.
-    pub pieces: Vec<(u16, &'text str)>,
+    /// The pieces that woke, in order.
+    pub pieces: Vec<RecalledPiece<'text>>,
     /// How many pieces the message had when it was said.
     pub of: u16,
+}
+
+/// One piece that woke.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecalledPiece<'text> {
+    /// Which trace it is. Its number says where it was in the message, and the
+    /// first is 1.
+    pub id: TraceId,
+    /// What it says.
+    pub text: &'text str,
+    /// How likely it was to be needed.
+    pub probability: Probability,
 }
 
 impl<'text> From<&'text WokenEngram> for Recalled<'text> {
@@ -24,7 +35,11 @@ impl<'text> From<&'text WokenEngram> for Recalled<'text> {
         let pieces: Vec<_> = engram
             .details
             .iter()
-            .map(|detail| (detail.id().number().as_u16(), detail.text().as_str()))
+            .map(|detail| RecalledPiece {
+                id: detail.id().clone(),
+                text: detail.text().as_str(),
+                probability: detail.probability(),
+            })
             .collect();
         let awake = u16::try_from(pieces.len()).unwrap_or(u16::MAX);
         Self {
@@ -47,22 +62,9 @@ impl<'text> From<&'text WokenEngram> for Recalled<'text> {
 /// only written when it differs from the one before. A message of which nothing
 /// but the speaker woke is left out.
 ///
-/// ```
-/// use acton_engram::Time;
-/// use engram_conversation::{Recalled, show};
+/// To keep the text within a budget, use [`Recollection::fit`] instead.
 ///
-/// let recalled = Recalled {
-///     at: Time::from_unix_millis(0)?,
-///     speaker: Some("Ana"),
-///     pieces: vec![(2, "She wore a hat."), (4, "We laughed!")],
-///     of: 5,
-/// };
-/// assert_eq!(
-///     show([recalled], |_| "1 January 1970".to_owned()),
-///     "[1 January 1970]\nAna: … She wore a hat. … We laughed! …"
-/// );
-/// # Ok::<(), acton_engram::InvalidTime>(())
-/// ```
+/// [`Recollection::fit`]: crate::Recollection::fit
 pub fn show<'text>(
     messages: impl IntoIterator<Item = impl Into<Recalled<'text>>>,
     date: impl Fn(Time) -> String,
@@ -87,12 +89,13 @@ pub fn show<'text>(
 fn line(message: &Recalled<'_>) -> String {
     let mut line = format!("{}:", message.speaker.unwrap_or(NOBODY));
     let mut next = 1;
-    for (number, text) in &message.pieces {
-        if *number != next {
+    for piece in &message.pieces {
+        let number = piece.id.number().as_u16();
+        if number != next {
             line.push_str(" …");
         }
         line.push(' ');
-        line.push_str(text);
+        line.push_str(piece.text);
         next = number.saturating_add(1);
     }
     if next <= message.of {
@@ -104,32 +107,61 @@ fn line(message: &Recalled<'_>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acton_engram::InvalidTime;
+    use acton_engram::{EngramId, RandomBytes, TraceNumber};
+    use std::error::Error;
+
+    fn recalled(
+        day: u64,
+        pieces: &[(u16, &'static str)],
+        of: u16,
+    ) -> Result<Recalled<'static>, Box<dyn Error>> {
+        let at = Time::from_unix_millis(day)?;
+        let engram = EngramId::new(at, RandomBytes::new([0; 10]))?;
+        let pieces = pieces.iter().map(|(number, text)| RecalledPiece {
+            id: TraceId::new(engram.clone(), TraceNumber::new(*number)),
+            text,
+            probability: Probability::ZERO,
+        });
+        Ok(Recalled {
+            at,
+            speaker: Some("Ana"),
+            pieces: pieces.collect(),
+            of,
+        })
+    }
+
+    fn shown(messages: Vec<Recalled<'_>>) -> String {
+        show(messages, |time| format!("day {}", time.as_unix_millis()))
+    }
 
     #[test]
-    fn a_date_is_written_once_and_empty_messages_are_left_out() -> Result<(), InvalidTime> {
-        let recalled = |day, pieces: &[(u16, &'static str)], of| {
-            Ok::<_, InvalidTime>(Recalled {
-                at: Time::from_unix_millis(day)?,
-                speaker: Some("Ana"),
-                pieces: pieces.to_vec(),
-                of,
-            })
-        };
-        let messages = [
-            recalled(1, &[(1, "Hi!"), (2, "It rained.")], 2)?,
-            recalled(1, &[(1, "Bye.")], 3)?,
+    fn what_is_missing_leaves_a_mark() -> Result<(), Box<dyn Error>> {
+        let some = recalled(1, &[(2, "She wore a hat."), (5, "We laughed!")], 6)?;
+        assert_eq!(
+            shown(vec![some]),
+            "[day 1]\nAna: … She wore a hat. … We laughed! …"
+        );
+        let all = recalled(1, &[(1, "Hi!"), (2, "It rained.")], 2)?;
+        assert_eq!(shown(vec![all]), "[day 1]\nAna: Hi! It rained.");
+        Ok(())
+    }
+
+    #[test]
+    fn a_date_is_written_once_and_empty_messages_are_left_out() -> Result<(), Box<dyn Error>> {
+        let messages = vec![
+            recalled(1, &[(1, "Hi!")], 1)?,
+            recalled(1, &[(1, "Bye.")], 1)?,
             recalled(2, &[], 4)?,
             Recalled {
                 speaker: None,
-                ..recalled(3, &[(3, "A hat.")], 3)?
+                ..recalled(3, &[(1, "A hat.")], 1)?
             },
         ];
         assert_eq!(
-            show(messages, |time| format!("day {}", time.as_unix_millis())),
-            "[day 1]\nAna: Hi! It rained.\nAna: Bye. …\n[day 3]\nSomeone: … A hat."
+            shown(messages),
+            "[day 1]\nAna: Hi!\nAna: Bye.\n[day 3]\nSomeone: A hat."
         );
-        assert_eq!(show(Vec::<Recalled<'_>>::new(), |_| String::new()), "");
+        assert_eq!(shown(Vec::new()), "");
         Ok(())
     }
 }

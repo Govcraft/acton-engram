@@ -23,9 +23,13 @@ crate: `engram-conversation`. An optional memory for acton-ai would use it.
    word has a place, found by its hash, and weighs as much as it is rare in this
    memory so far. Keywords are 15% of the similarity.
 5. **Shows what woke** as the model reads it: dates, speakers, and "…" where
-   something is missing.
+   something is missing. If that is too long, the details least likely to be
+   needed are left out until it fits. The scripts woke the memory again with a
+   smaller budget instead, up to nine times. One waking finds as much, is about
+   four times as fast, and also works through an actor.
 6. **Judges what helped.** A detail helped if the answer has a rare word from it
-   that the question doesn't have. This never relies on what a model reports.
+   that the question doesn't have. This never relies on what a model reports. A
+   detail that didn't fit earns nothing, because the model never saw it.
 
 ## What it doesn't do
 
@@ -76,12 +80,15 @@ tokenizer, by a program that isn't in the repository because the data can't be:
   purpose. The script wrote "… …" where pieces are missing inside a message, in
   every test so far, and the crate writes "…".
 - No text went over its budget, dates and names included.
-- The crate showed 31.9% of the needed pieces at 120 tokens and 42.3% at 300.
+- The crate showed 32.1% of the needed pieces at 120 tokens and 42.3% at 300.
   The script, with the same keywords, showed 32.3% and 42.7%. The two hash words
   differently, and the script hears a repeated text only once.
 - With `tested_rules`, nothing fades by itself before the room was filled 16
-  times. Fading as slowly as the experiments did makes no difference (31.8% and
-  42.4%).
+  times. Fading as slowly as the experiments did makes no difference (less than
+  0.2 points at either budget, while the crate still woke several times).
+
+Whether a word is rare enough to tell is decided with whole numbers. A first
+version compared logarithms, and a Mac decided differently from Linux.
 
 In the repository, tests cover each rule, and a whole conversation runs through
 the crate and a `Memory` with made-up embeddings.
