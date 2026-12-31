@@ -31,6 +31,7 @@ ITSELF, SO_FAR, PIECES = "crate-itself-keep50", "whole-messages-so-far-keep50", 
 
 # file, version, other version, what, published change, its range, and p where one is published.
 # "*" stands for the mean over the five limits.
+AGAIN, SECOND = "2026-12-31-shorter-details/raw/tuning-repeat.csv", "2026-12-31-new-people/raw/second-round.csv"
 CHANGES = [
     (LOCOMO, "crate-300", "whole-messages-300", "right", 0.7, -2.8, 4.0, 0.67),
     (LOCOMO, "crate-300", "whole-messages-300", "wrong", 0.9, -1.0, 2.9, None),
@@ -70,6 +71,25 @@ CHANGES = [
     (SHORT, f"{SO_FAR}-common0.1-120+300", f"{SO_FAR}-120+300", "main", 6.0, 2.6, 9.6, None),
     (SHORT, f"{ITSELF}-common0.1-120+300", f"{SO_FAR}-common0.1-120+300", "right", 7.7, 1.0, 14.5, None),
     (SHORT, f"{ITSELF}-120+300", f"{SO_FAR}-120+300", "right", 11.9, 4.2, 20.1, None),
+    (SECOND, f"{ITSELF}-common0.05-*", f"{PIECES}-common0.05-*", "right", -0.7, -3.1, 1.6, 0.484),
+    (SECOND, f"{ITSELF}-common0.05-*", f"{PIECES}-common0.05-*", "main", -2.4, -4.8, 0.2, 0.0117),
+    (SECOND, f"{ITSELF}-common0.05-*", f"{PIECES}-common0.05-*", "wrong", 0.95, -1.5, 3.5, 0.273),
+    (SECOND, f"{PIECES}-common0.05-*", f"{SO_FAR}-common0.05-*", "right", 1.6, -1.3, 5, 0.207),
+    (SECOND, f"{PIECES}-common0.05-*", f"{SO_FAR}-common0.05-*", "main", 3.5, 0, 7.6, 0.0547),
+    (SECOND, f"{PIECES}-common0.05-*", f"{SO_FAR}-common0.05-*", "wrong", -1.3, -5.2, 2.7, 0.42),
+    (SECOND, f"{ITSELF}-common0.05-*", "whole-messages-*", "right", -3.95, -7.8, -0.4, 0.0352),
+    (SECOND, f"{ITSELF}-common0.05-*", "whole-messages-*", "main", -2.75, -6.6, 1, 0.0781),
+    (SECOND, f"{ITSELF}-common0.05-*", "whole-messages-*", "wrong", 2.55, -1.5, 6.9, 0.176),
+    (SECOND, f"{ITSELF}-common0.05-*", f"{SO_FAR}-common0.05-*", "right", 0.9, -2.5, 4.8, 0.598),
+    (SECOND, f"{ITSELF}-common0.05-*", f"{SO_FAR}-common0.05-*", "main", 1.1, -2.8, 5.6, 0.49),
+    (SECOND, f"{ITSELF}-common0.05-*", f"{SO_FAR}-common0.05-*", "wrong", -0.35, -4.8, 4.1, 0.867),
+    (SECOND, f"{ITSELF}-common0.05-60", f"{SO_FAR}-common0.05-60", "right", 8.5, 3.5, 14.5, 0.00391),
+    (SECOND, f"{PIECES}-common0.05-60", f"{SO_FAR}-common0.05-60", "right", 6.5, 2.0, 11.2, 0.0117),
+    (SECOND, f"{ITSELF}-300", f"{SO_FAR}-300", "wrong", 7.0, 0.5, 13.0, 0.0273),
+    (AGAIN, f"{ITSELF}-common0.05-120+300", f"{ITSELF}-120+300", "right", 1.6, -1.8, 5.7, 0.25),
+    (AGAIN, f"{SO_FAR}-common0.05-120+300", f"{SO_FAR}-120+300", "right", 10.6, 3.8, 16.2, 0.25),
+    (AGAIN, f"{ITSELF}-common0.05-120+300", f"{SO_FAR}-common0.05-120+300", "right", 3.2, -1.9, 9.5, 0.5),
+    (AGAIN, f"{ITSELF}-120+300", f"{SO_FAR}-120+300", "right", 12.3, 4.5, 20.7, 0.25),
 ]
 # file, version, what, published share
 SHARES = [
@@ -90,6 +110,18 @@ SHARES = [
     (SHORT, f"{SO_FAR}-120+300", "right", 40.8), (SHORT, f"{SO_FAR}-common0.1-120+300", "right", 45.1),
     (REAL, f"{ITSELF}-common0.05-60", "right", 24.8), (REAL, f"{SO_FAR}-common0.05-60", "right", 15.8),
     (REAL, f"{ITSELF}-common0.05-1200", "right", 36.5), (REAL, f"{SO_FAR}-common0.05-1200", "right", 39.8),
+    (AGAIN, f"{ITSELF}-120+300", "right", 51.7), (AGAIN, f"{ITSELF}-120+300", "main", 68.3),
+    (AGAIN, f"{ITSELF}-common0.1-120+300", "right", 51.7), (AGAIN, f"{ITSELF}-common0.1-120+300", "main", 68.7),
+    (AGAIN, f"{ITSELF}-common0.05-120+300", "right", 53.2), (AGAIN, f"{ITSELF}-common0.05-120+300", "main", 71.0),
+    (AGAIN, f"{ITSELF}-common0.02-120+300", "right", 50.9), (AGAIN, f"{ITSELF}-common0.02-120+300", "main", 69.1),
+    (AGAIN, f"{SO_FAR}-120+300", "right", 39.4), (AGAIN, f"{SO_FAR}-120+300", "main", 54.5),
+    (AGAIN, f"{SO_FAR}-common0.1-120+300", "right", 43.8), (AGAIN, f"{SO_FAR}-common0.1-120+300", "main", 59.7),
+    (AGAIN, f"{SO_FAR}-common0.05-120+300", "right", 50.0), (AGAIN, f"{SO_FAR}-common0.05-120+300", "main", 65.7),
+    (AGAIN, f"{SO_FAR}-common0.02-120+300", "right", 46.2), (AGAIN, f"{SO_FAR}-common0.02-120+300", "main", 64.4),
+    (SECOND, f"{ITSELF}-common0.05-60", "right", 24.5), (SECOND, f"{ITSELF}-common0.05-120", "right", 29), (SECOND, f"{ITSELF}-common0.05-300", "right", 33), (SECOND, f"{ITSELF}-common0.05-600", "right", 35.8), (SECOND, f"{ITSELF}-common0.05-1200", "right", 37),
+    (SECOND, f"{PIECES}-common0.05-60", "right", 22.5), (SECOND, f"{PIECES}-common0.05-120", "right", 28.5), (SECOND, f"{PIECES}-common0.05-300", "right", 33.5), (SECOND, f"{PIECES}-common0.05-600", "right", 39.8), (SECOND, f"{PIECES}-common0.05-1200", "right", 38.5),
+    (SECOND, f"{SO_FAR}-common0.05-60", "right", 16), (SECOND, f"{SO_FAR}-common0.05-120", "right", 26), (SECOND, f"{SO_FAR}-common0.05-300", "right", 34.2), (SECOND, f"{SO_FAR}-common0.05-600", "right", 38.5), (SECOND, f"{SO_FAR}-common0.05-1200", "right", 40),
+    (SECOND, "whole-messages-60", "right", 18.8), (SECOND, "whole-messages-120", "right", 29.2), (SECOND, "whole-messages-300", "right", 38.5), (SECOND, "whole-messages-600", "right", 45.2), (SECOND, "whole-messages-1200", "right", 47.2),
 ]
 WILD, FAIR = "2026-12-29-second-shape/learning/raw/", "2026-12-29-second-shape/fair/raw/"
 # Counts without a model: files, version, other version, tokens, published shares, change and range.

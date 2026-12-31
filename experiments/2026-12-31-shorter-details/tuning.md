@@ -1,6 +1,6 @@
 # Tuning part: no clear gain for the crate, and a real rival for it
 
-**Corrected on 2026-12-31: the rows and figures for 5% and 2% are void.** `answers.py` cut file names at their last dot, so the versions at 10%, 5% and 2% shared the files of the one at 10%. The rows for all words, for 10% and for needed messages in full are right. So "more than 5%" below shows nothing, and neither does the choice of it for the next test. In [the plan](plan.md), the counts made beforehand for 5% and 2% came from the same code and are in doubt too. The run is being repeated with the names fixed.
+**Corrected on 2026-12-31: the rows and figures for 5% and 2% are void.** `answers.py` cut file names at their last dot, so the versions at 10%, 5% and 2% shared the files of the one at 10%. The rows for all words, for 10% and for needed messages in full are right. So "more than 5%" below shows nothing, and neither does the choice of it for the next test. In [the plan](plan.md), the counts made beforehand for 5% and 2% came from the same code and are in doubt too. The run was repeated with the names fixed: see [the repeat](#the-repeat).
 
 **Checked by [the audit](../2026-12-31-audit/README.md#the-mistake) on 2026-12-31.** Whole messages at 5% and 2% held only 40.1% and 31.5% of the tokens instead of half. The crate at 5% and 2% forgot by the token counts of the 10% version. The void figures below are struck out, and stay readable.
 
@@ -24,8 +24,29 @@ Right answers and main point kept, as the mean of 120 and 300 tokens:
 
 Kappa between Sonnet and Opus was 0.77 [0.71, 0.83] on 250 answers, and 0.79 [0.73, 0.85] between Sonnet and itself. The scores of every answer are in [`raw/`](raw), without any text of the conversations.
 
+## The repeat
+
+**2026-12-31**, at commit `5f16f15`, all versions again, checked by [the audit](../2026-12-31-audit/README.md#the-two-repeats). It replaces the void rows. Only compare figures inside this table, because the judge was a little stricter this time.
+
+Right answers and main point kept, as the mean of 120 and 300 tokens:
+
+| Words left out | The crate | | Whole messages | | Needed messages in full | |
+|---|---|---|---|---|---|---|
+| | Right | Main point | Right | Main point | Right | Main point |
+| None | 51.7% | 68.3% | 39.4% | 54.5% | 67.3% | 87.8% |
+| In more than 10% of the pieces | 51.7% | 68.7% | 43.8% | 59.7% | 66.0% | 87.3% |
+| In more than 5% | **53.2%** | **71.0%** | **50.0%** | **65.7%** | 64.2% | 84.9% |
+| In more than 2% | 50.9% | 69.1% | 46.2% | 64.4% | 57.7% | 81.6% |
+
+- **For the crate, leaving out words still doesn't clearly help:** +1.6 right answers at 5% [−1.8, 5.7].
+- **Whole messages gain much more:** +10.6 at 5% [3.8, 16.2]. The first run had shown 4.3, because it gave them the wrong memory.
+- **So the crate's lead nearly goes away when both leave out words:** +3.2 at 5% [−1.9, 9.5], against +12.3 when both keep all words [4.5, 20.7].
+- **5% is the best share here for both.** With three conversations that is a hint, not a proof.
+
+Kappa between Sonnet and Opus was 0.86 on 250 answers, and 0.79 between Sonnet and itself. The scores are in [`raw/tuning-repeat.csv`](raw/tuning-repeat.csv).
+
 ## What happens next
 
-**Corrected on 2026-12-31:** the choice of 5% came from void scores, so it has no basis.
+**Corrected on 2026-12-31:** the choice of 5% came from void scores, so it had no basis then. In the repeat, 5% is ahead again.
 
 ~~By the plan's rule the 5% version goes on, because it was ahead.~~ It isn't worth a test of its own. The next test on unused conversations should have it for the crate and for whole messages, and judge all versions of a question in the same batch, which takes away some of the judge's noise. The crate doesn't leave out words until then.

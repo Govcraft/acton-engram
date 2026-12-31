@@ -2,7 +2,7 @@
 
 **2026-12-31.** The owner asked for every result to be checked again, after two versions in a run had shared a file and spoiled part of the scores. This is the one list of what holds. Where a write-up and this list differ, this list counts.
 
-A result is **sound** if its figures come out again from the raw scores, and none of the checks below found an error that touches it. That doesn't make it strong: the last column says what it can't show. **Needs repeating** means that we don't know the answer. **Withdrawn** figures must not be used at all.
+A result is **sound** if its figures come out again from the raw scores, and none of the checks below found an error that touches it. That doesn't make it strong: the last column says what it can't show. **Withdrawn** figures must not be used at all.
 
 ## The list
 
@@ -12,7 +12,7 @@ A result is **sound** if its figures come out again from the raw scores, and non
 
 | Result | Status | Figures | What it can't show |
 |---|---|---|---|
-| [REALTALK](../2026-12-31-new-people/plan.md) ([scores](raw/realtalk-first-run.csv)), 10 chats between real people, never used before, half forgotten | **Sound** | **No confirmed gain.** Right +0.7 [−3.0, 4.6], p 0.66. Main point +1.2 [−2.9, 5.8], p 0.53. Whole messages with nothing forgotten were 4.1 points better than the crate | A lead below about 6 points could be missed. At 60 tokens the crate was 9.0 points ahead, but that is one of five limits and wasn't a main measure. With all words kept, at 300 tokens, it had 6.8 points more wrong answers (p 0.039, or 0.078 corrected) |
+| [REALTALK](../2026-12-31-new-people/result.md) ([scores](raw/realtalk-first-run.csv)), 10 chats between real people, never used before, half forgotten | **Sound** | **No confirmed gain.** Right +0.7 [−3.0, 4.6], p 0.66. Main point +1.2 [−2.9, 5.8], p 0.53. Whole messages with nothing forgotten were 4.1 points better than the crate | A lead below about 6 points could be missed. At 60 tokens the crate was 9.0 points ahead, but that is one of five limits and wasn't a main measure. With all words kept, at 300 tokens, it had 6.8 points more wrong answers (p 0.039, or 0.078 corrected) |
 | [BEAM](../2026-12-30-beam/result.md), 744 questions, never used before, half forgotten | **Sound** | Gain +5.4 [1.4, 9.6], p 0.0012. Wrong answers +0.0 [−3.6, 3.6] | The +10.8 for the crate that forgets by itself isn't like with like: it chose during the conversation, and whole messages at the end. Don't cite it as a gain over whole messages. More invented answers (+4.7 [−0.6, 10.5]) are open |
 | [LongMemEval](../2026-12-29-answers/result.md), 414 questions, nothing forgotten | **Sound** | Gain +10.9 [6.2, 15.9] | Plain search over the same pieces gains +10.2, so this shows that small pieces help, not that the crate does. The data had been used for tests of recall |
 | [LoCoMo](../2026-12-29-answers/result.md), 1,489 questions, nothing forgotten | **Sound** | **No gain.** +0.7 [−2.8, 4.0] at 300 tokens. +8.6 [5.0, 12.2] at 120, which was the second limit | The data had been used for tests of recall |
@@ -20,9 +20,11 @@ A result is **sound** if its figures come out again from the raw scores, and non
 | [Inside a live loop](../2026-12-31-emergent-loop/result.md), LongMemEval again | **Sound** | Same as the scripts: +0.0 [−3.1, 3.1] | Used questions. It shows that the loop works, and nothing new about the memory |
 | [Forgetting](../2026-12-30-forgetting/result.md) (three runs) and [finishing](../2026-12-30-finishing/result.md), three tuning conversations | **Sound, for choosing only** | As published | Settings were chosen on these. Never a proof |
 | [Shorter details](../2026-12-31-shorter-details/tuning.md): all words, 10%, and needed messages in full | **Sound, for choosing only** | As published | Three tuning conversations |
-| Shorter details: **5% and 2%**, for the crate and for whole messages | **Withdrawn, needs repeating** | None | See [the mistake](#the-mistake) |
-| The choice of 5% as the best share, and "the crate's lead is smaller against whole messages that use the same trick" at 5% | **Withdrawn** | None | It came from those rows. REALTALK used 5% because of it. That stays a fair test, since both sides had the same share, but 5% isn't known to be the best |
-| REALTALK: **plain pieces**, at all five limits | **Withdrawn, needs repeating** | None | So we don't know yet if the crate beats plain pieces there |
+| Shorter details: 5% and 2%, **first run** | **Withdrawn** | None | See [the mistake](#the-mistake) |
+| Shorter details, [**repeated**](../2026-12-31-shorter-details/tuning.md#the-repeat), all versions | **Sound, for choosing only** | The crate at 5% against itself: +1.6 [−1.8, 5.7]. Against whole messages at 5%: +3.2 [−1.9, 9.5], where both keep all words +12.3 [4.5, 20.7] | Three tuning conversations. Don't mix its figures with those of the first run |
+| 5% as the best share | **Sound, for choosing only** | In the repeat, 5% had the most right answers for both sides | It was first chosen from void scores, and REALTALK used it because of them. The repeat happens to agree |
+| REALTALK: plain pieces, **first run** | **Withdrawn** | None | See [the mistake](#the-mistake). The crate seemed far ahead of them, which was wrong |
+| REALTALK: plain pieces, [**repeated**](../2026-12-31-new-people/result.md) | **Sound** | **No gain** over plain search on the same pieces: right −0.7 [−3.1, 1.6], main point −2.4 [−4.8, 0.2] | A second measure, planned without a claim |
 
 ### Without a model: needed details found
 
@@ -63,7 +65,7 @@ With these mix-ups assumed, every answer fits. Without them, 3 files of the firs
 
 | Check | How | Found |
 |---|---|---|
-| Figures | [`recompute.py`](recompute.py) has its own reading, bootstrap and sign-flip test. It covers 46 shares, 37 changes and 8 comparisons without a model, and runs on every change in GitHub | All match. Five of the changes were worked out here first, for the corrected write-up of shorter details |
+| Figures | [`recompute.py`](recompute.py) has its own reading, bootstrap and sign-flip test. It covers 82 shares, 56 changes and 8 comparisons without a model, and runs on every change in GitHub | All match. Five of the changes were worked out here first, for the corrected write-up of shorter details |
 | The first runs | [`passages.py`](passages.py) scores all 139,500 answers again against the corpus. The older script, run again, gave the same 253 lines | No missing, repeated, empty or wrongly scored answers. All 111 raw files have their recorded checksums |
 | What each version was shown | [`inputs.py`](inputs.py) works out again what each version still remembered, and checks that each answer's text fits it, and its token count and limit | Only the versions named above don't fit. Two more answers were flagged, and both are false alarms: one message says the same words twice, and one very long message was shown in two parts. No answer went over its limit |
 | Equal terms | The same script counts the tokens held | Versions that forget held 50.0% of the tokens. The crate that forgets by itself held 47.9% on REALTALK, so slightly less than its rival |
@@ -80,7 +82,7 @@ With these mix-ups assumed, every answer fits. Without them, 3 files of the firs
 - **The exact programs** of two runs. The builds of `engram-replay` for BEAM and the third forgetting run, and of the memory in the loop, can't be tied to a commit.
 - **That the model saw what was saved.** We check the saved text, not the traffic with the server.
 - **The answers can't be repeated word for word.** Asked the same prompt twice, Gemma gave another text in 5 to 21% of the cases.
-- **The judges.** No person has judged anything. Models judged, they agree with each other at a kappa of 0.75 or more, and Claude also wrote the crate, the scripts and this audit.
+- **The judges.** No person has judged anything. Models judged, they agree with each other at a kappa of 0.72 or more, and Claude also wrote the crate, the scripts and this audit.
 
 ## Limits a paper has to name
 
@@ -89,7 +91,7 @@ With these mix-ups assumed, every answer fits. Without them, 3 files of the firs
 - The crate learns between the questions of a conversation, and its rivals don't.
 - "Half forgotten" counts the tokens of the text. Embeddings, gists, names and dates aren't counted, and the crate holds more of them.
 - Most of the gain over whole messages comes from storing small pieces. Only BEAM (+3.3 [0.2, 6.6]) and filling in (+2.7 [0.5, 5.0]) show a gain over plain pieces with half forgotten.
-- The one test on new chats between real people found no confirmed gain.
+- The one test on new chats between real people found no gain over whole messages, and none over plain pieces.
 
 ## What stops this from happening again
 
@@ -97,9 +99,13 @@ With these mix-ups assumed, every answer fits. Without them, 3 files of the firs
 
 From now on a figure is called **unchecked** until these scripts have passed on it.
 
+## The two repeats
+
+Both ran on 2026-12-31 at `5f16f15`, with the names fixed, and passed the same checks before any figure was used: `inputs.py`, `verdicts.py`, checksums, and a second count with the code of `recompute.py`. Two things came out of them.
+
+- **A run can't be repeated exactly without its embeddings.** In shorter details, 366 of 5,775 answers of versions that the mistake didn't touch had been shown another text than in the first run. The texts had been embedded again, and small differences there are the likely cause. We ruled out the program and the code, but the first embeddings are gone, so this isn't proven. From now on embeddings have to be kept with a run.
+- **Figures of two runs can't be mixed.** The judge was stricter the second time. The same answers, with all needed messages shown, went from 68.8% to 67.3% right. Differences inside a run held up better: 11.9 and 12.3 points for the crate over whole messages.
+
 ## Runs that are needed
 
-1. REALTALK's plain pieces, with all answers judged again together. Until then the rows of `pieces-so-far-keep50-common0.05` in [the scores of the first run](raw/realtalk-first-run.csv) are void.
-2. Shorter details, all versions.
-
-Both are running. This list changes when they have passed the same checks. For a paper we would add, and haven't started: a second answering model, a sample judged by a person, and BEAM's comparison with whole messages that also choose during the conversation.
+None to replace spoiled figures. For a paper we would add, and haven't started: a second answering model, a sample judged by a person, and BEAM's comparison with whole messages that also choose during the conversation.

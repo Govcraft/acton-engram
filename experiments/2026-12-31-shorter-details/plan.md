@@ -15,7 +15,20 @@ Written on 2026-12-31, before any answer. Exploration, on LoCoMo's 3 tuning conv
 
 Counted without a model that answers ([`answers.py`](../2026-12-29-answers/answers.py) with a stand-in), on the 383 questions with known evidence. Share of needed pieces shown (for whole messages, of needed messages):
 
-**Corrected on 2026-12-31: the rows for 5% and 2% are void**, for the crate and for whole messages. The versions shared files ([the audit](../2026-12-31-audit/README.md#the-mistake)). The run is being repeated.
+**Corrected on 2026-12-31: the rows for 5% and 2% are void**, for the crate and for whole messages. The versions shared files ([the audit](../2026-12-31-audit/README.md#the-mistake)). The repeat counted them again, on the answers themselves. The first table came from a stand-in for the model, so all its rows differ a little:
+
+| Version, half forgotten | 120 tokens | 300 tokens |
+| --- | --- | --- |
+| Crate, all words | 31.9% | 40.5% |
+| Crate, 10% | 34.1% | 43.3% |
+| Crate, 5% | 39.3% | 50.0% |
+| Crate, 2% | 47.9% | 61.2% |
+| Whole messages, all words | 37.5% | 49.1% |
+| Whole messages, 10% | 43.4% | 56.6% |
+| Whole messages, 5% | 54.9% | 67.6% |
+| Whole messages, 2% | 58.2% | 74.4% |
+
+[`pieces.py`](../2026-12-31-audit/pieces.py) counts them. This is the first table, as it was:
 
 | Version, half forgotten | 120 tokens | 300 tokens |
 | --- | --- | --- |
