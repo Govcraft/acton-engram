@@ -61,7 +61,7 @@ Sonnet reads 250 answers twice and Opus 5.6 reads the same 250. Cohen's kappa is
 **2026-12-31, after counting, before any answer.** Nobody has read the chats. A script counted, and showed the form of the fields.
 
 - **The license.** This plan first said that the authors state none. They do, since October 2026.
-- **Which questions can be drawn.** Of 728 questions, 16 name evidence that can't be found or read, or none at all. The other 712 can be drawn, at least 66 in each chat, so 40 from each of ten chats make 400.
+- **Which questions can be drawn.** Of 728 questions, 15 name evidence that can't be found or read, or none at all. The other 713 can be drawn, at least 66 in each chat, so 40 from each of ten chats make 400. For a range of messages, only its two ends have to be found, and a gap inside it is skipped. (This said 712 for some minutes, because the first count dropped a question with such a gap.)
 - **Evidence of moved pictures.** 137 references point to messages that aren't there. Most were pictures without text, which the authors moved to a message beside them. We take that neighbor if exactly one of the two has a picture. In a check against the authors' raw sheets this was right in all 127 cases that it covers. It only decides which questions can be drawn and what the first reference shows. No memory sees it.
 - **Who sent a picture.** 36 of 314 pictures that could be traced are at a message of the other person. So the text says "an image was shared", without a name.
 - **Dates.** Each message has a time of its own, and many sessions run past midnight. So the day shown is the message's, and not its session's.
