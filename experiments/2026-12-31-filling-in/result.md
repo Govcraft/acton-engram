@@ -72,7 +72,11 @@ So an agent could mark an answer as unsure when its words aren't in what it reca
 
 ## How well the judges agree
 
-Sonnet judged 5,212 different answers. Cohen's kappa over five verdicts, on 250 of them: with itself 0.78 [0.72, 0.84] and with Opus 0.79 [0.73, 0.85], or 85% equal verdicts in both cases. In the tuning part it was 0.85 and 0.83. Most differences are about how incomplete an answer is. The judges didn't know which memory an answer came from, so their mistakes should hit all versions alike.
+Sonnet judged 5,212 different answers. Cohen's kappa over five verdicts, on 250 of them: with itself 0.78 [0.72, 0.84] and with Opus 0.79 [0.73, 0.85], or 85% equal verdicts in both cases. In the tuning part it was 0.85 and 0.83. Most differences are about how incomplete an answer is.
+
+Qwen, the judge of the earlier tests, read the same 250. With Sonnet it has a kappa of 0.75 [0.67, 0.82] over right, incomplete and wrong, and 0.72 [0.63, 0.80] on the main point. They call nearly as many answers right (76 and 74). On the main point Sonnet is stricter: Qwen saw it kept in 34 answers where Sonnet didn't, and the other way around once. So the shares above would be higher with Qwen as the judge. The sample is too small to say if the differences between memories would change.
+
+The judges didn't know which memory an answer came from, so their mistakes should hit all versions alike.
 
 ## What ran
 
@@ -83,7 +87,7 @@ Sonnet judged 5,212 different answers. Cohen's kappa over five verdicts, on 250 
 | Verdicts | `claude-sonnet-5-6` and `claude-opus-5-6` through Claude Code 2.1.334, 23 calls, 22:56 to 23:00. Every reply fit at the first try |
 | Statistics | R 4.6.1, without lme4, so the odds from the mixed model are missing |
 
-**Changes of plan:** none since the test part began. Qwen's readings of 250 answers aren't in yet.
+**Changes of plan:** none since the test part began.
 
 ## Limits
 
