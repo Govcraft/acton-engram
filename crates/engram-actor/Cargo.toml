@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "An actor that owns one acton-engram memory, saves it, and carries on after a restart"
+readme = "README.md"
+keywords = ["memory", "agent", "actor", "engram", "acton"]
+categories = ["asynchronous", "concurrency"]
 publish = false
 
 [dependencies]
@@ -20,7 +23,8 @@ serde_json = { version = "1.0.149", features = ["float_roundtrip"] }
 [dev-dependencies]
 acton_test = "12.0.1"
 anyhow = "1"
-engram-sim = { path = "../engram-sim", version = "0.1.0" }
+# Without a version, because it is never published.
+engram-sim = { path = "../engram-sim" }
 proptest = "1.11.0"
 rand = "0.9"
 rand_chacha = "0.9"

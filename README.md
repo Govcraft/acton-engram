@@ -17,7 +17,7 @@ This is early research. The API will change, and the crates are not on crates.io
 | The memory, in [`crates/acton-engram`](crates/acton-engram) | Works, and is checked by tests and simulations. |
 | Simulations, in [`crates/engram-sim`](crates/engram-sim) | Check that the memory follows its rules. They don't use a model. |
 | One actor for each memory, in [`crates/engram-actor`](crates/engram-actor) | Works, and gives the same memory as the crate called directly. It carries on after a restart, within a second for a simulated memory of 2,000 turns. |
-| Turning a conversation into engrams and back into text, in [`crates/engram-conversation`](crates/engram-conversation) | Works, and finds as much in three real conversations as the scripts of the experiments did. It calls no model: the caller embeds and counts tokens. |
+| Turning a conversation into engrams and back into text, in [`crates/engram-conversation`](crates/engram-conversation) | Works, and finds as much in three LoCoMo conversations as the scripts of the experiments did. It calls no model: the caller embeds and counts tokens. |
 | An agent's memory in three calls, in [`crates/engram-companion`](crates/engram-companion) | Works in tests with made-up embeddings: recall what a message needs, learn from the answer, hear what was said. [An example chat](examples/acton-ai-chat) on acton-ai uses it. [Another](examples/emergent-chat) runs on Emergent, and can replay a recorded chat. |
 
 ## What the tests show

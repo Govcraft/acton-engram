@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Gives an agent a memory in three calls: recall, learn and hear"
+readme = "README.md"
+keywords = ["memory", "agent", "llm", "engram", "acton"]
+categories = ["asynchronous"]
 publish = false
 
 [dependencies]

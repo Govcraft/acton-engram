@@ -21,8 +21,10 @@
 //!
 //! An old memory therefore costs fewer tokens before it disappears. The idea is
 //! that a model can rebuild what matters from the gist and the details left.
-//! This crate doesn't call a model, and whether models rebuild well hasn't been
-//! measured yet.
+//! This crate doesn't call a model. [What the tests with one
+//! show](https://github.com/Govcraft/acton-engram#what-the-tests-show) is mixed:
+//! the main point survives more often than in a memory that forgets whole
+//! messages, and lost details often come back wrong.
 //!
 //! # What the compiler enforces
 //!

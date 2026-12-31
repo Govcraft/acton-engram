@@ -15,6 +15,8 @@
 //! | [`Settle`] | [`Settlement`] | Uses the ticket to credit what helped |
 //! | [`Forget`] | [`Changes`] | Removes an engram, and its words from the disk |
 //! | [`Advance`] | [`Changes`] | Adds activity, and carries out the fading |
+//! | [`MakeRoom`] | [`Changes`] | Forgets the weakest details until the rest fits |
+//! | [`WeighSituation`] | [`Changes`] | Says how much a trace matters in a situation |
 //!
 //! Every reply is a [`Result`], whose error is [`Refused`]. The actor finishes
 //! each message before it takes the next.
