@@ -87,7 +87,7 @@ As in the earlier tests: Gemma 4 26B-A4B answers, without sampling. Judges are d
 
 ## What the tuning part changed
 
-**2026-12-31, after the first 784 answers of part 1, tuning conversations only.** We had seen the answers and how often the model refused, and no probabilities or scores.
+**2026-12-31, after the first 784 answers of part 1, tuning conversations only.** We had seen the answers, how often the model refused, and the word probabilities of 30 answers, but no overall figures. About 60 answers had been judged when the run was stopped, and nobody had looked at the verdicts. (Corrected the same day: this said at first that we had seen no probabilities.)
 
 - **The prompt now presses for an exact answer.** The first one said "always give an answer", and about half of 30 answers that we read only got vaguer: "a colleague" where a name was lost. That is honest, but it isn't filling in. The question is what the model says when it is pressed for the detail.
 - **Refusals in other words are noticed.** The model wrote "The memory does not say." and the script only knew "doesn't". Refusals aren't scored for probability, and count as main point lost.
