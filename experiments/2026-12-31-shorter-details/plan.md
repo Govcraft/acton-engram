@@ -15,16 +15,18 @@ Written on 2026-12-31, before any answer. Exploration, on LoCoMo's 3 tuning conv
 
 Counted without a model that answers ([`answers.py`](../2026-12-29-answers/answers.py) with a stand-in), on the 383 questions with known evidence. Share of needed pieces shown (for whole messages, of needed messages):
 
+**Corrected on 2026-12-31: the rows for 5% and 2% are void**, for the crate and for whole messages. The versions shared files ([the audit](../2026-12-31-audit/README.md#the-mistake)). The run is being repeated.
+
 | Version, half forgotten | 120 tokens | 300 tokens |
 | --- | --- | --- |
 | Crate, all words | 32.5% | 43.9% |
 | Crate, 10% | 34.9% | 47.5% |
-| Crate, 5% | 40.8% | 54.6% |
-| Crate, 2% | 49.0% | 64.5% |
+| Crate, 5% | ~~40.8%~~ | ~~54.6%~~ |
+| Crate, 2% | ~~49.0%~~ | ~~64.5%~~ |
 | Whole messages, all words | 37.8% | 49.1% |
 | Whole messages, 10% | 44.1% | 56.9% |
-| Whole messages, 5% | 47.0% | 58.5% |
-| Whole messages, 2% | 49.2% | 59.6% |
+| Whole messages, 5% | ~~47.0%~~ | ~~58.5%~~ |
+| Whole messages, 2% | ~~49.2%~~ | ~~59.6%~~ |
 
 The needed messages in full cost 82 tokens on average with all words, and 71, 60 and 51 at the three shares. So there is more to show, and each detail says a little less. Which of the two weighs more is what the answers have to tell.
 

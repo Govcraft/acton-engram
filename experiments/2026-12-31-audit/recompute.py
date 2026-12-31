@@ -64,6 +64,12 @@ CHANGES = [
     (REAL, f"{ITSELF}-common0.05-*", "whole-messages-*", "right", -4.1, -8.1, -0.4, 0.039),
     (REAL, f"{ITSELF}-common0.05-60", f"{SO_FAR}-common0.05-60", "right", 9.0, 3.8, 14.8, 0.0039),
     (REAL, f"{ITSELF}-300", f"{SO_FAR}-300", "wrong", 6.8, 0.2, 13.2, 0.039),
+    # First worked out here, for the corrected write-up.
+    (SHORT, f"{ITSELF}-common0.1-120+300", f"{ITSELF}-120+300", "right", 0.0, -3.0, 3.1, None),
+    (SHORT, f"{SO_FAR}-common0.1-120+300", f"{SO_FAR}-120+300", "right", 4.3, 1.4, 7.6, None),
+    (SHORT, f"{SO_FAR}-common0.1-120+300", f"{SO_FAR}-120+300", "main", 6.0, 2.6, 9.6, None),
+    (SHORT, f"{ITSELF}-common0.1-120+300", f"{SO_FAR}-common0.1-120+300", "right", 7.7, 1.0, 14.5, None),
+    (SHORT, f"{ITSELF}-120+300", f"{SO_FAR}-120+300", "right", 11.9, 4.2, 20.1, None),
 ]
 # file, version, what, published share
 SHARES = [
