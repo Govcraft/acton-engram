@@ -107,3 +107,7 @@ As in the earlier tests: Gemma 4 26B-A4B answers, without sampling. Judges are d
 - Longer answers have a less likely least word, whether remembered or not.
 - One answering model. How honest its probabilities are is its own property.
 - LoCoMo's conversations were written by models, so their details may be easier to guess than real ones.
+
+## The picture
+
+**2026-12-31, 20:45 local, while the test part was still being answered and before anything of it was judged.** [`curve.R`](curve.R) draws the share of answers with the main point kept, and of right answers, for each version at each limit. It was tried on made-up scores.
