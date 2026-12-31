@@ -75,7 +75,9 @@ Sonnet reads 250 answers twice and Opus 5.6 reads the same 250. Cohen's kappa is
 - **All answers are judged a second time**, together with the new ones, because all answers to a question belong in one batch. The comparison with plain pieces uses this second round. For the main comparison it only shows how much the judge moves it.
 - **An exploration of why** follows, without a claim: how long the messages are, and how much of what was needed was shown ([`shown.py`](shown.py)).
 
-**The share of 5% has no basis.** It was chosen from scores that the same mistake had spoiled. Both sides of the main comparison use it, so that comparison is fair. It could have come out differently at another share.
+**The repeat is done.** [The result](result.md) has both rounds.
+
+**The share of 5% had no basis when this ran.** It was chosen from scores that the same mistake had spoiled. In the repeat of that run, 5% was ahead again. Both sides of the main comparison use it, so that comparison is fair. It could have come out differently at another share.
 
 ## Run once
 
