@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CRATES: -p acton-engram -p engram-sim -p engram-actor -p engram-replay -p engram-conversation
+  CRATES: -p acton-engram -p engram-sim -p engram-actor -p engram-replay -p engram-conversation -p engram-companion
 
 jobs:
   checks:
@@ -40,7 +40,7 @@ jobs:
       - run: cargo test --doc -p acton-engram
         env:
           RUSTC_BOOTSTRAP: 1
-      - run: cargo test --doc -p engram-actor -p engram-conversation
+      - run: cargo test --doc -p engram-actor -p engram-conversation -p engram-companion
       - run: cargo doc --no-deps $CRATES
         env:
           RUSTDOCFLAGS: -D warnings
