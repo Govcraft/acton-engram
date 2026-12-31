@@ -67,6 +67,7 @@ for (file in files) {
   for (lost in asked[2:4]) {
     some <- scores[scores$version %in% c("kept", lost), ]
     line(paste("detail kept, against", lost), some, some$version == "kept")
+    line(paste("detail kept, against", lost, "without denials"), some[some$denies == 0, ], some$version[some$denies == 0] == "kept")
   }
   gone <- scores[scores$version == "words lost", ]
   line("detail lost: guessed right, against guessed wrong", gone, gone$right == 1)
