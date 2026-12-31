@@ -5,6 +5,9 @@ type: software
 authors:
   - given-names: Roland
     family-names: Rodriguez
+license:
+  - MIT
+  - Apache-2.0
 repository-code: "https://github.com/Govcraft/engram"
 abstract: >-
   A memory for AI agents made of engrams: associations that stay dormant until

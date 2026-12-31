@@ -2,6 +2,7 @@
 name = "engram-replay"
 version = "0.1.0"
 edition.workspace = true
+license.workspace = true
 repository.workspace = true
 description = "Replays recorded conversations through acton-engram and simpler memories"
 publish = false
