@@ -64,7 +64,7 @@ None of the model runs had a written plan of the kind rule 1 asks for. The desig
 | [Embedding models for recall](embedding_models/README.md) | 2026-12-28 | Harrier 0.6B, EmbeddingGemma 2, Qwen3-Embedding 0.6B and 4B | Which small local model finds the needed messages best? | not part of these notes; no plan was committed before the first run, and its README lists what was decided before and after seeing results |
 | [What the model fills in](2026-12-31-filling-in/result.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the main point survive when half is forgotten, and can filled-in words be recognized? | not part of these notes |
 | [Details without their commonest words](2026-12-31-shorter-details/tuning.md) | 2026-12-31 | Gemma 4 26B-A4B | Do shorter details give more right answers for the same tokens? | not part of these notes; tuning conversations only |
-| [Inside a live loop](2026-12-31-emergent-loop/plan.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the memory do as well in a loop on Emergent as in our scripts? | Planned |
+| [Inside a live loop](2026-12-31-emergent-loop/result.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the memory do as well in a loop on Emergent as in our scripts? | not part of these notes |
 | [Conversations never used before](2026-12-31-new-people/plan.md) | 2026-12-31 | Gemma 4 26B-A4B | Does the lead hold on new conversations between real people, against a stronger rival? | Planned |
 
 The programs that [missed chances](2026-12-28-missed-chances/result.md) and [real reuse](2026-12-28-real-reuse/result.md) ran, `missed-chances` and `replay` in `crates/engram-sim`, were removed when the memory was rebuilt around associations. To repeat either, check out the commit that its result names, or `8c24813`, the last one with both.
