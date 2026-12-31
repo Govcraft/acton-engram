@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "2026-12-29-answers")]
 
 from data import drawn, load  # noqa: E402
+from guard import Made, Spoiled  # noqa: E402
 
 SIZE = 250
 QUESTIONS = 400
@@ -71,9 +72,8 @@ def batches(data, part, work, out, together=False):
     chosen, items, group_of = drawn(conversations, QUESTIONS), {}, {}
     filled = work / f"filled-{part}.jsonl"  # a later test has no such part
     rows = [json.loads(line) for line in filled.read_text().splitlines()] if filled.exists() else []
-    for path in sorted((work / part).glob("*.jsonl")):
-        rows += [row for row in map(json.loads, path.read_text().splitlines())
-                 if together or (row["conversation"], row["question"]) in chosen]
+    for some in Made(work, part).answers().values():
+        rows += [row for row in some if together or (row["conversation"], row["question"]) in chosen]
     for row in rows:
         question = conversations[row["conversation"]]["questions"][row["question"]]
         if row["answer"] and not question["unanswerable"] and not refused(row["answer"]):
@@ -111,6 +111,8 @@ def judge(path):
         with tempfile.TemporaryDirectory() as empty:
             done = subprocess.run(command, input=lines, capture_output=True, text=True, cwd=empty, check=True)
         reply = json.loads(done.stdout)
+        if model not in reply["modelUsage"]:
+            raise Spoiled(f"{path.stem} was read by {sorted(reply['modelUsage'])}, not by {model}")
         found = verdicts_of(reply["result"], names)
         with (path.parent / "log.txt").open("a") as log:
             log.write(json.dumps({"batch": path.stem, "attempt": attempt, "fits": bool(found),
@@ -126,8 +128,10 @@ def collect(folder, out):
     for path in sorted(folder.glob("*.jsonl")):
         names = [json.loads(line)["id"] for line in path.read_text().splitlines()]
         said = [line.split() for line in path.with_suffix(".txt").read_text().splitlines() if line.strip()]
-        assert [name for name, _ in said] == names, f"{path.stem}: other ids than in the batch"
-        assert all(verdict in VERDICTS for _, verdict in said), f"{path.stem}: an unknown verdict"
+        if [name for name, _ in said] != names:
+            raise Spoiled(f"{path.stem}: other ids than in the batch")
+        if not all(verdict in VERDICTS for _, verdict in said):
+            raise Spoiled(f"{path.stem}: an unknown verdict")
         {"again": again, "other": other}.get(path.stem, found).update(map(tuple, said))
     out.write_text(json.dumps({"verdicts": found, "again": again, "other": other}, indent=0) + "\n")
     print(f"{len(found)} verdicts, and the same one for {sum(found[name] == said for name, said in again.items())} of {len(again)} again")
