@@ -1,6 +1,6 @@
 use std::fs;
 
-use acton_engram::{Activity, Now, Time, TokenCount};
+use acton_engram::{Activity, Now, RandomBytes, Time, TokenCount};
 use acton_reactive::prelude::*;
 use acton_test::prelude::acton_test;
 use engram_actor::{Advance, AwakeTrace, Forget, Form, Settle, Wake, replay};
@@ -50,7 +50,8 @@ async fn callers_that_all_send_at_once_leave_a_journal_that_replays() -> TestRes
     let budget = TokenCount::new(10_000);
     let memory = replay(place.path())?;
     let total = (0..8).map(f64::from).sum::<f64>() / 8.0 * 12.0;
-    let now = Now::new(Time::from_unix_millis(START)?, Activity::new(total)?);
+    // The clock stands still, and each of 96 engrams takes the next millisecond.
+    let now = Now::new(Time::from_unix_millis(START + 95)?, Activity::new(total)?);
     let expected = memory.wake(now, &cue(1.0, 0.0)?, budget)?;
     let awake = tell(
         &actor,
@@ -98,4 +99,18 @@ async fn memories_side_by_side_are_the_same_as_each_alone() -> TestResult {
         }
     }
     Ok(())
+}
+
+#[acton_test]
+async fn engrams_of_the_same_millisecond_stay_in_the_order_they_formed() -> TestResult {
+    let place = Place::new(settings(8)?)?;
+    let mut app = ActonApp::launch_async().await;
+    let actor = place.start(&mut app).await;
+    let mut ids = Vec::new();
+    for byte in [3, 2, 1] {
+        place.bytes.choose(RandomBytes::new([byte; 10]));
+        ids.push(tell(&actor, Form::new(dinner()?)?).await?.id);
+    }
+    assert!(ids.is_sorted(), "{ids:?}");
+    Ok(app.shutdown_all().await?)
 }

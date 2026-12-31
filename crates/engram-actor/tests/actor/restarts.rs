@@ -194,6 +194,7 @@ async fn clock_that_goes_back_does_not_stop_the_memory() -> TestResult {
     let awake = tell(&actor, booking()?).await?;
     let second = awake.engrams.iter().find(|engram| engram.id == formed.id);
     let formed_at = second.map(|engram| engram.formed_at.as_unix_millis());
-    assert_eq!(formed_at, Some(START + 60_000));
+    // Later than the first, so that the two stay in order.
+    assert_eq!(formed_at, Some(START + 60_001));
     Ok(app.shutdown_all().await?)
 }

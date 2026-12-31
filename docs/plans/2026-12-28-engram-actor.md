@@ -25,7 +25,7 @@ One actor owns one memory. Separate memories share nothing, so any number of the
 2. **Written before done.** A call is in the journal before it reaches the memory. A call that changes the memory is also flushed to the disk before the caller gets an answer. A waking changes nothing, so it is written without waiting for the disk.
 3. **One path.** Live calls and replayed calls go through the same function.
 4. **Replay is checked.** Each entry carries a fingerprint of every result before it. If a new version of `acton-engram` would remember something else from the same inputs, opening the journal fails and names the line. It never continues with a different memory.
-5. **The clock never goes back.** Computers correct their clocks. A reading earlier than the last one is replaced by the last one.
+5. **The clock never goes back.** Computers correct their clocks. A reading earlier than the last one is replaced by the last one. A new engram is at least a millisecond later than the one before (added on 2026-12-31). Otherwise two of the same millisecond would be in the order of their random bytes, and an answer could come before its question.
 6. **The actor keeps the total of activity.** Several agents can share a memory, and none of them knows the total. Each says how much more has happened, once, with `Advance`.
 7. **Settings are fixed when the memory is made.** They are in the first line of the journal. Opening it with other settings is an error, because the same inputs would then mean something else.
 
