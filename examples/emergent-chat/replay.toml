@@ -1,0 +1,138 @@
+# Lives through a recorded chat again, one turn at a time, with an empty memory,
+# and compares what comes back in each turn. See README.md.
+#
+#   turns.listed -> chat.said -> memory.recalled -> chat.answered (from the recording)
+#                      ^                                 |
+#                      '-------- memory.learned <--------'
+[engine]
+name = "engram-replay"
+socket_path = "auto"
+api_port = 0
+enforce_declarations = "strict"
+
+[event_store]
+sqlite_path = "./replay/events.db"
+json_log = false
+retention_days = 0
+
+[[sources]]
+name = "read-recording"
+path = "~/.local/share/emergent/primitives/bin/exec-source"
+args = ["--shell", "bash", "--command", '''
+  set -o pipefail
+  sqlite3 -readonly "${RECORDING:-log/events.db}" < turns.sql \
+    | jq -c 'if env.ASK_AGAIN then map(del(.answer)) else . end'
+''']
+publishes = ["turns.listed", "turns.unread", "turns.read"]
+
+# Each turn changes the memory for the next, so the next one waits. The replay ends
+# if a turn doesn't, because everything after a gap would be wrong.
+[[handlers]]
+name = "next-turn"
+path = "~/.local/share/emergent/primitives/bin/stream-runner"
+unwrap_stdout = true
+args = ["--load-topic", "turns.listed", "--publish-as", "chat.said",
+        "--ack-topic", "memory.learned", "--end-topic", "replay.finished",
+        "--rejected-topic", "turns.rejected", "--timed-out-topic", "turn.stuck",
+        "--ack-key", "turn", "--ack-timeout-ms", "300000", "--on-timeout", "end"]
+subscribes = ["turns.listed", "memory.learned"]
+publishes = ["chat.said", "replay.finished", "turns.rejected", "turn.stuck"]
+
+# An empty memory, that lives through the same turns.
+[[handlers]]
+name = "memory"
+path = "./target/release/engram-memory"
+args = ["--folder", "./replay/memory", "--new", "--embeddings", "http://127.0.0.1:8199"]
+subscribes = ["chat.said", "chat.answered", "chat.unanswered"]
+publishes = ["memory.recalled", "memory.learned", "memory.failed"]
+
+[[handlers]]
+name = "compare"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "memory.recalled", "--", "jq", "-c", '''
+  {turn, text, same: (.remembered == .recorded), before: .recorded, now: .remembered}
+''']
+subscribes = ["memory.recalled"]
+publishes = ["replay.compared", "step.failed"]
+
+# Exactly one of the next three takes each turn. The first two repeat the recording,
+# so no model is needed.
+[[handlers]]
+name = "recorded-answer"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "memory.recalled", "--", "jq", "-c", '''
+  select(.answer) | {chat, turn, at, text: .answer}
+''']
+subscribes = ["memory.recalled"]
+publishes = ["chat.answered", "step.failed"]
+
+[[handlers]]
+name = "recorded-silence"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "memory.recalled", "--", "jq", "-c", '''
+  select(has("answer") and .answer == null) | {chat, turn, at, reason: "as recorded"}
+''']
+subscribes = ["memory.recalled"]
+publishes = ["chat.unanswered", "step.failed"]
+
+# With ASK_AGAIN=1 the model answers again. This is as in chat.toml.
+[[handlers]]
+name = "ask"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "memory.recalled", "--", "jq", "-c", '''
+  select(has("answer") | not)
+  | {messages: (
+     [{role: "system", content: (
+        "You are a helpful assistant who remembers earlier chats. Today is "
+        + (.at / 1000 | floor | strftime("%-d %B %Y")) + "."
+        + if .remembered == "" then "" else
+          "\n\nThis is what you still remember of earlier chats. \"…\" is where you forgot something. If you need a detail that is missing, say what you remember.\n\n"
+          + .remembered end)}]
+     + .history + [{role: "user", content: .text}]),
+   sampling: {temperature: 0},
+   context: {chat, turn, at}}
+''']
+subscribes = ["memory.recalled"]
+publishes = ["model.requested", "step.failed"]
+
+[[handlers]]
+name = "model"
+path = "~/.local/share/emergent/primitives/bin/llm-handler"
+args = ["-s", "model.requested", "--provider", "openai-compatible",
+        "--base-url", "http://127.0.0.1:8080/v1", "--model", "local",
+        "--max-tokens", "300"]
+subscribes = ["model.requested"]
+publishes = ["model.replied", "model.failed"]
+
+# These two read the same reply. Exactly one has something to say.
+[[handlers]]
+name = "answer"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "model.replied", "--", "jq", "-c", '''
+  select(.text | test("\\S")) | .context + {text}
+''']
+subscribes = ["model.replied"]
+publishes = ["chat.answered", "step.failed"]
+
+[[handlers]]
+name = "no-answer"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "model.replied", "-s", "model.failed", "--", "jq", "-c", '''
+  select(.error or (.text | test("\\S") | not))
+  | .context + {reason: (.error.message // "the model said nothing")}
+''']
+subscribes = ["model.replied", "model.failed"]
+publishes = ["chat.unanswered", "step.failed"]
+
+[[sinks]]
+name = "report"
+path = "~/.local/share/emergent/primitives/bin/exec-sink"
+args = ["-s", "replay.compared", "-s", "replay.finished", "-s", "turns.unread",
+        "-s", "turns.rejected", "-s", "turn.stuck", "-s", "memory.failed",
+        "-s", "step.failed", "-s", "system.error.*", "--", "jq", "-r", '''
+  if env.EMERGENT_MESSAGE_TYPE == "replay.compared"
+  then (if .same then "same       " else "different  " end) + .text
+  else env.EMERGENT_MESSAGE_TYPE + " " + tojson end
+''']
+subscribes = ["replay.compared", "replay.finished", "turns.unread", "turns.rejected",
+              "turn.stuck", "memory.failed", "step.failed", "system.error.*"]

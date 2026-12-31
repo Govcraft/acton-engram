@@ -1,0 +1,100 @@
+# A chat that remembers. Every step is an event, so a chat can be replayed with
+# replay.toml. See README.md.
+#
+#   chat.said -> memory.recalled -> model.requested -> model.replied -> chat.answered
+#       ^            (memory)                                               |
+#       |                                                                   v
+#    next turn <----------------- memory.learned <----------------------- memory
+[engine]
+name = "engram-chat"
+socket_path = "auto"
+api_port = 0
+enforce_declarations = "strict"
+
+# The replay reads this. It keeps all that was said, also what the memory forgot.
+[event_store]
+sqlite_path = "./log/events.db"
+json_log = false
+retention_days = 0
+
+[[sources]]
+name = "listen"
+path = "~/.local/share/emergent/primitives/bin/http-source"
+args = ["--host", "127.0.0.1", "--port", "8787", "--path", "/say"]
+publishes = ["chat.received"]
+
+# The only step that reads a clock. The memory and the model get their time from
+# this event, which is why a replay can repeat them.
+[[handlers]]
+name = "open-turn"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "chat.received", "--", "jq", "-c", '''
+  .body | select((.text | type) == "string" and (.text | test("\\S")))
+  | {chat: (.chat // "chat" | tostring), turn: env.EMERGENT_MESSAGE_ID,
+     at: (now * 1000 | floor), text}
+''']
+subscribes = ["chat.received"]
+publishes = ["chat.said", "step.failed"]
+
+# The one owner of the memory. See src/chat.rs.
+[[handlers]]
+name = "memory"
+path = "./target/release/engram-memory"
+args = ["--folder", "./memory", "--embeddings", "http://127.0.0.1:8199"]
+subscribes = ["chat.said", "chat.answered", "chat.unanswered"]
+publishes = ["memory.recalled", "memory.learned", "memory.failed"]
+
+# What is remembered goes into the system prompt. As a message it would stay in
+# the chat, and cost its tokens again every turn.
+[[handlers]]
+name = "ask"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "memory.recalled", "--", "jq", "-c", '''
+  {messages: (
+     [{role: "system", content: (
+        "You are a helpful assistant who remembers earlier chats. Today is "
+        + (.at / 1000 | floor | strftime("%-d %B %Y")) + "."
+        + if .remembered == "" then "" else
+          "\n\nThis is what you still remember of earlier chats. \"…\" is where you forgot something. If you need a detail that is missing, say what you remember.\n\n"
+          + .remembered end)}]
+     + .history + [{role: "user", content: .text}]),
+   sampling: {temperature: 0},
+   context: {chat, turn, at}}
+''']
+subscribes = ["memory.recalled"]
+publishes = ["model.requested", "step.failed"]
+
+[[handlers]]
+name = "model"
+path = "~/.local/share/emergent/primitives/bin/llm-handler"
+args = ["-s", "model.requested", "--provider", "openai-compatible",
+        "--base-url", "http://127.0.0.1:8080/v1", "--model", "local",
+        "--max-tokens", "300"]
+subscribes = ["model.requested"]
+publishes = ["model.replied", "model.failed"]
+
+# These two read the same reply. Exactly one has something to say.
+[[handlers]]
+name = "answer"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "model.replied", "--", "jq", "-c", '''
+  select(.text | test("\\S")) | .context + {text}
+''']
+subscribes = ["model.replied"]
+publishes = ["chat.answered", "step.failed"]
+
+[[handlers]]
+name = "no-answer"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "model.replied", "-s", "model.failed", "--", "jq", "-c", '''
+  select(.error or (.text | test("\\S") | not))
+  | .context + {reason: (.error.message // "the model said nothing")}
+''']
+subscribes = ["model.replied", "model.failed"]
+publishes = ["chat.unanswered", "step.failed"]
+
+[[sinks]]
+name = "show"
+path = "~/.local/share/emergent/primitives/bin/sse-sink"
+args = ["--port", "8788"]
+subscribes = ["chat.answered", "chat.unanswered", "memory.failed", "step.failed", "system.error.*"]
