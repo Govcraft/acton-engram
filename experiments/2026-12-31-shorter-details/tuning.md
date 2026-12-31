@@ -1,5 +1,7 @@
 # Tuning part: no clear gain for the crate, and a real rival for it
 
+**Corrected on 2026-12-31: the rows and figures for 5% and 2% are void.** `answers.py` cut file names at their last dot, so the versions at 10%, 5% and 2% shared the files of the one at 10%. The rows for all words, for 10% and for needed messages in full are right. So "more than 5%" below shows nothing, and neither does the choice of it for the next test. In [the plan](plan.md), the counts made beforehand for 5% and 2% came from the same code and are in doubt too. The run is being repeated with the names fixed.
+
 **2026-12-31.** By [the plan](plan.md), at commit `b52f92d`. Three conversations that many runs have used, 385 questions, half of all tokens forgotten, judged by Sonnet 5.6. With three conversations no test can be significant, so everything here is a hint.
 
 Right answers and main point kept, as the mean of 120 and 300 tokens:
