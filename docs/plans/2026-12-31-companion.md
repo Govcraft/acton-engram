@@ -31,8 +31,9 @@ in three calls:
    If a crash comes between the two, the listener misses one message, which only
    makes a few words look slightly rarer.
 
-## Later
+## With acton-ai
 
-An example with acton-ai, whose `EmbeddingProvider` fits `Senses`. acton-ai is
-public and this repository isn't yet, so a feature inside acton-ai can't depend
-on Engram for now. This repository can depend on acton-ai.
+[An example chat](../../examples/acton-ai-chat) shows it. acton-ai is public and
+this repository isn't yet, so a feature inside acton-ai can't depend on Engram for
+now. The example depends on acton-ai instead. It is outside the workspace, because
+acton-ai brings several hundred crates that the memory doesn't need.

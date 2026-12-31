@@ -1,0 +1,21 @@
+# Outside the workspace, because acton-ai brings many crates of its own.
+[workspace]
+
+[package]
+name = "acton-ai-chat"
+version = "0.1.0"
+edition = "2024"
+description = "A chat on acton-ai that remembers earlier chats with Engram"
+publish = false
+
+[dependencies]
+acton-ai = "0.44.2"
+acton-engram = { path = "../../crates/acton-engram" }
+acton-reactive = "12.0.1"
+chrono = "0.4"
+engram-actor = { path = "../../crates/engram-actor" }
+engram-companion = { path = "../../crates/engram-companion" }
+engram-conversation = { path = "../../crates/engram-conversation" }
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-std", "io-util", "macros", "rt-multi-thread"] }
