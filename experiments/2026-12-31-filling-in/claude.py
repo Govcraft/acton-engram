@@ -7,7 +7,7 @@ usage: python claude.py batches <data file or folder> <part> <work folder> <new 
 `batches` writes every different answer of the test once, in a random order, and a
 second and a third reading of some of them, for the same and for another model. With
 `together`, all answers to one question are in the same batch, next to each other, and
-as many questions are taken from each conversation (added after this experiment). `judge`
+every question that was asked is judged (added after this experiment). `judge`
 gives each batch without verdicts to a new call of Claude Code, which knows nothing but
 judging.md, and logs the model that answered. Without a call that fits, it can be started
 again. `collect` joins the verdicts, which are in files named
@@ -27,7 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "2026-12-29-answers")]
 
-from data import drawn, drawn_evenly, load  # noqa: E402
+from data import drawn, load  # noqa: E402
 
 SIZE = 250
 QUESTIONS = 400
@@ -68,12 +68,12 @@ def joined(names, group_of):
 
 def batches(data, part, work, out, together=False):
     conversations = load(data, part)
-    chosen, items, group_of = (drawn_evenly if together else drawn)(conversations, QUESTIONS), {}, {}
+    chosen, items, group_of = drawn(conversations, QUESTIONS), {}, {}
     filled = work / f"filled-{part}.jsonl"  # a later test has no such part
     rows = [json.loads(line) for line in filled.read_text().splitlines()] if filled.exists() else []
     for path in sorted((work / part).glob("*.jsonl")):
         rows += [row for row in map(json.loads, path.read_text().splitlines())
-                 if (row["conversation"], row["question"]) in chosen]
+                 if together or (row["conversation"], row["question"]) in chosen]
     for row in rows:
         question = conversations[row["conversation"]]["questions"][row["question"]]
         if row["answer"] and not question["unanswerable"] and not refused(row["answer"]):

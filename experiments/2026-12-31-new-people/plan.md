@@ -66,6 +66,15 @@ Sonnet reads 250 answers twice and Opus 5.6 reads the same 250. Cohen's kappa is
 - **Who sent a picture.** 36 of 314 pictures that could be traced are at a message of the other person. So the text says "an image was shared", without a name.
 - **Dates.** Each message has a time of its own, and many sessions run past midnight. So the day shown is the message's, and not its session's.
 
+## What went wrong, and what is repeated
+
+**2026-12-31, after the scores of the first run had been seen.** It ran at commit `b96fd6e`. Afterwards we found that `answers.py` cut file names at their last dot. "Plain pieces, shorter" and "whole messages, shorter" have a dot in their names and shared one file, that of whole messages. So plain pieces showed the wrong places, and all their scores are void. We checked that the other versions used the right files.
+
+- **The main comparison isn't touched, and it isn't repeated.** Its scores, from the first run and the first verdicts, are the result.
+- **Plain pieces are answered again** with the names fixed, at the same five limits. The other versions have to give the same answers as before, which we check.
+- **All answers are judged a second time**, together with the new ones, because all answers to a question belong in one batch. The comparison with plain pieces uses this second round. For the main comparison it only shows how much the judge moves it.
+- **An exploration of why** follows, without a claim: how long the messages are, and how much of what was needed was shown ([`shown.py`](shown.py)).
+
 ## Run once
 
 The test runs once, at a commit that is on `main`, with [`run.sh`](run.sh). The result reports the commit, models and checksums, seeds, settings, the scores of each answer without its text, and every change of this plan with its date.

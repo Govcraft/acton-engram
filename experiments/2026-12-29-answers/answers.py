@@ -63,6 +63,12 @@ CAREFUL = f"Don't guess. If the memory doesn't say, reply exactly: {UNKNOWN}"
 FILL = """You have forgotten parts of the conversation. Where the memory doesn't say, fill in what is most likely, as people do when they are pressed for a detail. Always give a specific answer, as exact as the question asks for. Never say that you don't know, that something is missing or that you are guessing."""
 
 
+def beside(path, end):
+    """The file with this ending. `with_suffix` would cut a name such as "common0.05-whole" at its dot,
+    and versions would overwrite each other's files. That happened until 2026-12-31."""
+    return path.with_name(path.name + end)
+
+
 class Words:
     """How many texts had each word, so far."""
 
@@ -260,10 +266,10 @@ def record(conversations, unit, work, name, vectors, model, rarity, power=None):
     words = first.keywords(stems, rarity)
     joined = np.hstack([vectors(texts) * math.sqrt(1 - KEYWORDS), words * math.sqrt(KEYWORDS)])
     path = work / f"{name}-{unit}"
-    joined.astype("<f4").tofile(path.with_suffix(".vectors"))
-    path.with_suffix(".events").write_text("\n".join([f"D {joined.shape[1]}", *lines]) + "\n")
+    joined.astype("<f4").tofile(beside(path, ".vectors"))
+    beside(path, ".events").write_text("\n".join([f"D {joined.shape[1]}", *lines]) + "\n")
     numbers = {}
-    path.with_suffix(".terms").write_text("".join(
+    beside(path, ".terms").write_text("".join(
         " ".join(str(numbers.setdefault(s, len(numbers))) for s in stem) + "\n" for stem in stems))
     return path
 
@@ -280,7 +286,7 @@ def used(one, places, question, answer, rarity):
 
 def play(conversations, path, settings, budget, program, model, rarity, out):
     command = [program, "--ask", "--budget", str(budget), "--version-of", f"version {settings}", "--recording"]
-    command += [str(path.with_suffix(end)) for end in (".events", ".vectors", ".terms")]
+    command += [str(beside(path, end)) for end in (".events", ".vectors", ".terms")]
     rows = []
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
         def say(text):
