@@ -66,6 +66,21 @@ None of the model runs had a written plan of the kind rule 1 asks for. The desig
 
 The programs that [missed chances](2026-12-28-missed-chances/result.md) and [real reuse](2026-12-28-real-reuse/result.md) ran, `missed-chances` and `replay` in `crates/engram-sim`, were removed when the memory was rebuilt around associations. To repeat either, check out the commit that its result names, or `8c24813`, the last one with both.
 
+## Data sets
+
+The repository holds numbers that we computed from these data sets, such as scores and ranks. It holds no conversation, question or passage from them. The scripts download the originals.
+
+| Data set | License | Used for |
+|---|---|---|
+| [SQuAD 2.0](https://rajpurkar.github.io/SQuAD-explorer/) | CC BY-SA 4.0 | Removing words from a passage |
+| [LoCoMo](https://github.com/snap-research/locomo) | CC BY-NC 4.0, no commercial use | Recall and answers |
+| [LoCoMo-Plus](https://github.com/xjtuleeyf/Locomo-Plus) | None stated | Hints that aren't alike |
+| [LongMemEval](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned) | MIT | Recall and answers |
+| [BEAM](https://huggingface.co/datasets/Mohammadta/BEAM) | CC BY-SA 4.0 | Answers after forgetting |
+| [WildChat](https://huggingface.co/datasets/allenai/WildChat-1M), 1M and 4.8M | ODC-BY | When real details are needed again |
+
+Whoever runs an experiment has to follow the license of the data it downloads.
+
 ## Checking the figures
 
 The raw files are not in git (see [where the raw results live](raw-results.md)). With a copy of them in `results/` and `data/`:
