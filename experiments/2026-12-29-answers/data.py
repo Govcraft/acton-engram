@@ -51,6 +51,16 @@ def drawn(conversations, count):
     return set(random.Random(0).sample(every, min(count, len(every))))
 
 
+def drawn_evenly(conversations, count):
+    """That many questions with an answer and named messages, as many from each conversation, or all it has."""
+    each, found = count // len(conversations), set()
+    for number, one in enumerate(conversations):
+        every = [(number, place) for place, question in enumerate(one["questions"])
+                 if not question["unanswerable"] and question["needs"]]
+        found.update(random.Random(number).sample(every, min(each, len(every))))
+    return found
+
+
 def day_of(when):
     """The day of a date and time, in fewer tokens: "1:56 pm on 8 May, 2023" is "8 May 2023"."""
     if re.fullmatch(r"[A-Z][a-z]+-\d+-\d+", when):  # March-15-2024

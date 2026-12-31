@@ -13,9 +13,10 @@ ANSWERS_VERSIONS can name another file of versions, for a later experiment. In i
 `keep` is the percentage of the stored tokens that a version still has when it is asked.
 With `fill` in it, the model may fill in what it has forgotten, and the probability of
 every token that it writes is kept. With `questions`, only that many are asked, drawn
-from those that have an answer. With `common` in a version, its details are stored without
-the words that more than this share of the pieces so far had. How much it can hold stays the
-same number of tokens, so it can hold more details.
+from those that have an answer, and with `evenly` as many from each conversation. With
+`common` in a version, its details are stored without the words that more than this share
+of the pieces so far had. How much it can hold stays the same number of tokens, so it can
+hold more details.
 The answering server has to be running already, with the answering model. Answers
 are kept, so it can be stopped and started again. LoCoMo's licence forbids
 commercial use, so the work folder must stay out of the repository.
@@ -40,7 +41,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "2026-12-28-associations")]
 import associations as first  # noqa: E402
-from data import day_of, drawn, load  # noqa: E402
+from data import day_of, drawn, drawn_evenly, load  # noqa: E402
 from pieces import pieces  # noqa: E402
 from shorter import Shorter  # noqa: E402
 
@@ -360,7 +361,7 @@ def main():
         for one in chosen:
             one["turns"] = [(name, day_of(when), *rest) for name, when, *rest in one["turns"]]
     if "questions" in file:
-        some = drawn(chosen, file["questions"])
+        some = (drawn_evenly if file.get("evenly") else drawn)(chosen, file["questions"])
         for number, one in enumerate(chosen):
             for place, question in enumerate(one["questions"]):
                 question["left out"] = (number, place) not in some
