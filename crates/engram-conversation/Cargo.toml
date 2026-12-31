@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Turns what people say into engrams, and what woke back into text"
+readme = "README.md"
+keywords = ["memory", "agent", "llm", "engram", "conversation"]
+categories = ["text-processing"]
 publish = false
 
 [dependencies]

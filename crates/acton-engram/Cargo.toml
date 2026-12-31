@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Engrams for AI agents: associations that stay dormant until triggered, and fade with disuse"
+readme = "README.md"
+keywords = ["memory", "agent", "llm", "engram", "no_std"]
+categories = ["no-std", "data-structures"]
 publish = false
 
 [dependencies]
