@@ -1,6 +1,6 @@
 # Security
 
-Please report a security problem in private, through [Report a vulnerability](https://github.com/Govcraft/engram/security/advisories/new), and not in an issue.
+Please report a security problem in private, through [Report a vulnerability](https://github.com/Govcraft/acton-engram/security/advisories/new), and not in an issue.
 
 Engram is early research, and only the newest commit on `main` gets fixes.
 

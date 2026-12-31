@@ -56,7 +56,7 @@ The crate has no clock, randomness, files or network. The caller passes in the t
 Add it from this repository:
 
 ```bash
-cargo add --git https://github.com/Govcraft/engram engram-companion
+cargo add --git https://github.com/Govcraft/acton-engram engram-companion
 ```
 
 An agent talks to [`engram-companion`](crates/engram-companion). It has three calls: `recall` before the model answers, `learn` from the answer, and `hear` for each message. You bring an embedding model and a tokenizer. It connects the two crates below. [The plan](docs/plans/2026-12-31-companion.md) has the decisions.

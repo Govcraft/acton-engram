@@ -30,7 +30,7 @@ Each has 1,500 messages on 30 topics. Six messages in ten are questions, and a q
 | Even | Every piece is equally likely, so nothing about a piece predicts its use |
 | Critical | Like changing, but 3 in 100 are critical: highest viscosity, rarely needed, on topics that keep coming up without needing them |
 
-The code is in [`crates/engram-sim/src/need`](https://github.com/Govcraft/engram/tree/8c24813/crates/engram-sim/src/need), at a commit from before it was removed.
+The code is in [`crates/engram-sim/src/need`](https://github.com/Govcraft/acton-engram/tree/8c24813/crates/engram-sim/src/need), at a commit from before it was removed.
 
 ## Measure
 
