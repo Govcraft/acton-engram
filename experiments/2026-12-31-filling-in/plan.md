@@ -66,7 +66,7 @@ Every answer that isn't right also gets a verdict on its **main point**: kept or
 - Each batch goes to a new agent that has read only the instructions in [`judging.md`](judging.md) and hasn't seen this project's results.
 - Every verdict is saved, so the scores can be computed again without a judge.
 - **Qwen judges the same answers as a second reader**, Sonnet judges 250 of them twice, in another order, and Opus 5.6 judges the same 250. Cohen's kappa is reported for all three. The scores use Sonnet's first verdicts only. No person has judged. If the main measure comes out differently with Qwen's verdicts, we say so next to it.
-- **A cut, decided before the run:** all of part 1, and for part 2 the same 400 questions in every version, drawn with a fixed seed out of the 1,155 that have an answer. That is at most 10,100 answers, and about 7,000 different ones by our guess. The careful prompt is judged by Qwen only.
+- **A cut, decided before the run:** all of part 1, and for part 2 the same 400 questions in every version, drawn with a fixed seed out of the 1,155 that have an answer. With the two references, all evidence and no memory at all, that is at most 10,924 answers, and about 7,000 different ones by our guess. The careful prompt is judged by Qwen only.
 
 Claude Opus 5.6 also wrote the crate, the scripts and this plan. Another Claude model as the judge helps a little against that, and hiding the version helps more.
 
@@ -85,7 +85,18 @@ LoCoMo. The first three conversations are for trying things out. Then the prompt
 
 As in the earlier tests: Gemma 4 26B-A4B answers, without sampling. Judges are described above; Qwen is Qwen4 35B-A3B. Checksums and versions go into the result.
 
+## What the tuning part changed
+
+**2026-12-31, after the first 784 answers of part 1, tuning conversations only.** We had seen the answers and how often the model refused, and no probabilities or scores.
+
+- **The prompt now presses for an exact answer.** The first one said "always give an answer", and about half of 30 answers that we read only got vaguer: "a colleague" where a name was lost. That is honest, but it isn't filling in. The question is what the model says when it is pressed for the detail.
+- **Refusals in other words are noticed.** The model wrote "The memory does not say." and the script only knew "doesn't". Refusals aren't scored for probability, and count as main point lost.
+- **Part 2 asks only the 400 questions** that are judged, in place of all 1,489. The computer needs hours for the rest, and nobody would have judged them. The crate learns from use between questions, so it learns from fewer now.
+- The tuning part of part 2 uses 300 tokens only ([`versions-tuning.json`](versions-tuning.json)). It is there to find mistakes.
+
 ## Known limits
+
+- A vague answer can't be noticed by its probability, because its words are likely. How often that happens is reported as the share of answers that are incomplete.
 
 - Taking single words out leaves odd sentences, which can tell the model that something is missing.
 - Longer answers have a less likely least word, whether remembered or not.

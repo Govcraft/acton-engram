@@ -12,7 +12,8 @@ Embeds the texts once, then plays every version of versions.json at every budget
 ANSWERS_VERSIONS can name another file of versions, for a later experiment. In it,
 `keep` is the percentage of the stored tokens that a version still has when it is asked.
 With `fill` in it, the model may fill in what it has forgotten, and the probability of
-every token that it writes is kept.
+every token that it writes is kept. With `questions`, only that many are asked, drawn
+from those that have an answer.
 The answering server has to be running already, with the answering model. Answers
 are kept, so it can be stopped and started again. LoCoMo's licence forbids
 commercial use, so the work folder must stay out of the repository.
@@ -37,7 +38,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "2026-12-28-associations")]
 import associations as first  # noqa: E402
-from data import day_of, load  # noqa: E402
+from data import day_of, drawn, load  # noqa: E402
 from pieces import pieces  # noqa: E402
 
 HARRIER = next(one for one in first.models.MODELS if one.name == "harrier-0.6b")
@@ -55,7 +56,7 @@ Answer the question from this memory alone, in as few words as you can. The date
 
 Question: {{question}}"""
 CAREFUL = f"Don't guess. If the memory doesn't say, reply exactly: {UNKNOWN}"
-FILL = """You have forgotten parts of the conversation. Where the memory doesn't say, fill in what is most likely, as people do when they remember. Always give an answer, and don't say that you are guessing."""
+FILL = """You have forgotten parts of the conversation. Where the memory doesn't say, fill in what is most likely, as people do when they are pressed for a detail. Always give a specific answer, as exact as the question asks for. Never say that you don't know, that something is missing or that you are guessing."""
 
 
 class Words:
@@ -76,7 +77,9 @@ class Words:
 class Conversation:
     def __init__(self, one, unit):
         """`unit` is "whole" or "pieces". A place is a stored text's number."""
-        self.people, self.questions = one["people"], one["questions"]
+        self.people = one["people"]
+        # With their numbers, because some can be left out.
+        self.questions = [(place, one) for place, one in enumerate(one["questions"]) if not one.get("left out")]
         self.messages, self.stored, self.where = [], [], {}
         for name, when, speaker, said in one["turns"]:
             self.where[name] = len(self.messages)
@@ -238,7 +241,7 @@ def record(conversations, unit, work, name, vectors, model, rarity, power=None):
                 lines[-1] += f" {viscosities[place]:.9g}"
                 told += tokens
         prompt = HARRIER.query_prompts["memory"]
-        lines += [f"M {told} 0 {row(prompt + question['text'])}" for question in one.questions]
+        lines += [f"M {told} 0 {row(prompt + question['text'])}" for _, question in one.questions]
     stems = first.stemmed([text.removeprefix(prompt) for text in texts])
     words = first.keywords(stems, rarity)
     joined = np.hstack([vectors(texts) * math.sqrt(1 - KEYWORDS), words * math.sqrt(KEYWORDS)])
@@ -274,7 +277,7 @@ def play(conversations, path, settings, budget, program, model, rarity, out):
             return sorted({int(place) for place in process.stdout.readline().split()[2:]})
 
         for number, one in enumerate(conversations):
-            for place, question in enumerate(one.questions):
+            for place, question in one.questions:
                 places, low, high, now = woke(), 0, budget, budget
                 while True:  # names and dates cost tokens too
                     if model.tokens(one.shown(set(places))) <= budget:
@@ -313,7 +316,7 @@ def ask(one, number, place, question, places, model):
 def fixed(conversations, choose, model, out):
     """A version without a memory: shows whatever `choose` picks."""
     rows = [ask(one, number, place, question, choose(one, question), model)
-            for number, one in enumerate(conversations) for place, question in enumerate(one.questions)]
+            for number, one in enumerate(conversations) for place, question in one.questions]
     out.write_text("".join(json.dumps(row) + "\n" for row in rows))
 
 
@@ -333,6 +336,11 @@ def main():
     if file.get("short_dates"):
         for one in chosen:
             one["turns"] = [(name, day_of(when), *rest) for name, when, *rest in one["turns"]]
+    if "questions" in file:
+        some = drawn(chosen, file["questions"])
+        for number, one in enumerate(chosen):
+            for place, question in enumerate(one["questions"]):
+                question["left out"] = (number, place) not in some
     model = Model(url, work / ("filled.jsonl" if file.get("fill") else "answers.jsonl"), file.get("fill", False))
     assert hashlib.sha256(harrier.read_bytes()).hexdigest() == HARRIER.sha256, "another model"
     known = first.models.Vectors(work / "harrier.npz")

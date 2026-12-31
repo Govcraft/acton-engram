@@ -11,11 +11,14 @@ LoCoMo's text in them, so keep them out of the repository.
 import hashlib
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "2026-12-29-answers")]
+
+from data import drawn, load  # noqa: E402
 
 SIZE = 250
 QUESTIONS = 400
@@ -26,26 +29,24 @@ def name_of(question, correct, answer):
     return hashlib.sha256(json.dumps([question, correct, answer]).encode()).hexdigest()[:12]
 
 
-def drawn(conversations):
-    """The questions of part 2 that are judged, as (conversation, question)."""
-    every = [(number, place) for number, one in enumerate(conversations)
-             for place, question in enumerate(one["questions"]) if not question["unanswerable"]]
-    return set(random.Random(0).sample(every, min(QUESTIONS, len(every))))
+def refused(answer):
+    """Whether it says that the memory doesn't say, in any of the ways that we saw in the tuning part."""
+    plain = answer.lower().replace("’", "'")
+    return bool(re.search(r"\b(memory|conversation|text) (doesn't|does not|didn't|did not) |"
+                          r"\bnot (mentioned|specified|stated|provided|given)\b|\bunspecified\b|"
+                          r"\bi (don't|do not|can't|cannot) (know|remember|recall)\b|^unknown\b", plain))
 
 
 def batches(data, part, work, out):
-    from data import load
-    from judge import says_unknown
-
     conversations = load(data, part)
-    chosen, items = drawn(conversations), {}
+    chosen, items = drawn(conversations, QUESTIONS), {}
     rows = [json.loads(line) for line in (work / f"filled-{part}.jsonl").read_text().splitlines()]
     for path in sorted((work / part).glob("*.jsonl")):
         rows += [row for row in map(json.loads, path.read_text().splitlines())
                  if (row["conversation"], row["question"]) in chosen]
     for row in rows:
         question = conversations[row["conversation"]]["questions"][row["question"]]
-        if row["answer"] and not question["unanswerable"] and not says_unknown(row["answer"]):
+        if row["answer"] and not question["unanswerable"] and not refused(row["answer"]):
             item = question["text"], question["answer"], row["answer"]
             items[name_of(*item)] = item
     out.mkdir(parents=True)

@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "2026-12-29-answers")]
 import answers as a  # noqa: E402
 import judge as j  # noqa: E402
-from claude import name_of  # noqa: E402
+from claude import name_of, refused  # noqa: E402
 
 AROUND = 2  # messages shown before and after each one that is needed
 CONDITIONS = ("kept", "words lost", "piece lost")
@@ -138,7 +138,7 @@ def score(conversations, part, work, url, name, claude=None):
         rows += [{**json.loads(line), "condition": path.stem} for line in path.read_text().splitlines()]
     asked = lambda row: conversations[row["conversation"]]["questions"][row["question"]]  # noqa: E731
     item = lambda row: (asked(row)["text"], asked(row)["answer"], row["answer"])  # noqa: E731
-    known = lambda row: not j.says_unknown(row["answer"]) and bool(row["answer"])  # noqa: E731
+    known = lambda row: not refused(row["answer"]) and bool(row["answer"])  # noqa: E731
     open_ones = {item(row) for row in rows if known(row) and not asked(row)["unanswerable"]}
     right = j.Judge(url, name, work / f"judged-{part}.jsonl").judge(open_ones)
     unsure = {one for one in open_ones if right[one] != "right"}
@@ -189,6 +189,7 @@ def write(name, rows, asked, item, known, judged):
 
 
 def check():
+    assert refused("The memory does not say.") and refused("The memory doesn’t say.") and not refused("A red hat")
     assert without("She wore a red hat, and Red shoes.", {("red",)}) == "She wore a hat, and shoes."
     assert [word for *_, word, _ in telling("A red hat", "Which hat?")] == ["red"]
     tokens = [["A", -0.1], [" red", -1.0], ["dish", -2.0], [" hat", -0.5], ["<end>", 0.0]]

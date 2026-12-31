@@ -8,6 +8,7 @@ import ast
 import collections
 import hashlib
 import json
+import random
 import re
 import sys
 from datetime import datetime
@@ -41,6 +42,13 @@ def load(path, part):
     if part == "longmemeval":
         return [longmemeval(one) for one in raw if one["question_type"] not in LEFT_OUT]
     return [locomo(one) for one in {"tuning": raw[:3], "test": raw[3:]}[part]]
+
+
+def drawn(conversations, count):
+    """That many of the questions that have an answer, as (conversation, question)."""
+    every = [(number, place) for number, one in enumerate(conversations)
+             for place, question in enumerate(one["questions"]) if not question["unanswerable"]]
+    return set(random.Random(0).sample(every, min(count, len(every))))
 
 
 def day_of(when):
