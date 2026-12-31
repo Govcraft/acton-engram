@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Engram or its experiments, please cite this repository."
+title: "Engram: memory for AI agents that forgets piece by piece"
+type: software
+authors:
+  - given-names: Roland
+    family-names: Rodriguez
+repository-code: "https://github.com/Govcraft/engram"
+abstract: >-
+  A memory for AI agents made of engrams: associations that stay dormant until
+  a cue wakes them, and that lose their details piece by piece unless they are
+  used. The repository holds the Rust crates, simulations that check them, and
+  the plan and results of every experiment.
+keywords:
+  - AI agents
+  - agent memory
+  - forgetting
+  - spreading activation
+  - large language models

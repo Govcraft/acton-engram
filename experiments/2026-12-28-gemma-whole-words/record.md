@@ -10,7 +10,7 @@ No plan was committed before the run. In conversation on 2026-12-28, the questio
 
 1. **Trial first.** A 20-passage trial (the first 20 passages of the corpus) ran at 12:29 to 12:34-06:00, and its results were seen before the full run.
 2. **Bare text replaced by a framing.** Scored as bare text, passages came out at about 9 nats per token on this chat-tuned model. Each passage was instead scored as the model's reply to "Write a paragraph from a Wikipedia article." (about 3.4 nats per token). The trial already used this framing.
-3. **Full run stopped.** Scoring of the full run started at 12:35-06:00 and was stopped at 13:36-06:00 with 686 of 1,000 passages scored, because Roland did not want to wait. No degraded passage of the full design was answered.
+3. **Full run stopped.** Scoring of the full run started at 12:35-06:00 and was stopped at 13:36-06:00 with 686 of 1,000 passages scored, because the owner did not want to wait. No degraded passage of the full design was answered.
 4. **Sample cut to 250 and two levels.** A new run used 250 passages drawn at random from the 686, leaving out the 20 trial passages, at 25% and 50% removal only. The word-mean policy was dropped. These cuts were made for time, before any result of the full design existed.
 
 ## What ran
