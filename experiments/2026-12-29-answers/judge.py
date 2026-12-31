@@ -62,14 +62,15 @@ def says_unknown(answer):
 
 
 class Judge:
-    def __init__(self, url, name, path):
+    def __init__(self, url, name, path, prompt=PROMPT, choices=("right", "incomplete", "wrong")):
+        self.prompt, self.choices = prompt, "|".join(choices)
         self.url, self.name, self.path = url.rstrip("/"), name, path
         lines = path.read_text().splitlines() if path.exists() else []
         self.known = {line["key"]: line for line in map(json.loads, lines)}
 
     def ask(self, item):
         question, correct, answer = item
-        prompt = PROMPT.format(question=question, correct=correct, answer=answer)
+        prompt = self.prompt.format(question=question, correct=correct, answer=answer)
         key = hashlib.sha256(prompt.encode()).hexdigest()
         if key in self.known:
             return None
@@ -80,7 +81,7 @@ class Judge:
                                          {"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=600) as response:
             said = json.load(response)["choices"][0]["message"]["content"] or ""
-        verdicts = re.findall(r"\b(right|incomplete|wrong)\b", said.lower())
+        verdicts = re.findall(rf"\b({self.choices})\b", said.lower())
         return {"key": key, "question": question, "correct": correct, "answer": answer,
                 "said": said, "verdict": verdicts[-1] if verdicts else None}
 

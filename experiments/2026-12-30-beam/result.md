@@ -65,6 +65,8 @@ On the 172 questions whose answer nobody ever said, every reply but "the memory 
 
 The crate minus whole messages is +4.7 points [−0.6, 10.5], and minus pieces +5.2 [0.6, 10.5]. These are some of 14 comparisons on the same questions, so chance could explain them. But [the tuning runs](../2026-12-30-forgetting/result.md) had pointed the same way against pieces. Our goal says "without inventing more details", and this is where the crate could fail it.
 
+**Added on 2026-12-31:** a [permutation test](../2026-12-29-answers/statistics.md) gives p = 0.08 against whole messages and 0.02 against pieces, before correcting for how many comparisons there are. The goal has also changed since. It now ends with "keeping what matters, even when lost details get filled in wrongly". Filling in a detail that was lost isn't the same as answering about something never said, and [the next test](../2026-12-31-filling-in/plan.md) looks at both.
+
 ## By kind of question
 
 Looked at afterwards, at 300 tokens with half kept. Right and wrong, in percent:

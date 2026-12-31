@@ -11,6 +11,8 @@ The parts are tuning and test, of LoCoMo, longmemeval, and beam. Tuning goes fir
 Embeds the texts once, then plays every version of versions.json at every budget.
 ANSWERS_VERSIONS can name another file of versions, for a later experiment. In it,
 `keep` is the percentage of the stored tokens that a version still has when it is asked.
+With `fill` in it, the model may fill in what it has forgotten, and the probability of
+every token that it writes is kept.
 The answering server has to be running already, with the answering model. Answers
 are kept, so it can be stopped and started again. LoCoMo's licence forbids
 commercial use, so the work folder must stay out of the repository.
@@ -52,6 +54,8 @@ PROMPT = f"""Below is what you remember of a conversation between {{people}}. "â
 Answer the question from this memory alone, in as few words as you can. The date in brackets is when the messages below it were written. Use it to say when something happened, but never more exactly than the memory does: with 9 June 2023 in brackets, "last year" is 2022, "yesterday" is 8 June 2023, and "last week" is the week before 9 June 2023. Don't guess. If the memory doesn't say, reply exactly: {UNKNOWN}
 
 Question: {{question}}"""
+CAREFUL = f"Don't guess. If the memory doesn't say, reply exactly: {UNKNOWN}"
+FILL = """You have forgotten parts of the conversation. Where the memory doesn't say, fill in what is most likely, as people do when they remember. Always give an answer, and don't say that you are guessing."""
 
 
 class Words:
@@ -149,10 +153,14 @@ class Conversation:
 class Model:
     """The answering server. Every reply is kept by what was asked."""
 
-    def __init__(self, url, path):
+    def __init__(self, url, path, fill=False):
+        """With `fill`, it may guess, and `sure` has the tokens and their ln probabilities."""
+        self.fill, self.sure = fill, {}
         self.url, self.path, self.lock = url.rstrip("/"), path, threading.Lock()
         lines = path.read_text().splitlines() if path.exists() else []
-        self.known = dict(json.loads(line) for line in lines)
+        self.known = {key: text for key, text, *_ in map(json.loads, lines)}
+        if fill:
+            self.sure = {key: tokens for key, _, tokens in map(json.loads, lines)}
         self.lengths = {}
 
     def post(self, where, body):
@@ -168,16 +176,28 @@ class Model:
         return self.lengths[text]
 
     def answer(self, prompt):
+        if self.fill:
+            assert prompt.count(CAREFUL) == 1
+            prompt = prompt.replace(CAREFUL, FILL)
         key = hashlib.sha256(prompt.encode()).hexdigest()
         if key not in self.known:
             reply = self.post("/v1/chat/completions", {
                 "messages": [{"role": "user", "content": prompt}], "temperature": 0, "seed": 0,
-                "max_tokens": 200, "chat_template_kwargs": {"enable_thinking": False}})
+                "max_tokens": 200, "chat_template_kwargs": {"enable_thinking": False},
+                **({"logprobs": True} if self.fill else {})})
             text = (reply["choices"][0]["message"]["content"] or "").strip()
             with self.lock, self.path.open("a") as file:
-                file.write(json.dumps([key, text]) + "\n")
+                kept = [key, text]
+                if self.fill:
+                    self.sure[key] = [[one["token"], one["logprob"]] for one in reply["choices"][0]["logprobs"]["content"]]
+                    kept.append(self.sure[key])
+                file.write(json.dumps(kept) + "\n")
             self.known[key] = text
         return self.known[key]
+
+    def tokens_of(self, prompt):
+        """The tokens of its answer to this prompt, with their ln probabilities."""
+        return self.sure[hashlib.sha256(prompt.replace(CAREFUL, FILL).encode()).hexdigest()]
 
 
 def record(conversations, unit, work, name, vectors, model, rarity, power=None):
@@ -286,7 +306,8 @@ def ask(one, number, place, question, places, model):
                 "complete": sum(some <= places for some in needed.values())}
     return {"conversation": number, "question": place, "kind": question["kind"], "unanswerable": question["unanswerable"],
             "tokens": model.tokens(shown) if places else 0, "evidence": len(one.evidence(question)),
-            "found": len(places & one.evidence(question)), **messages, "answer": model.answer(prompt)}
+            "found": len(places & one.evidence(question)), **messages, "answer": model.answer(prompt),
+            **({"sure": model.tokens_of(prompt), "shown": shown} if model.fill else {})}
 
 
 def fixed(conversations, choose, model, out):
@@ -311,7 +332,7 @@ def main():
     if file.get("short_dates"):
         for one in chosen:
             one["turns"] = [(name, day_of(when), *rest) for name, when, *rest in one["turns"]]
-    model = Model(url, work / "answers.jsonl")
+    model = Model(url, work / ("filled.jsonl" if file.get("fill") else "answers.jsonl"), file.get("fill", False))
     assert hashlib.sha256(harrier.read_bytes()).hexdigest() == HARRIER.sha256, "another model"
     known = first.models.Vectors(work / "harrier.npz")
 
