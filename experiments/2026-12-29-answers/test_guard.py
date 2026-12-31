@@ -258,6 +258,15 @@ def test_scores_that_cannot_be_compared_are_refused(tmp_path, rows):
         guard.scored(tmp_path / "raw.csv")
 
 
+ASIDE = "kept", "words lost", "piece lost", "never said"  # made situations, each with questions of its own
+
+
+@pytest.mark.parametrize("path", sorted(HERE.parent.glob("*/raw/*.csv")), ids=lambda path: f"{path.parts[-3]}/{path.name}")
+def test_published_scores_can_be_compared(path):
+    if path.open().readline().startswith("version,conversation,question,unanswerable"):
+        guard.scored(path, ASIDE)
+
+
 if __name__ == "__main__":
     PROGRAM = str(Path(sys.argv[1]).resolve())
     sys.modules["test_guard"] = sys.modules["__main__"]
